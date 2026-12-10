@@ -14,6 +14,232 @@ body {
     background-color: #080808;
 }
 
+.playground {
+    position: fixed;
+    z-index: 2;
+    right: 1rem;
+    bottom: 1rem;
+    left: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font: 0.875rem/1.4 system-ui, sans-serif;
+    pointer-events: none;
+}
+
+.playground button,
+.particle-mode select {
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #525252;
+    border-radius: 0.25rem;
+    background: #101010;
+    color: #e8e8e8;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.playground button:hover:not(:disabled),
+.playground button:focus-visible,
+.particle-mode select:focus-visible {
+    border-color: #e8e8e8;
+}
+
+.playground button:disabled {
+    color: #777;
+    cursor: default;
+}
+
+.window-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.particle-mode {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #e8e8e8;
+}
+
+#shape-status {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    margin: 0;
+    color: #e8e8e8;
+    background: #080808;
+}
+
+.desktop-windows,
+.window-stack {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+}
+
+.desktop-windows {
+    z-index: 1;
+}
+
+.window-border {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.window-preview {
+    position: fixed;
+    z-index: 1;
+    border: 5px solid transparent;
+    background: #101010 padding-box;
+    color: #cfcfcf;
+    font: 0.875rem/1.5 system-ui, sans-serif;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: auto;
+}
+
+.window-preview[data-active="true"] {
+    color: #f0f0f0;
+}
+
+.window-preview:focus {
+    outline: none;
+}
+
+.window-preview[inert] {
+    pointer-events: none;
+}
+
+.window-titlebar,
+.window-resize-handle {
+    touch-action: none;
+    user-select: none;
+}
+
+.window-titlebar {
+    display: flex;
+    align-items: center;
+    padding: 0.25rem 0.375rem 0.25rem 0.625rem;
+    border-bottom: 1px solid #383838;
+    cursor: grab;
+}
+
+.window-titlebar:active {
+    cursor: grabbing;
+}
+
+.window-titlebar h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.window-titlebar button {
+    position: relative;
+    flex: 0 0 1.75rem;
+    height: 1.75rem;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 0.1875rem;
+    color: #e8e8e8;
+    background: #101010;
+    cursor: pointer;
+}
+
+.window-titlebar button:hover {
+    background: #303030;
+}
+
+.window-titlebar button:focus-visible {
+    outline: 1px solid #e8e8e8;
+    outline-offset: -2px;
+}
+
+.window-titlebar button::before,
+.window-titlebar button::after {
+    position: absolute;
+    box-sizing: border-box;
+}
+
+[data-window-action="minimize"]::before {
+    content: "";
+    width: 0.625rem;
+    border-bottom: 1px solid currentColor;
+    transform: translateY(0.1875rem);
+}
+
+[data-window-action="maximize"]::before {
+    content: "";
+    width: 0.625rem;
+    height: 0.625rem;
+    border: 1px solid currentColor;
+}
+
+[data-maximized="true"] [data-window-action="maximize"]::before {
+    transform: translate(2px, -2px);
+}
+
+[data-maximized="true"] [data-window-action="maximize"]::after {
+    content: "";
+    width: 0.625rem;
+    height: 0.625rem;
+    border: 1px solid currentColor;
+    background: inherit;
+    transform: translate(-1px, 1px);
+}
+
+[data-window-action="close"]::before,
+[data-window-action="close"]::after {
+    content: "";
+    width: 0.75rem;
+    border-bottom: 1px solid currentColor;
+    transform: rotate(45deg);
+}
+
+[data-window-action="close"]::after {
+    transform: rotate(-45deg);
+}
+
+[data-maximized="true"] .window-titlebar {
+    cursor: default;
+}
+
+[data-maximized="true"] .window-resize-handle {
+    display: none;
+}
+
+.window-resize-handle {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 2rem;
+    height: 2rem;
+    cursor: nwse-resize;
+}
+
+.window-resize-handle::after {
+    content: "";
+    position: absolute;
+    right: 0.375rem;
+    bottom: 0.375rem;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-right: 1px solid #888;
+    border-bottom: 1px solid #888;
+}
+
 #dot-matrix {
     display: block;
 

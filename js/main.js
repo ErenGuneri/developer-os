@@ -1,85 +1,73 @@
-import { DotMatrixEngine }
-    from "./engine/DotMatrixEngine.js";
+import { applications } from "./desktop/applications.js";
+import { createWorkspace } from "./workspace.js";
+import { ParticleWindow } from "./windows/ParticleWindow.js";
+import { createWindowElement } from "./windows/createWindowElement.js";
+
+const layout = {
+    launcherGap: 12,
+    cascadeStep: 24,
+    cascadeSlots: 4,
+    minCascadeWidth: 540
+};
 
 const canvas = document.getElementById("dot-matrix");
-const engine = new DotMatrixEngine(canvas);
+const launcher = document.getElementById("desktop-launcher");
+const appGrid = document.getElementById("desktop-apps");
+const windowContainer = document.getElementById("desktop-windows");
+const status = document.getElementById("desktop-status");
 
-let lastTime = null;
-
-// Resize
-function resize() {
-
-    engine.clearPointer();
-    engine.resize();
+function getDesktopWorkspace(engine) {
+    const rect = launcher.getBoundingClientRect();
+    const origin = canvas.getBoundingClientRect();
+    const stacked = getComputedStyle(launcher).getPropertyValue("--launcher-layout").trim() === "top";
+    const x = stacked ? 0 : Math.min(engine.width, rect.right - origin.left + layout.launcherGap);
+    const y = stacked ? Math.min(engine.height, rect.bottom - origin.top + layout.launcherGap) : 0;
+    return { x, y, width: engine.width - x, height: engine.height - y };
 }
 
-// Game loop
-function gameLoop(currentTime) {
-
-    if (lastTime === null) {
-        lastTime = currentTime;
-    }
-
-    const deltaTime = Math.min(
-        (currentTime - lastTime) / 1000,
-        0.05
-    );
-
-    lastTime = currentTime;
-
-    engine.update(deltaTime);
-    engine.render();
-
-    requestAnimationFrame(gameLoop);
+function getApplicationArea(index, workspace) {
+    const inset = workspace.width < layout.minCascadeWidth ? 0 : (index % layout.cascadeSlots) * layout.cascadeStep;
+    return {
+        x: workspace.x + inset,
+        y: workspace.y + inset,
+        width: workspace.width - inset,
+        height: workspace.height - inset
+    };
 }
 
-// Pointer input
-canvas.addEventListener("pointermove", (event) => {
-
-    if (event.pointerType !== "mouse") {
-        return;
-    }
-
-    const rect = canvas.getBoundingClientRect();
-
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-
-    engine.setPointer(x, y);
+const { engine, windows, start } = createWorkspace(canvas, {
+    status,
+    getWorkspace: getDesktopWorkspace,
+    getWindowArea: getApplicationArea,
+    preserveOnResize: true,
+    onResize: () => { status.textContent = ""; }
 });
 
-canvas.addEventListener("pointerleave", () => {
-    engine.clearPointer();
-});
+for (const app of applications) {
+    const id = `app-${app.id}`;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "desktop-app";
+    button.setAttribute("aria-controls", id);
 
-canvas.addEventListener("pointercancel", () => {
-    engine.clearPointer();
-});
+    const tile = document.createElement("span");
+    tile.className = "desktop-app-icon";
+    const icon = document.createElement("img");
+    icon.src = app.icon;
+    icon.alt = "";
+    tile.append(icon);
+    const label = document.createElement("span");
+    label.className = "desktop-app-label";
+    label.textContent = app.title;
+    button.append(tile, label);
+    appGrid.append(button);
 
-window.addEventListener("blur", () => {
-    engine.clearPointer();
-});
+    const panel = createWindowElement(windowContainer, { id, title: app.title, content: app.createContent() });
+    windows.register(new ParticleWindow(engine, panel), {
+        launcher: button,
+        label: app.title,
+        size: { width: app.width, height: app.height }
+    });
+}
 
-// Interaction mode controls
-window.addEventListener("keydown", (event) => {
-
-    if (event.code === "Digit1") {
-
-        engine.interactionMode = "repulsion";
-        console.log("Interaction: Repulsion");
-    }
-
-    if (event.code === "Digit2") {
-
-        engine.interactionMode = "attraction";
-        console.log("Interaction: Attraction");
-    }
-});
-
-window.addEventListener("resize", resize);
-
-// Initialize engine
-resize();
-
-// Start game loop
-requestAnimationFrame(gameLoop);
+start();

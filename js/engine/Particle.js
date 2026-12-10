@@ -29,6 +29,8 @@ export class Particle {
         this.radius = radius;
         this.color = color;
         this.opacity = 1;
+        this.handoffGlow = null;
+        this.handoffSpring = null;
 
         // Behavior
         this.state = ParticleState.IDLE;

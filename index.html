@@ -2,19 +2,24 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <title>Dot Matrix Engine — Playground</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Developer OS — Eren Güneri</title>
     <link rel="stylesheet" href="./css/style.css">
+    <link rel="stylesheet" href="./css/desktop.css">
 </head>
 <body>
+    <canvas id="dot-matrix" aria-hidden="true"></canvas>
 
-    <canvas id="dot-matrix"></canvas>
+    <main class="desktop-launcher" id="desktop-launcher">
+        <header class="desktop-heading">
+            <h1>Developer OS</h1>
+            <p>Eren Güneri</p>
+        </header>
+        <div class="desktop-apps" id="desktop-apps" role="group" aria-label="Applications"></div>
+    </main>
 
+    <div class="desktop-windows" id="desktop-windows"></div>
+    <p class="desktop-status" id="desktop-status" role="status"></p>
     <script type="module" src="./js/main.js"></script>
-
 </body>
 </html>

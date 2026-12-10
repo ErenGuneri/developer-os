@@ -1,4 +1,6 @@
 import { Particle, ParticleState } from "./Particle.js";
+import { cancelRecruitment, createRecruitment, updateRecruitment } from "./DynamicParticleRecruitment.js";
+import { createRealTimeRecruitment, realTimeRecruitmentSettings, updateRealTimeRecruitment } from "./RealTimeParticleRecruitment.js";
 
 export class DotMatrixEngine {
 
@@ -17,7 +19,11 @@ export class DotMatrixEngine {
 
         // Particle collection
         this.particles = [];
-
+        this.shapes = new Map();
+        this.particleOwners = new Map();
+        this.particleAvailabilityVersion = 0;
+        this.shapeColor = "#e8e8e8";
+        this.shapeReturnFadeSeconds = 0.26;
 
         // Pointer data
         this.pointer = {
@@ -37,11 +43,17 @@ export class DotMatrixEngine {
 
         // Reactive spring settings
         this.reactiveStiffness = 300;
-        this.reactiveDamping = 15;
+        this.reactiveDamping = 25;
         
     }
 
     update(deltaTime) {
+
+        for (const shape of this.shapes.values()) {
+            if (shape.realTimeRecruitment) {
+                updateRealTimeRecruitment(this, shape);
+            }
+        }
 
         for (const particle of this.particles) {
 
@@ -49,20 +61,52 @@ export class DotMatrixEngine {
 
             const isReactive =
                 particle.state === ParticleState.REACTIVE;
+            const handoffSpring = particle.handoffSpring;
 
-            const stiffness = isReactive
+            const stiffness = handoffSpring?.stiffness ?? (isReactive
                 ? this.reactiveStiffness
-                : this.springStiffness;
+                : this.springStiffness);
 
-            const damping = isReactive
+            const damping = handoffSpring?.damping ?? (isReactive
                 ? this.reactiveDamping
-                : this.springDamping;
+                : this.springDamping);
 
             particle.update(
                 deltaTime,
                 stiffness,
                 damping
             );
+
+            if (handoffSpring === realTimeRecruitmentSettings.incomingSpring && particle.state === ParticleState.IDLE) {
+                particle.handoffSpring = null;
+            }
+            if (particle.handoffGlow !== null) {
+                const { initialGlow, fadeInSeconds } = realTimeRecruitmentSettings;
+                const glow = particle.handoffGlow + deltaTime * (1 - initialGlow) / fadeInSeconds;
+                particle.handoffGlow = glow >= 1 ? null : glow;
+            }
+        }
+
+        for (const shape of this.shapes.values()) {
+            for (const particle of shape.returning.keys()) {
+                const fastReturn = particle.handoffSpring === realTimeRecruitmentSettings.outgoingSpring;
+                const brightness = shape.returning.get(particle);
+                if (particle.state === ParticleState.IDLE && (!fastReturn || brightness <= 0)) {
+                    particle.handoffSpring = null;
+                    shape.returning.delete(particle);
+                    this.particleOwners.delete(particle);
+                    this.particleAvailabilityVersion++;
+                } else if (brightness > 0) {
+                    const fadeSeconds = fastReturn ? realTimeRecruitmentSettings.fadeOutSeconds : this.shapeReturnFadeSeconds;
+                    shape.returning.set(particle, Math.max(0, brightness - deltaTime / fadeSeconds));
+                }
+            }
+            if (!shape.active && shape.returning.size === 0) {
+                this.shapes.delete(shape.id);
+            }
+            if (shape.recruitment) {
+                updateRecruitment(this, shape, deltaTime);
+            }
         }
     }
 
@@ -73,7 +117,10 @@ export class DotMatrixEngine {
             particle.targetX === particle.homeX &&
             particle.targetY === particle.homeY;
 
-        if (particle.state === ParticleState.SEEK) {
+        if (
+            this.particleOwners.has(particle) ||
+            particle.state === ParticleState.SEEK
+        ) {
             return;
         }
 
@@ -139,6 +186,7 @@ export class DotMatrixEngine {
 
     resize() {
         const dpr = window.devicePixelRatio || 1;
+        this.pixelRatio = dpr;
 
         this.width = this.canvas.clientWidth;
         this.height = this.canvas.clientHeight;
@@ -151,7 +199,7 @@ export class DotMatrixEngine {
         this.generateGrid();
     }
 
-    render() {
+    render(shapeLayers) {
         this.ctx.clearRect(
             0,
             0,
@@ -159,11 +207,19 @@ export class DotMatrixEngine {
             this.height
         );
 
-        this.drawParticles();
+        if (shapeLayers) {
+            for (const layer of shapeLayers.values()) {
+                layer.context?.clearRect(0, 0, this.width, this.height);
+            }
+        }
+        this.drawParticles(shapeLayers);
     }
 
     generateGrid() {
 
+        this.shapes.clear();
+        this.particleOwners.clear();
+        this.particleAvailabilityVersion = 0;
         this.particles = [];
 
         const columns = Math.floor(
@@ -179,6 +235,9 @@ export class DotMatrixEngine {
 
         const offsetY =
             (this.height - (rows - 1) * this.spacing) / 2;
+
+        // Home coordinates map directly to the row-major particle pool.
+        this.grid = { columns, rows, offsetX, offsetY, spacing: this.spacing };
 
         for (let row = 0; row < rows; row++) {
 
@@ -199,16 +258,222 @@ export class DotMatrixEngine {
         }
     }
 
-    drawParticles() {
+    getAvailableParticleCount(id) {
+        const shape = this.shapes.get(id);
+        const assigned = shape?.active ? shape.members.length : 0;
+        return this.particles.length - this.particleOwners.size + assigned + (shape?.returning.size ?? 0);
+    }
+
+    getShapeParticles(id) {
+        const shape = this.shapes.get(id);
+        return shape?.active ? shape.members.slice() : [];
+    }
+
+    formShape(id, targets, { dissolve = false } = {}) {
+        if (
+            id === undefined ||
+            id === null ||
+            !Array.isArray(targets) ||
+            targets.length === 0 ||
+            targets.length > this.getAvailableParticleCount(id)
+        ) {
+            return false;
+        }
+        const slots = targets[0]?.slot === undefined ? null : new Map();
+        for (let i = 0; i < targets.length; i++) {
+            const target = targets[i];
+            if (!Number.isFinite(target?.x) || !Number.isFinite(target?.y)) {
+                return false;
+            }
+            if (slots) {
+                if (target.slot === undefined || slots.has(target.slot)) {
+                    return false;
+                }
+                slots.set(target.slot, i);
+            } else if (target.slot !== undefined) {
+                return false;
+            }
+        }
+
+        let shape = this.shapes.get(id);
+        if (!shape) {
+            shape = {
+                id, active: false, members: [], slots: null, returning: new Map(),
+                dissolve, recruitment: null, realTimeRecruitment: null
+            };
+            this.shapes.set(id, shape);
+        }
+
+        const members = new Array(targets.length);
+        const retained = new Set();
+        // Reserve previous slots first, including dots that can still reverse their return.
+        for (let i = 0; i < targets.length; i++) {
+            let previousIndex;
+            if (slots) {
+                previousIndex = shape.slots?.get(targets[i].slot);
+            } else if (!shape.slots) {
+                previousIndex = i;
+            }
+            const particle = shape.members[previousIndex];
+            if (particle && this.particleOwners.get(particle) === shape) {
+                members[i] = particle;
+                retained.add(particle);
+                if (shape.returning.delete(particle)) {
+                    particle.handoffSpring = null;
+                }
+                const handoff = shape.recruitment?.outgoing.get(particle);
+                if (handoff) {
+                    handoff.index = i;
+                    handoff.particle.setTarget(targets[i].x, targets[i].y);
+                }
+            }
+        }
+
+        if (shape.active) {
+            for (const particle of shape.members) {
+                if (!retained.has(particle)) {
+                    const handoff = shape.recruitment?.outgoing.get(particle);
+                    if (handoff) {
+                        cancelRecruitment(this, shape, handoff);
+                    }
+                    this.returnShapeParticle(shape, particle);
+                }
+            }
+        }
+
+        for (let i = 0; i < targets.length; i++) {
+            const { x, y } = targets[i];
+            let particle = members[i];
+            if (!particle) {
+                particle = this.findNearestAvailableParticle(shape, x, y);
+                this.particleOwners.set(particle, shape);
+                if (shape.returning.delete(particle)) {
+                    particle.handoffSpring = null;
+                }
+                members[i] = particle;
+                particle.setTarget(x, y);
+            } else if (particle.targetX !== x || particle.targetY !== y || !shape.active) {
+                particle.setTarget(x, y);
+            }
+        }
+        shape.members = members;
+        shape.slots = slots;
+        shape.active = true;
+        if (shape.recruitment) {
+            shape.recruitment.remaining = members.length;
+        }
+        if (shape.realTimeRecruitment) {
+            shape.realTimeRecruitment.remaining = members.length;
+            shape.realTimeRecruitment.waitingForParticles = false;
+        }
+        return true;
+    }
+
+    setShapeRecruitment(id, mode) {
+        const shape = this.shapes.get(id);
+        if (!shape?.active) {
+            return;
+        }
+        const dynamic = mode === "dynamic" || mode === true;
+        const realTime = mode === "real-time";
+        if (!dynamic && shape.recruitment) {
+            for (const handoff of shape.recruitment.incoming.values()) {
+                cancelRecruitment(this, shape, handoff);
+            }
+            shape.recruitment = null;
+        }
+        if (!realTime && shape.realTimeRecruitment) {
+            shape.realTimeRecruitment = null;
+            for (const particle of shape.members) {
+                particle.handoffSpring = null;
+            }
+        }
+        if (dynamic) {
+            shape.recruitment ??= createRecruitment(shape.members.length, this.particleAvailabilityVersion);
+        } else if (realTime) {
+            shape.realTimeRecruitment ??= createRealTimeRecruitment(shape.members.length, this.particleAvailabilityVersion);
+        }
+    }
+
+    translateShape(id, dx, dy) {
+        const shape = this.shapes.get(id);
+        if (!shape?.active || !Number.isFinite(dx) || !Number.isFinite(dy)) {
+            return false;
+        }
+        if (dx !== 0 || dy !== 0) {
+            for (const particle of shape.members) {
+                particle.setTarget(particle.targetX + dx, particle.targetY + dy);
+            }
+            if (shape.recruitment) {
+                shape.recruitment.offsetX += dx;
+                shape.recruitment.offsetY += dy;
+                for (const particle of shape.recruitment.incoming.keys()) {
+                    particle.setTarget(particle.targetX + dx, particle.targetY + dy);
+                }
+            }
+            if (shape.realTimeRecruitment) {
+                shape.realTimeRecruitment.remaining = shape.members.length;
+                shape.realTimeRecruitment.waitingForParticles = false;
+            }
+        }
+        return true;
+    }
+
+    findNearestAvailableParticle(shape, x, y) {
+        let nearest = null;
+        let nearestDistance = Infinity;
+
+        // Grid order breaks ties. Only this shape may reclaim its returning dots.
+        for (const particle of this.particles) {
+            const owner = this.particleOwners.get(particle);
+            if (owner && (owner !== shape || !shape.returning.has(particle))) {
+                continue;
+            }
+            const dx = particle.homeX - x;
+            const dy = particle.homeY - y;
+            const distance = dx * dx + dy * dy;
+            if (nearest === null || distance < nearestDistance) {
+                nearest = particle;
+                nearestDistance = distance;
+            }
+        }
+        return nearest;
+    }
+
+    returnShapeParticle(shape, particle, brightness = shape.dissolve ? particle.handoffGlow ?? 1 : 0) {
+        particle.returnHome();
+        particle.handoffSpring = null;
+        particle.handoffGlow = null;
+        shape.returning.set(particle, brightness);
+    }
+
+    releaseShape(id) {
+        const shape = this.shapes.get(id);
+        if (!shape?.active) {
+            return;
+        }
+        this.setShapeRecruitment(id, false);
+        for (const particle of shape.members) {
+            this.returnShapeParticle(shape, particle);
+        }
+        shape.active = false;
+    }
+
+    drawParticles(shapeLayers) {
 
         for (const particle of this.particles) {
 
-            this.ctx.fillStyle = particle.color;
-            this.ctx.globalAlpha = particle.opacity;
+            const owner = this.particleOwners.get(particle);
+            const layer = owner && shapeLayers?.get(owner.id);
+            const ctx = layer?.context ?? this.ctx;
+            const shapeColor = layer?.color ?? this.shapeColor;
+            const glow = particle.handoffGlow ?? owner?.recruitment?.incoming.get(particle)?.glow ?? owner?.returning.get(particle);
+            ctx.fillStyle = owner && glow === undefined ? shapeColor : particle.color;
+            ctx.globalAlpha = particle.opacity;
 
-            this.ctx.beginPath();
+            ctx.beginPath();
 
-            this.ctx.arc(
+            ctx.arc(
                 particle.x,
                 particle.y,
                 particle.radius,
@@ -216,10 +481,23 @@ export class DotMatrixEngine {
                 Math.PI * 2
             );
 
-            this.ctx.fill();
+            ctx.fill();
+
+            if (glow > 0) {
+                ctx.fillStyle = shapeColor;
+                ctx.globalAlpha = particle.opacity * glow;
+                ctx.fill();
+            }
         }
 
         this.ctx.globalAlpha = 1;
+        if (shapeLayers) {
+            for (const { context } of shapeLayers.values()) {
+                if (context) {
+                    context.globalAlpha = 1;
+                }
+            }
+        }
     }
 
     setPointer(x, y) {

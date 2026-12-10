@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dot Matrix Engine — Playground</title>
+
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+
+    <canvas id="dot-matrix"></canvas>
+
+    <div class="desktop-windows" id="desktop-windows"></div>
+
+    <div class="playground" id="playground" role="group" aria-label="Dot matrix controls">
+        <button type="button" id="show-symbol">Symbol</button>
+        <button type="button" id="open-image"
+                title="Choose a transparent silhouette or dark artwork on a light background">
+            Open image
+        </button>
+        <button type="button" id="release-shape" disabled>Release</button>
+        <div class="window-controls">
+            <button type="button" id="window-a-open" aria-controls="window-a">Open A</button>
+            <button type="button" id="window-a-close" aria-controls="window-a" disabled>Close A</button>
+        </div>
+        <div class="window-controls">
+            <button type="button" id="window-b-open" aria-controls="window-b">Open B</button>
+            <button type="button" id="window-b-close" aria-controls="window-b" disabled>Close B</button>
+        </div>
+        <label class="particle-mode">
+            Window particles
+            <select id="window-particle-mode">
+                <option value="persistent">Persistent</option>
+                <option value="dynamic">Dynamic Recruitment</option>
+                <option value="real-time" selected>Real-Time Recruitment</option>
+            </select>
+        </label>
+        <input type="file" id="image-file" accept="image/*" hidden>
+        <p id="shape-status" role="status"></p>
+    </div>
+
+    <script type="module" src="./js/playground/main.js"></script>
+
+</body>
+</html>
