@@ -52,6 +52,13 @@ export class LauncherOutlines {
                 rect.left >= clip.left && rect.right <= clip.right
                 ? { x: rect.left - origin.left, y: rect.top - origin.top, width: rect.width, height: rect.height }
                 : null;
+            entry.screenRect = entry.rect ? { ...entry.rect } : null;
+            if (entry.rect && this.engine.camera && !this.engine.camera.isIdentity) {
+                const camera = this.engine.camera;
+                const point = camera.screenToWorld(entry.rect.x, entry.rect.y);
+                entry.rect.x = point.x; entry.rect.y = point.y;
+                entry.rect.width /= camera.zoom; entry.rect.height /= camera.zoom;
+            }
             entry.key = null;
         }
         this.dirty = false;
@@ -60,11 +67,24 @@ export class LauncherOutlines {
     update(deltaTime) {
         const engine = this.engine;
         const settings = launcherOutlineSettings;
+        const camera = engine.camera;
+        const cameraChanged = camera && this.cameraVersion !== camera.version;
         if (this.pool !== engine.particles) {
             this.pool = engine.particles;
             this.dirty = true;
         }
         if (this.dirty) this.measure();
+        if (cameraChanged) {
+            this.cameraVersion = camera.version;
+            for (const entry of this.entries) {
+                if (!entry.screenRect) continue;
+                const screen = entry.screenRect;
+                camera.screenToWorld(screen.x, screen.y, entry.rect);
+                entry.rect.width = screen.width / camera.zoom;
+                entry.rect.height = screen.height / camera.zoom;
+                entry.key = null;
+            }
+        }
 
         for (const entry of this.entries) {
             const { button, id, rect } = entry;

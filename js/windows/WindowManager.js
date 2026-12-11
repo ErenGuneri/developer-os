@@ -227,6 +227,11 @@ export class WindowManager {
     }
 
     update(deltaTime) {
+        const camera = this.engine.camera;
+        if (camera && this.cameraVersion !== camera.version) {
+            for (const { preview } of this.stack) if (preview.geometry) preview.applyPosition();
+            this.cameraVersion = camera.version;
+        }
         const step = deltaTime * (settings.activeBrightness - settings.inactiveBrightness) / settings.focusFadeSeconds;
         for (const entry of this.stack) {
             entry.preview.update(deltaTime);

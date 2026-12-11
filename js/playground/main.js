@@ -4,6 +4,7 @@ import { createWorkspace } from "../workspace.js";
 import { getWindowArea, ParticleWindow } from "../windows/ParticleWindow.js";
 import { createWindowElement } from "../windows/createWindowElement.js";
 import { bindVisualControls } from "./visualControls.js";
+import { bindCameraControls } from "./cameraControls.js";
 
 const canvas = document.getElementById("dot-matrix");
 const symbolButton = document.getElementById("show-symbol");
@@ -14,14 +15,16 @@ const shapeStatus = document.getElementById("shape-status");
 const playground = document.getElementById("playground");
 const particleMode = document.getElementById("window-particle-mode");
 const windowContainer = document.getElementById("desktop-windows");
-const { engine, windows: windowManager, start } = createWorkspace(canvas, {
+let updateCameraPreview;
+const { engine, windows: windowManager, camera, start, setPointerEnabled } = createWorkspace(canvas, {
     status: shapeStatus,
     getWorkspace: (engine) => ({
         x: 0, y: 0, width: engine.width,
         height: Math.min(engine.height, playground.getBoundingClientRect().top - canvas.getBoundingClientRect().top)
     }),
     getWindowArea: (index, workspace) => getWindowArea(index, workspace.width, workspace.height),
-    onResize: resetPlayground
+    onResize: resetPlayground,
+    onUpdate: () => updateCameraPreview?.()
 });
 for (const label of ["A", "B"]) {
     const id = `window-${label.toLowerCase()}`;
@@ -145,4 +148,5 @@ window.addEventListener("keydown", (event) => {
 });
 
 bindVisualControls(engine);
+updateCameraPreview = bindCameraControls({ engine, camera, windows: windowManager, setPointerEnabled }, playground, shapeStatus);
 start();

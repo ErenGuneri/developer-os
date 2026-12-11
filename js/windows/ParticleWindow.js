@@ -209,6 +209,7 @@ export class ParticleWindow {
 
     bindHandle(handle, resize) {
         handle.addEventListener("pointerdown", (event) => {
+            if (this.engine.camera && (!this.engine.camera.isIdentity || this.engine.camera.transition)) return;
             if (!this.isOpen || this.opacity < 1 || this.isMaximized || this.gesture ||
                 event.button !== 0 || event.target.closest("button")) {
                 return;
@@ -313,7 +314,8 @@ export class ParticleWindow {
 
     applyPosition() {
         const { x, y } = this.geometry;
-        this.panel.style.transform = `translate(${x}px, ${y}px)`;
+        this.panel.style.transformOrigin = "0 0";
+        this.panel.style.transform = this.engine.camera?.panelTransform(x, y) ?? `translate(${x}px, ${y}px)`;
     }
 
     applySize() {

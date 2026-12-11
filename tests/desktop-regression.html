@@ -11,6 +11,7 @@ import { createWindowElement } from "../js/windows/createWindowElement.js";
 import { createMaskTargets } from "../js/engine/DotMatrixMask.js";
 import { runConnectionChecks } from "./connection-regression.js";
 import { runVisualChecks } from "./visual-regression.js";
+import { runCameraChecks } from "./camera-regression.js";
 
 const checks = [];
 function check(value, name) {
@@ -20,6 +21,7 @@ function check(value, name) {
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const tick = async (count = 120) => { for (let i = 0; i < count; i++) await frame(); };
 try {
+    runCameraChecks(check);
     runVisualChecks(check);
     runConnectionChecks(check);
     const canvas = document.createElement("canvas");
@@ -238,6 +240,49 @@ try {
     playground.getElementById("window-a-open").click();
     playground.getElementById("window-b-open").click();
     check(playground.getElementById("window-a-open").disabled && playground.getElementById("window-b-open").disabled, "playground independent windows");
+    await tick(80);
+    const panelA = playground.getElementById("window-a");
+    const originalWidth = panelA.style.width, originalHeight = panelA.style.height;
+    const controlRect = playground.getElementById("camera-reset").getBoundingClientRect();
+    playground.getElementById("camera-focus").click();
+    await tick(65);
+    check(panelA.style.width === originalWidth && panelA.style.height === originalHeight && panelA.style.transform.startsWith("matrix"), "Focus Window transforms view without changing logical panel dimensions");
+    check(playground.getElementById("camera-reset").getBoundingClientRect().top === controlRect.top, "camera preview controls remain screen-fixed and accessible");
+    playground.getElementById("camera-reset").click();
+    await tick(65);
+    check(panelA.style.transform.startsWith("translate"), "Reset Camera restores identity HTML positioning");
+    playground.getElementById("window-a-close").click();
+    playground.getElementById("window-b-close").click();
+    await tick(70);
+    playground.getElementById("camera-extreme").click();
+    await tick(70);
+    const extremePixels = readVisualPixels();
+    check(extremePixels[0] === 255 && extremePixels[3] === 255 && extremePixels.at(-1) === 255,
+        "Extreme Zoom control produces full white Canvas coverage");
+    playground.getElementById("camera-reveal").click();
+    await tick(180);
+    const cameraCanvas = playground.getElementById("dot-matrix");
+    check(Math.abs(cameraCanvas.getContext("2d").getTransform().a - iframe.contentWindow.devicePixelRatio) < 1e-6,
+        "Reveal Grid returns to identity scale");
+    playground.getElementById("camera-zoom-in").click();
+    await tick(65);
+    check(Math.abs(cameraCanvas.getContext("2d").getTransform().a - iframe.contentWindow.devicePixelRatio * 2) < 1e-6,
+        "Zoom In control renders at camera zoom with DPR");
+    playground.getElementById("camera-pan").click();
+    await tick(65);
+    playground.getElementById("camera-zoom-out").click();
+    await tick(65);
+    playground.getElementById("camera-reset").click();
+    await tick(65);
+    check(Math.abs(cameraCanvas.getContext("2d").getTransform().e) < 1e-6, "Pan Zoom Out and Reset finish without residual translation");
+    playground.getElementById("camera-extreme").click();
+    await tick(15);
+    iframe.style.width = "800px";
+    iframe.style.height = "600px";
+    await tick(10);
+    check(Math.abs(cameraCanvas.getContext("2d").getTransform().a - iframe.contentWindow.devicePixelRatio) < 1e-6 &&
+        Math.abs(cameraCanvas.getContext("2d").getTransform().e) < 1e-6,
+        "viewport resize interrupts extreme preview and resets camera safely");
     document.getElementById("result").textContent = `PASS (${checks.length})\n${checks.join("\n")}`;
 } catch (error) {
     document.getElementById("result").textContent = `FAIL: ${error.stack}\nPassed: ${checks.join(", ")}`;

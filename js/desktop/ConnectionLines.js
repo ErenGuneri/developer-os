@@ -138,7 +138,14 @@ export class ConnectionLines {
         if (this.dirty) this.measure();
         const reduced = this.motion.matches;
         for (const entry of this.entries) {
-            const { windowEntry, origin } = entry;
+            const { windowEntry } = entry;
+            let origin = entry.origin;
+            // Launcher remains screen-anchored in this foundation stage. Convert
+            // its cached screen origin into the same world space as the window.
+            if (engine.camera && !engine.camera.isIdentity) {
+                origin = engine.camera.screenToWorld(entry.origin.x - this.offsetX, entry.origin.y - this.offsetY,
+                    entry.worldOrigin ??= {});
+            }
             const { preview } = windowEntry;
             const enabled = entry.visible && this.width >= settings.hideBelowWidth;
             const wanted = preview.isOpen && enabled;
@@ -179,10 +186,17 @@ export class ConnectionLines {
     }
 
     render() {
+        const camera = this.engine.camera;
+        if (camera && this.cameraVersion !== camera.version) {
+            this.cameraVersion = camera.version;
+            this.paintDirty = true;
+        }
         if (!this.paintDirty) return;
         this.paintDirty = false;
         const { ctx, settings } = this;
+        ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
         ctx.clearRect(0, 0, this.width, this.height);
+        camera?.applyToContext(ctx, this.pixelRatio);
         ctx.lineWidth = settings.lineWidth;
         ctx.lineJoin = "round";
         ctx.lineCap = "round";

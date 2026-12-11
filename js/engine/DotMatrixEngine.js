@@ -204,6 +204,9 @@ export class DotMatrixEngine {
     }
 
     render(shapeLayers) {
+        // Clear in viewport CSS pixels before applying the world transform.
+        const dpr = this.pixelRatio || 1;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         this.ctx.clearRect(
             0,
             0,
@@ -213,9 +216,12 @@ export class DotMatrixEngine {
 
         if (shapeLayers) {
             for (const layer of shapeLayers.values()) {
+                layer.context?.setTransform(dpr, 0, 0, dpr, 0, 0);
                 layer.context?.clearRect(0, 0, this.width, this.height);
+                if (layer.context && this.camera) this.camera.applyToContext(layer.context, dpr);
             }
         }
+        this.camera?.applyToContext(this.ctx, dpr);
         this.drawParticles(shapeLayers);
     }
 

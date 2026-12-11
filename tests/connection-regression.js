@@ -1,6 +1,7 @@
 import { ConnectionLines, createConnectionRoute, connectionStyles } from "../js/desktop/ConnectionLines.js";
 import { DotMatrixEngine } from "../js/engine/DotMatrixEngine.js";
 import { sampleConnection } from "../js/desktop/ConnectionParticles.js";
+import { VirtualCamera } from "../js/engine/VirtualCamera.js";
 
 export function runConnectionChecks(check) {
     for (const style of connectionStyles) {
@@ -111,6 +112,16 @@ export function runConnectionChecks(check) {
         step(0);
         check(entry.progress === 1 && entry.brightness === connections.settings.activeBrightness, "reduced motion opens and focuses immediately");
         check(engine.particleOwners.size === 0, "connection rendering never recruits shared particles");
+        engine.camera = new VirtualCamera({ width: 1200, height: 800 });
+        engine.camera.animateTo({ x: 500, y: 350, zoom: 2 }, { duration: 0 });
+        step();
+        const attachedOrigin = engine.camera.worldToScreen(entry.route.points[0].x, entry.route.points[0].y);
+        check(Math.abs(attachedOrigin.x - anchorRect.left - anchorRect.width / 2) < 1e-6 && entry.x === 460,
+            "camera connections convert pinned launcher origin to world while retaining window endpoint");
+        check(Math.abs(connections.ctx.getTransform().a - devicePixelRatio * 2) < 1e-6,
+            "direct connection canvas applies camera transform exactly once");
+        engine.camera = null;
+        step();
         const route = createConnectionRoute(0, 0, 300, 100, "diagonal");
         const samples = sampleConnection(route, 20);
         check(samples.length === 20 && new Set(samples.map(p => `${p.x},${p.y}`)).size === 20 && samples[0].x > 0 && samples.at(-1).x < 300, "arc sampling excludes anchors and duplicate junctions");
