@@ -2,6 +2,7 @@ import { applications } from "./desktop/applications.js";
 import { createWorkspace } from "./workspace.js";
 import { ParticleWindow } from "./windows/ParticleWindow.js";
 import { createWindowElement } from "./windows/createWindowElement.js";
+import { LauncherOutlines } from "./desktop/LauncherOutlines.js";
 
 const layout = {
     launcherGap: 12,
@@ -15,6 +16,10 @@ const launcher = document.getElementById("desktop-launcher");
 const appGrid = document.getElementById("desktop-apps");
 const windowContainer = document.getElementById("desktop-windows");
 const status = document.getElementById("desktop-status");
+// Compare with ?layout=grid; the HTML data-layout attribute sets the default.
+const requestedLayout = new URLSearchParams(window.location.search).get("layout");
+if (["vertical", "grid"].includes(requestedLayout)) launcher.dataset.layout = requestedLayout;
+let outlines;
 
 function getDesktopWorkspace(engine) {
     const rect = launcher.getBoundingClientRect();
@@ -40,8 +45,10 @@ const { engine, windows, start } = createWorkspace(canvas, {
     getWorkspace: getDesktopWorkspace,
     getWindowArea: getApplicationArea,
     preserveOnResize: true,
-    onResize: () => { status.textContent = ""; }
+    onResize: () => { status.textContent = ""; },
+    onUpdate: (deltaTime) => outlines.update(deltaTime)
 });
+outlines = new LauncherOutlines(engine, launcher, windows.shapeLayers);
 
 for (const app of applications) {
     const id = `app-${app.id}`;
@@ -59,7 +66,10 @@ for (const app of applications) {
     const label = document.createElement("span");
     label.className = "desktop-app-label";
     label.textContent = app.title;
-    button.append(tile, label);
+    const anchor = document.createElement("span");
+    anchor.className = "desktop-app-anchor";
+    anchor.setAttribute("aria-hidden", "true");
+    button.append(tile, label, anchor);
     appGrid.append(button);
 
     const panel = createWindowElement(windowContainer, { id, title: app.title, content: app.createContent() });
@@ -68,6 +78,7 @@ for (const app of applications) {
         label: app.title,
         size: { width: app.width, height: app.height }
     });
+    outlines.register(button, `launcher-${app.id}`);
 }
 
 start();

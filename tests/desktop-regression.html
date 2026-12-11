@@ -1,0 +1,202 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Desktop regression checks</title>
+<pre id="result">RUNNING</pre>
+<iframe id="desktop" src="../index.html" style="width:1200px;height:800px"></iframe>
+<script type="module">
+import { DotMatrixEngine } from "../js/engine/DotMatrixEngine.js";
+import { LauncherOutlines } from "../js/desktop/LauncherOutlines.js";
+import { ParticleWindow } from "../js/windows/ParticleWindow.js";
+import { createWindowElement } from "../js/windows/createWindowElement.js";
+import { createMaskTargets } from "../js/engine/DotMatrixMask.js";
+
+const checks = [];
+function check(value, name) {
+    if (!value) throw new Error(name);
+    checks.push(name);
+}
+const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+const tick = async (count = 120) => { for (let i = 0; i < count; i++) await frame(); };
+try {
+    const canvas = document.createElement("canvas");
+    canvas.style.cssText = "width:1200px;height:800px";
+    document.body.append(canvas);
+    const engine = new DotMatrixEngine(canvas);
+    engine.resize();
+    const launcher = document.createElement("div");
+    launcher.style.cssText = "width:200px;height:200px";
+    const button = document.createElement("button");
+    button.style.cssText = "width:180px;height:46px";
+    button.textContent = "Test";
+    button.dataset.windowState = "closed";
+    launcher.append(button);
+    document.body.append(launcher);
+    const outlines = new LauncherOutlines(engine, launcher, new Map());
+    outlines.register(button, "launcher-test");
+    const entry = outlines.entries[0];
+    outlines.update(1 / 60);
+    check(!engine.shapes.has(entry.id), "idle has no outline");
+    entry.hovered = true;
+    outlines.update(1 / 60);
+    const members = engine.getShapeParticles(entry.id);
+    check(members.length > 0, "hover recruits shared particles");
+    const homes = members.map(p => [p.homeX, p.homeY]);
+    const originalForm = engine.formShape.bind(engine);
+    let assignments = 0;
+    engine.formShape = (...args) => { assignments++; return originalForm(...args); };
+    for (let i = 0; i < 10; i++) outlines.update(1 / 60);
+    check(assignments === 0, "stable geometry does not reassign");
+    button.style.width = "246px";
+    button.style.height = "52px";
+    launcher.style.width = "250px";
+    outlines.dirty = true;
+    outlines.update(1 / 60);
+    const wider = engine.getShapeParticles(entry.id);
+    const bounds = entry.rect;
+    check(wider.length > members.length && wider.every(p =>
+        p.targetX >= bounds.x && p.targetX <= bounds.x + bounds.width &&
+        p.targetY >= bounds.y && p.targetY <= bounds.y + bounds.height), "outline adapts to wider taller rows");
+    // Return to the original dimensions for the continuity checks below.
+    button.style.width = "180px";
+    button.style.height = "46px";
+    outlines.dirty = true;
+    outlines.update(1 / 60);
+    engine.setPointer(members[0].homeX, members[0].homeY);
+    const target = members[0].targetX;
+    engine.update(1 / 60);
+    check(members[0].targetX === target, "owned particles ignore pointer");
+    engine.interactionMode = "attraction";
+    engine.update(1 / 60);
+    check(members[0].targetX === target, "attraction also protects outline ownership");
+    entry.hovered = false;
+    outlines.update(1 / 60);
+    check(!engine.shapes.get(entry.id).active, "closed pointer exit releases");
+    const position = members.map(p => [p.x, p.y, p.velocityX, p.velocityY]);
+    entry.hovered = true;
+    outlines.update(1 / 60);
+    check(engine.getShapeParticles(entry.id).every((p, i) => p === members[i] &&
+        [p.x, p.y, p.velocityX, p.velocityY].every((v, j) => v === position[i][j])), "rapid reversal retains membership and velocity");
+    button.dataset.windowState = "open";
+    button.dataset.active = "true";
+    entry.hovered = false;
+    outlines.update(1);
+    const bright = entry.brightness;
+    button.dataset.active = "false";
+    outlines.update(1);
+    check(entry.brightness < bright && engine.shapes.get(entry.id).active, "unfocused open outline dims");
+    button.dataset.windowState = "minimized";
+    entry.hovered = true;
+    outlines.update(1);
+    check(!engine.shapes.get(entry.id).active, "minimized overrides hover");
+    engine.clearPointer();
+    for (let i = 0; i < 240; i++) engine.update(1 / 60);
+    check(members.every((p, i) => p.x === homes[i][0] && p.y === homes[i][1] && !engine.particleOwners.has(p)), "release settles at original homes");
+    button.dataset.windowState = "closed";
+    entry.hovered = false;
+    button.focus();
+    outlines.update(1);
+    check(button.matches(":focus-visible") && engine.shapes.get(entry.id).active, "keyboard focus gathers outline");
+    button.blur();
+    outlines.update(1);
+    for (let i = 0; i < 240; i++) engine.update(1 / 60);
+    const targets = engine.particles.map(p => ({ x: p.homeX, y: p.homeY }));
+    check(engine.formShape("window-budget", targets), "window can exhaust pool");
+    button.dataset.windowState = "open";
+    outlines.update(1);
+    check(!engine.shapes.get(entry.id)?.active && engine.getShapeParticles("window-budget").length === targets.length, "decoration cannot steal window particles");
+    engine.resize();
+    outlines.update(1);
+    check(engine.getShapeParticles(entry.id).length > 0, "outline rebuilds after pool reset");
+    check(engine.formShape("playground-mask", createMaskTargets(["###", ".#."], 1200, 800, 12)), "symbol can coexist with launcher outline");
+    const unique = new Set([...engine.shapes.values()].flatMap(s => s.active ? s.members : []));
+    check(unique.size === [...engine.shapes.values()].reduce((count, s) => count + (s.active ? s.members.length : 0), 0), "mixed shapes have exclusive membership");
+    engine.releaseShape("playground-mask");
+    launcher.style.height = "1px";
+    outlines.dirty = true;
+    outlines.update(1);
+    check(!engine.shapes.get(entry.id).active, "clipped entries release outlines");
+    const panel = createWindowElement(document.body, { id: "window-test", title: "Test" });
+    const preview = new ParticleWindow(engine, panel);
+    check(preview.recruitmentMode === "persistent", "Persistent is window default");
+    for (const mode of ["persistent", "dynamic", "real-time"]) {
+        preview.setRecruitment(mode);
+        check(preview.open({ x: 0, y: 0, width: 1200, height: 800 }, { x: 0, y: 0, width: 1200, height: 800 }), `${mode} window opens`);
+        for (let i = 0; i < 240; i++) { engine.update(1 / 60); preview.update(1 / 60); }
+        preview.moveTo(100, 100);
+        preview.resizeTo(420, 240);
+        check(preview.toggleMaximized() && preview.toggleMaximized(), `${mode} maximize/restore`);
+        preview.close();
+        for (let i = 0; i < 240; i++) { engine.update(1 / 60); preview.update(1 / 60); }
+    }
+    const iframe = document.getElementById("desktop");
+    if (iframe.contentDocument.readyState !== "complete") await new Promise(resolve => iframe.onload = resolve);
+    const doc = iframe.contentDocument;
+    const buttons = [...doc.querySelectorAll(".desktop-app")];
+    check(buttons.length === 9, "nine accessible launcher buttons");
+    check(buttons.every(b => b.getBoundingClientRect().x === buttons[0].getBoundingClientRect().x), "vertical single column");
+    check(buttons.every(b => b.querySelector("img").naturalWidth > 0 && b.querySelector(".desktop-app-anchor")), "SVGs loaded and anchors reserved");
+    const branding = doc.querySelector(".desktop-branding");
+    const brandRect = branding.getBoundingClientRect();
+    check(!doc.querySelector("#desktop-launcher h1") && branding.querySelector("p").textContent === "by Eren Güneri", "branding moved out of launcher");
+    check(brandRect.left > 600 && brandRect.top > 400 && iframe.contentWindow.getComputedStyle(branding).textAlign === "right", "branding sits bottom-right and right aligned");
+    check(doc.elementFromPoint(brandRect.right - 4, brandRect.bottom - 4).id === "dot-matrix", "branding passes pointer input to grid");
+    check(buttons[0].getBoundingClientRect().width >= 240 && buttons[0].getBoundingClientRect().height >= 52 &&
+        buttons.every(b => b.querySelector(".desktop-app-label").getBoundingClientRect().left === buttons[0].querySelector(".desktop-app-label").getBoundingClientRect().left), "roomier rail rows maintain label alignment");
+    for (const b of buttons) b.click();
+    await tick();
+    check(buttons.every(b => b.dataset.windowState === "open"), "all nine applications open");
+    const app = doc.getElementById("app-projects");
+    buttons[0].click();
+    app.querySelector('[data-window-action="maximize"]').click();
+    check(app.getBoundingClientRect().left >= doc.getElementById("desktop-launcher").getBoundingClientRect().right, "maximized window respects launcher workspace");
+    await tick(2);
+    check(app.getBoundingClientRect().bottom > brandRect.bottom &&
+        doc.elementFromPoint(brandRect.right - 4, brandRect.bottom - 4).closest(".window-preview") === app, "maximized window covers branding without a deadzone");
+    app.querySelector('[data-window-action="maximize"]').click();
+    app.querySelector('[data-window-action="minimize"]').click();
+    await tick(2);
+    check(buttons[0].dataset.windowState === "minimized" && buttons[0].dataset.outlined === "false", "desktop minimize releases outline");
+    buttons[0].click();
+    check(buttons[0].dataset.windowState === "open", "launcher restores minimized app");
+    app.querySelector('[data-window-action="close"]').click();
+    check(buttons[0].dataset.windowState === "closed", "desktop close");
+    iframe.style.width = "600px";
+    await tick(5);
+    check(iframe.contentWindow.getComputedStyle(doc.getElementById("desktop-launcher")).getPropertyValue("--launcher-layout").trim() === "top", "narrow layout stays above workspace");
+    for (const [width, height] of [[360, 480], [960, 400]]) {
+        iframe.style.width = `${width}px`;
+        iframe.style.height = `${height}px`;
+        await tick(5);
+        let accessible = true;
+        for (const b of buttons) {
+            b.focus({ preventScroll: true });
+            b.scrollIntoView({ block: "nearest" });
+            const row = b.getBoundingClientRect();
+            const rail = doc.getElementById("desktop-launcher").getBoundingClientRect();
+            accessible &&= row.top >= rail.top - 1 && row.bottom <= rail.bottom + 1 && row.left >= 0 && row.right <= width;
+        }
+        check(accessible, `all nine apps reachable at ${width}x${height}`);
+        const brand = branding.getBoundingClientRect();
+        check(brand.left >= 0 && brand.top >= 0 && brand.right <= width && brand.bottom <= height, `branding stays inside ${width}x${height}`);
+    }
+    iframe.style.height = "800px";
+    iframe.style.width = "1200px";
+    iframe.src = "../index.html?layout=grid";
+    await new Promise(resolve => iframe.onload = resolve);
+    const grid = [...iframe.contentDocument.querySelectorAll(".desktop-app")];
+    check(grid[0].getBoundingClientRect().top === grid[2].getBoundingClientRect().top && grid[3].getBoundingClientRect().top > grid[0].getBoundingClientRect().top, "3x3 alternative preserved");
+    iframe.src = "../playground.html";
+    await new Promise(resolve => iframe.onload = resolve);
+    const playground = iframe.contentDocument;
+    check(playground.getElementById("window-particle-mode").value === "persistent", "playground defaults to Persistent");
+    playground.getElementById("show-symbol").click();
+    check(!playground.getElementById("release-shape").disabled, "playground symbol preview");
+    playground.getElementById("release-shape").click();
+    playground.getElementById("window-a-open").click();
+    playground.getElementById("window-b-open").click();
+    check(playground.getElementById("window-a-open").disabled && playground.getElementById("window-b-open").disabled, "playground independent windows");
+    document.getElementById("result").textContent = `PASS (${checks.length})\n${checks.join("\n")}`;
+} catch (error) {
+    document.getElementById("result").textContent = `FAIL: ${error.stack}\nPassed: ${checks.join(", ")}`;
+}
+</script>

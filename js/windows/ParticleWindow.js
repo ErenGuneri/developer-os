@@ -45,7 +45,7 @@ export class ParticleWindow {
         this.initialDistance = 0;
         this.opacity = 0;
         this.isOpen = false;
-        this.recruitmentMode = "real-time";
+        this.recruitmentMode = "persistent";
         this.geometry = null;
         this.restoreGeometry = null;
         this.gesture = null;

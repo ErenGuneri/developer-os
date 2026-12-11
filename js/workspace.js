@@ -1,7 +1,7 @@
 import { DotMatrixEngine } from "./engine/DotMatrixEngine.js";
 import { WindowManager } from "./windows/WindowManager.js";
 
-export function createWorkspace(canvas, { status, getWorkspace, getWindowArea, preserveOnResize, onResize }) {
+export function createWorkspace(canvas, { status, getWorkspace, getWindowArea, preserveOnResize, onResize, onUpdate }) {
     const engine = new DotMatrixEngine(canvas);
     const windows = new WindowManager(engine, {
         status, getWorkspace: () => getWorkspace(engine), getWindowArea, preserveOnResize
@@ -20,6 +20,7 @@ export function createWorkspace(canvas, { status, getWorkspace, getWindowArea, p
         lastTime = currentTime;
         engine.update(deltaTime);
         windows.update(deltaTime);
+        onUpdate?.(deltaTime);
         engine.render(windows.shapeLayers);
         requestAnimationFrame(frame);
     }

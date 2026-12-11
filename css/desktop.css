@@ -15,24 +15,43 @@
     font-family: system-ui, sans-serif;
 }
 
-.desktop-heading {
-    margin: 0 0 1.5rem;
-    width: fit-content;
-    background: #080808;
+.desktop-branding {
+    --branding-margin-x: clamp(1.25rem, 4vw, 4rem);
+    --branding-margin-y: clamp(1.25rem, 4vh, 3rem);
+    --branding-title-size: clamp(2rem, 6vw, 6rem);
+    --branding-title-weight: 750;
+    --branding-credit-size: clamp(0.8125rem, 1.3vw, 1.125rem);
+    --branding-credit-weight: 400;
+    --branding-opacity: 0.7;
+    --branding-credit-opacity: 0.65;
+    --branding-line-gap: 0.625rem;
+    position: fixed;
+    z-index: 0;
+    right: var(--branding-margin-x);
+    bottom: var(--branding-margin-y);
+    max-width: calc(100% - var(--branding-margin-x) * 2);
+    color: #f3f3f3;
+    opacity: var(--branding-opacity);
+    font-family: system-ui, sans-serif;
+    text-align: right;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    user-select: none;
 }
 
-.desktop-heading h1 {
+.desktop-branding h1 {
     margin: 0;
-    font-size: clamp(1.75rem, 3vw, 2.5rem);
-    font-weight: 550;
+    font-size: var(--branding-title-size);
+    font-weight: var(--branding-title-weight);
     line-height: 1.05;
     letter-spacing: -0.055em;
 }
 
-.desktop-heading p {
-    margin: 0.5rem 0 0;
-    color: #a5a5a5;
-    font-size: 0.875rem;
+.desktop-branding p {
+    margin: var(--branding-line-gap) 0 0;
+    font-size: var(--branding-credit-size);
+    font-weight: var(--branding-credit-weight);
+    opacity: var(--branding-credit-opacity);
 }
 
 .desktop-apps {
@@ -43,6 +62,7 @@
 }
 
 .desktop-app {
+    position: relative;
     display: grid;
     justify-items: center;
     align-content: start;
@@ -50,7 +70,6 @@
     min-width: 0;
     padding: 0.25rem 0.125rem;
     border: 0;
-    border-radius: 0.25rem;
     color: #dedede;
     background: transparent;
     font: 0.8125rem/1.25 system-ui, sans-serif;
@@ -64,10 +83,6 @@
     place-items: center;
     width: var(--icon-size);
     height: var(--icon-size);
-    border: 1px solid #393939;
-    border-radius: 0.375rem;
-    background: #101010;
-    transition: background-color 120ms, border-color 120ms, transform 120ms;
 }
 
 .desktop-app-icon img {
@@ -80,37 +95,59 @@
     background: #080808;
 }
 
-.desktop-app:is(:hover, :focus-visible) .desktop-app-icon {
-    transform: translateY(-2px);
-    border-color: #a5a5a5;
-    background: #202020;
-}
-
 .desktop-app:focus-visible {
-    outline: 1px solid #dedede;
-    outline-offset: -1px;
+    outline: none;
 }
 
-.desktop-app:is([data-window-state="open"], [data-window-state="minimized"]) .desktop-app-icon::after {
+/* Keep keyboard focus legible even when decoration cannot get particles. */
+.desktop-app:focus-visible .desktop-app-label {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.desktop-app[data-window-state="minimized"] .desktop-app-icon::after {
     content: "";
     position: absolute;
     top: 0.3rem;
     right: 0.3rem;
     width: 0.25rem;
-    height: 0.25rem;
+    height: 1px;
     background: #a5a5a5;
 }
 
-.desktop-app[data-window-state="minimized"] .desktop-app-icon::after {
+.desktop-app-anchor {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    width: 1px;
     height: 1px;
+    pointer-events: none;
 }
 
-.desktop-app[data-active="true"] .desktop-app-icon {
-    border-color: #e8e8e8;
-}
+/* Approved rail; the experimental grid remains available via ?layout=grid. */
+@media (min-width: 761px) {
+    .desktop-launcher[data-layout="vertical"] {
+        --desktop-gutter: clamp(1rem, 2vw, 2rem);
+        --launcher-width: 15.625rem;
+        --icon-size: 2.5rem;
+        --icon-columns: 1;
+        --row-height: 3.25rem;
+        --row-gap: 0.625rem;
+        --label-gap: 0.75rem;
+        --anchor-space: 2rem;
+    }
 
-.desktop-app[data-active="true"] .desktop-app-icon::after {
-    background: #fff;
+    [data-layout="vertical"] .desktop-apps { gap: var(--row-gap); }
+    [data-layout="vertical"] .desktop-app {
+        grid-template-columns: var(--icon-size) minmax(0, 1fr);
+        align-items: center;
+        justify-items: start;
+        gap: var(--label-gap);
+        min-height: var(--row-height);
+        padding: 0.375rem var(--anchor-space) 0.375rem 0.5rem;
+        text-align: left;
+    }
+    [data-layout="vertical"] .desktop-app-icon img { width: 65%; height: 65%; }
 }
 
 .application-placeholder {
@@ -150,17 +187,7 @@
         max-height: 45vh;
     }
 
-    .desktop-heading {
-        margin-bottom: 0.625rem;
-    }
-
     .desktop-apps {
         gap: 0.375rem 0.25rem;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .desktop-app-icon {
-        transition: none;
     }
 }

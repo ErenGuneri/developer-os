@@ -39,6 +39,7 @@ developer-os/
     workspace.js
     desktop/
       applications.js
+      LauncherOutlines.js
     engine/
       DotMatrixEngine.js
       DotMatrixMask.js
@@ -67,7 +68,9 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 8. [x] Stage 08A — Multi-Shape Particle Ownership and two independent test windows. Both windows were manually tested and approved by the owner.
    - [x] Stage 08B — Window Dragging & Resizing. Manually tested and approved by the owner.
    - [x] Stage 08C — Window Management (focus, z-order, minimize, maximize, restore and close). Manually tested and approved by the owner.
-   - [x] Stage 08D — Desktop Environment & Application Icons.
+   - [x] Stage 08D — Desktop Environment & Application Icons. Visually tested and approved by the owner.
+   - [x] Pre-08E refinement — Persistent default and vertical rail with shared-particle launcher outlines. Visually tested and approved by the owner as the current desktop direction; 3x3 remains an experimental alternative.
+   - [x] Stage 08D.5 — Desktop Composition Refinement: bottom-right wallpaper branding and roomier rail rows. Initial proportions remain owner-tunable.
    - [ ] Stage 08E — Dynamic Connection Lines.
 9. [ ] Per-particle color & brightness (basic color/opacity already exist).
 10. [ ] Virtual Camera & Radial Wave System.
@@ -85,7 +88,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 - Spring update uses damped acceleration `(target - position) * stiffness - velocity * damping`, semi-implicit integration and substeps of at most 1/120s. Particles snap to the target and zero their velocity when distance is below 0.05 and speed is below 0.1. The engine uses normal or reactive spring parameters based on state.
 
 ## Tuning
-Current values are `interactionRadius = 80`, `interactionStrength = 25` and stiffness/damping `300/25` for both normal and reactive springs. The previous mouse spring was `300/15`. Default mode is repulsion.
+Current values are `interactionRadius = 80`, `interactionStrength = 25` and stiffness/damping `300/25` for both normal and reactive springs. The previous mouse spring was `300/15`. Default mouse mode is repulsion. Default window recruitment is now Persistent on desktop and playground; all three recruitment modes and their tuning remain available.
 
 Spring presets discussed (normal stiffness/damping, reactive stiffness/damping):
 - Balanced: 120/16, 180/22 (initial suggested implementation).
@@ -120,7 +123,7 @@ Spring presets discussed (normal stiffness/damping, reactive stiffness/damping):
 
 ## Dynamic Particle Recruitment experiment
 
-- The owner visually approved Real-Time Recruitment and selected it as the default for both windows. The Window particles selector also offers Persistent and Dynamic Recruitment for comparison. The owner liked the Dynamic variant's local deformation concept and found its particle replacement noticeably delayed.
+- The owner previously visually approved Real-Time Recruitment and selected it as the default for both windows. During the pre-08E refinement, the owner selected Persistent instead for smoother, less distracting dragging. The Window particles selector retains Persistent, Dynamic Recruitment and Real-Time Recruitment for comparison. The owner liked the Dynamic variant's local deformation concept and found its particle replacement noticeably delayed.
 - `DynamicParticleRecruitment.js` uses the row-major home grid for radius-limited lookup. The settings object exposes the scan interval, movement and home-distance thresholds, minimum distance improvement, search radius, work and handoff budgets, join distance and fade time. The current scan interval is 45 ms, with a 7 CSS-pixel movement threshold and a 12 CSS-pixel minimum improvement.
 - In Dynamic mode, the outgoing dot keeps its slot until a nearby incoming dot has approached and faded in. The outgoing dot then returns home with the existing dissolve. Both remain exclusively owned during their transitions. If no suitable spare particle is available, the current dot keeps its slot. Translation remains immediate. Resize retains compatible handoffs, and mode changes and close unwind incoming dots without resetting spring positions or velocities.
 
@@ -150,10 +153,37 @@ The Stage 08B headless Chrome benchmark replayed the same two-window path at 192
 
 ## Stage 08D handoff
 
-- The nine application definitions in `js/desktop/applications.js` supply stable IDs, names, SVG URLs, initial window sizes and a shared placeholder component. The SVGs are editable individual files under `assets/icons/`. Native launcher buttons open, focus or restore the same registered window. Real-Time Recruitment remains the desktop default.
+- The nine application definitions in `js/desktop/applications.js` supply stable IDs, names, SVG URLs, initial window sizes and a shared placeholder component. The SVGs are editable individual files under `assets/icons/`. Native launcher buttons open, focus or restore the same registered window. Real-Time Recruitment was the Stage 08D default; the refinement below changes it to Persistent.
 - Both entry points reuse the engine, `ParticleWindow`, `WindowManager` and the same window markup factory. Border backing stores are sized when visible and released on minimize or close.
 - The desktop reserves a left rail on wide screens and moves the launcher above the work area on narrow screens. Drag, resize and maximize stay inside that work area. A desktop viewport resize rebuilds the grid, then reforms and clamps open windows in front-to-back priority. Windows that cannot fit remain reachable from their launcher as minimized. The playground keeps its viewport reset behavior.
 - Headless Chrome at DPR 2 verified all nine SVGs and accessible launcher buttons, single-instance focus, minimize/restore, maximize/restore, workspace bounds, narrow layout and reflow. The separate playground passed the window focus, layering, recruitment-mode and real PNG preview checks.
+
+## Pre-08E desktop refinement (11 December 2026)
+
+- The owner visually tested Stage 08D and confirmed all desktop applications and window functionality. Persistent is now the default in `ParticleWindow.js` and the playground selector because its dragging motion is smoother and less visually distracting. Persistent, Dynamic and Real-Time Recruitment remain intact with their existing tuning. A future Settings application should expose this preference; no Settings content or persistence was added here.
+- The owner approved the vertical rail with nine icon/name rows and interactive particle borders as the current desktop direction. `index.html` sets `data-layout="vertical"`; use `?layout=grid` or `?layout=vertical` for comparison without editing files. The original three-column arrangement remains an experimental alternative. Below 761 CSS pixels both variants retain the upper three-column launcher. Wide-screen rail sizing and spacing are tunable in `desktop.css`. There is no separator or permanent icon box. Stage 08D.5 adjusts the proportions below.
+- Each button has an invisible `.desktop-app-anchor` at its right edge for future connection lines. The launcher remains above the window layer; maximize uses the remaining workspace. SVG source files remain unchanged and editable.
+- `LauncherOutlines.js` owns desktop-only input and decoration. Unique `launcher-*` shape IDs use the shared engine, rectangle perimeter slots and existing spring/dissolve behavior. Hover or keyboard focus gathers an outline; open windows retain bright active or dim inactive outlines. Minimized entries always release, even while hovered/focused, and retain a small CSS indicator. Closed entries release unless hovered or keyboard-focused. Keyboard focus also underlines the name so it remains visible when particles are unavailable.
+- Outline colors use the existing render-layer map with null contexts, so particles draw on the desktop canvas behind HTML without extra canvases or pointer interception. Unchanged geometry does not call `formShape` again. Reopening reclaims the same group's returning particles without resetting their positions or velocities. ResizeObserver and scroll invalidation refresh cached geometry; clipped rows release their outlines. Viewport resets reform windows before decorative outlines request particles.
+- `launcherOutlineSettings` exposes spacing, brightness, fade and budget controls. Decoration uses at most 12% of the pool, counts other launcher groups' returning particles, and leaves at least 120 particles available when forming. It tries spacing from 12 to 24 CSS pixels before skipping. Window-owned particles cannot be stolen. These limits reserve headroom, but do not guarantee every window or outline can form on a scarce pool. Failed decoration retries after particles become available; partially clipped entries intentionally have no outline.
+- Validation: `tests/desktop-regression.html` passed 37 checks in headless Chrome at DPR 1: idle/hover/focus/open/minimized states, stable assignment, reversal continuity, both pointer modes, home return, exhausted pool, exclusive symbol/outline ownership, resize/clipping, all three window modes, maximize/restore, nine SVGs and apps, launcher workspace, minimize/restore/close, narrow layout, grid alternative and separate playground. Open this page through the local HTTP preview to rerun; it prints PASS/FAIL. A desktop screenshot was inspected. The owner subsequently visually approved the rail and particle borders. Stage 08D.5 adds DPR 2 regression coverage; physical touch hardware remains untested. The engine physics, recruitment tuning and editable icon assets were not changed.
+- Next roadmap stage remains 08E — Dynamic Connection Lines. No connection lines, live app content, audio, boot sequence or taskbar were added. Stage 08D.5 updates AGENTS.md to match the current roadmap.
+
+## Stage 08D.5 — Desktop Composition Refinement
+
+- Branding moved out of the launcher into a fixed bottom-right `.desktop-branding` element: bold, right-aligned "Developer OS" with smaller, lighter "by Eren Güneri" beneath it. Its z-index is 0, below the window container at 1; `pointer-events: none` leaves canvas input accessible. It is wallpaper composition and does not participate in workspace calculations. The OS name remains editable text in `index.html` (also update the document title when renaming).
+- `desktop.css` exposes `--branding-*` properties for responsive horizontal/vertical margins, title/credit font sizes and weights, opacity and line gap. Initial title size is `clamp(2rem, 6vw, 6rem)`, weight 750 and overall opacity 0.7. The credit has additional opacity 0.65. These are initial visual tuning values, not locked design decisions.
+- The approved default vertical rail grows from 12.5rem to 15.625rem (+25%). Rows start at 3.25rem tall, icon containers at 2.5rem, row gaps at 0.625rem and icon/label gaps at 0.75rem. A 2rem right padding reserves connection-anchor space. Wide-screen rail properties are grouped in the vertical-layout CSS rule. No permanent row backgrounds, sidebar containers or separators were introduced.
+- Existing `getDesktopWorkspace()` already measures the actual launcher bounding rectangle, so the larger rail automatically reserves the correct width; branding introduces no extra deadzone. Existing ResizeObserver/perimeter logic adapts outlines to new row sizes. Short rails scroll, and narrow screens keep the upper three-column layout. Engine settings, ownership logic, Persistent default, other recruitment modes, window operations and playground behavior are unchanged by this stage.
+- Validation: the existing browser regression page was extended with row-resize outline bounds, branding placement/input/window overlap, alignment, and reachability at 360x480 and 960x400. All 47 checks passed in headless Chrome at DPR 1 and DPR 2. A desktop screenshot was inspected. Final proportions still need the owner's visual tuning; physical touch hardware was not tested.
+- Next stage: **08E — Dynamic Connection Lines**, only on the next development request.
+
+## Future camera-based fullscreen (design only)
+
+- Future maximize should focus the selected application, then smoothly pan and zoom the virtual camera toward its window. The surrounding desktop, launcher and other windows should move outside the visible area or subtly fade away. The selected application should transition into a true viewport-filling presentation with sharp, responsive content at the final scale.
+- Restore should reverse the transition back to the desktop. Preserve original window geometry, application state, particle ownership and every other open window. Do not abruptly reset or teleport particles. Interrupted/reversed transitions and reduced-motion preferences must be supported.
+- Coordinate Canvas render transforms, HTML transforms and inverse pointer-coordinate conversion through one shared camera model. Account for differing window and viewport aspect ratios without stretching content; the final fullscreen layout must reflow responsively rather than leave text permanently bitmap-scaled. Exact aspect-ratio transition behavior remains future design work.
+- Reuse the Virtual Camera system planned for the white-to-desktop boot sequence; both transitions should share the same visual language. This concept is recorded only: conventional maximize/restore remains unchanged, and no camera, fullscreen zoom or boot animation is implemented in Stage 08D.5.
 
 ## Future boot sequence
 - The screen opens completely white. A virtual camera is zoomed in on a single white particle until it fills the viewport.
