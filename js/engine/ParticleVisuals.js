@@ -31,6 +31,7 @@ export class ParticleVisuals {
         this.pool = engine.particles;
         this.members = new Set(this.pool);
         this.motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        this.batchDepth = 0;
     }
 
     clear() {
@@ -58,6 +59,42 @@ export class ParticleVisuals {
 
     reset(selection, options = {}) {
         return this.schedule(selection, null, options, false);
+    }
+
+    batch(action) {
+        this.batchDepth++;
+        try { return action(); }
+        finally { if (--this.batchDepth === 0) this.update(0); }
+    }
+
+    // Cancel only channels still belonging to the source. Newer/manual effects
+    // retain their tracks and values. Restoration uses the same visual timeline.
+    cancelSource(source, { restore = false, originals = false, duration = 0.25, easing = "smooth" } = {}) {
+        if (!Number.isFinite(duration) || duration < 0) throw new RangeError("Invalid visual restoration duration.");
+        const ease = typeof easing === "function" ? easing : visualEasings[easing];
+        if (!ease) throw new TypeError("Unknown visual easing.");
+        const matches = typeof source === "function" ? source : value => value === source;
+        let count = 0;
+        for (const particle of this.touched) {
+            const state = particle.visual;
+            if (!state?.sources || this.engine.particleOwners.has(particle)) continue;
+            let tracks = this.active.get(particle);
+            const rgb = originals ? parseVisualColor(particle.originalVisual.color) : null;
+            for (const key of channels) {
+                const owner = state.sources[key];
+                if (!owner || !matches(owner)) continue;
+                tracks?.delete(key);
+                if (restore) {
+                    if (!tracks) this.active.set(particle, tracks = new Map());
+                    const index = channels.indexOf(key);
+                    const to = originals ? (index < 3 ? rgb[index] : key === "brightness" ? 1 : particle.originalVisual[key]) : state.starts[key];
+                    tracks.set(key, { from: state[key], to, elapsed: 0, duration, delay: 0, returnDuration: 0, hold: 0, easing: ease, pulse: false });
+                }
+                count++;
+            }
+        }
+        if (!this.batchDepth) this.update(0);
+        return count;
     }
 
     schedule(selection, properties, options, pulse) {
@@ -95,12 +132,19 @@ export class ParticleVisuals {
             if (!tracks) this.active.set(particle, tracks = new Map());
             for (const key of channels) {
                 if (target[key] === undefined) continue;
+                if (options.source) {
+                    (state.sources ??= {})[key] = options.source;
+                    (state.starts ??= {})[key] = state[key];
+                } else if (state.sources) {
+                    state.sources[key] = null;
+                    delete state.starts[key];
+                }
                 tracks.set(key, { from: state[key], to: target[key], elapsed: 0, duration, delay, returnDuration, hold, easing, pulse });
             }
             this.touched.add(particle);
             count++;
         }
-        if (this.motion.matches || (duration === 0 && delay === 0)) this.update(0);
+        if (!this.batchDepth && (this.motion.matches || (duration === 0 && delay === 0))) this.update(0);
         return count;
     }
 

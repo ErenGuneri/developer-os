@@ -13,6 +13,7 @@ import { runConnectionChecks } from "./connection-regression.js";
 import { runVisualChecks } from "./visual-regression.js";
 import { runCameraChecks } from "./camera-regression.js";
 import { runFullscreenChecks } from "./fullscreen-regression.js";
+import { runRadialChecks } from "./radial-regression.js";
 
 const checks = [];
 function check(value, name) {
@@ -22,6 +23,7 @@ function check(value, name) {
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const tick = async (count = 120) => { for (let i = 0; i < count; i++) await frame(); };
 try {
+    await runRadialChecks(check);
     runFullscreenChecks(check);
     runCameraChecks(check);
     runVisualChecks(check);
@@ -217,6 +219,8 @@ try {
     const playground = iframe.contentDocument;
     const effectIds = ["visual-white", "visual-reset", "visual-pulse", "visual-color", "visual-random"];
     check(effectIds.every(id => playground.getElementById(id)) && !doc.getElementById("visual-white"), "visual demo controls are exclusive to playground");
+    check(["white-gray", "pulse", "color", "inward", "click-origin", "reset"].every(id => playground.getElementById(`wave-${id}`)) &&
+        !doc.getElementById("wave-white-gray"), "radial wave controls remain exclusive to playground");
     const readVisualPixels = () => {
         const c = playground.getElementById("dot-matrix");
         return c.getContext("2d").getImageData(0, 0, c.width, c.height).data;

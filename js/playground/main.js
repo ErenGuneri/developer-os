@@ -5,6 +5,7 @@ import { getWindowArea, ParticleWindow } from "../windows/ParticleWindow.js";
 import { createWindowElement } from "../windows/createWindowElement.js";
 import { bindVisualControls } from "./visualControls.js";
 import { bindCameraControls } from "./cameraControls.js";
+import { bindWaveControls } from "./waveControls.js";
 
 const canvas = document.getElementById("dot-matrix");
 const symbolButton = document.getElementById("show-symbol");
@@ -148,5 +149,6 @@ window.addEventListener("keydown", (event) => {
 });
 
 bindVisualControls(engine);
+bindWaveControls(engine, camera);
 updateCameraPreview = bindCameraControls({ engine, camera, windows: windowManager, setPointerEnabled }, playground, shapeStatus);
 start();

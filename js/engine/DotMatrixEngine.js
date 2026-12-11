@@ -1,5 +1,6 @@
 import { Particle, ParticleState } from "./Particle.js";
 import { ParticleVisuals } from "./ParticleVisuals.js";
+import { RadialWave } from "./RadialWave.js";
 import { cancelRecruitment, createRecruitment, updateRecruitment } from "./DynamicParticleRecruitment.js";
 import { createRealTimeRecruitment, realTimeRecruitmentSettings, updateRealTimeRecruitment } from "./RealTimeParticleRecruitment.js";
 
@@ -23,6 +24,7 @@ export class DotMatrixEngine {
         this.visuals = new ParticleVisuals(this);
         this.shapes = new Map();
         this.particleOwners = new Map();
+        this.waves = new RadialWave(this);
         this.particleAvailabilityVersion = 0;
         this.shapeColor = "#e8e8e8";
         this.shapeReturnFadeSeconds = 0.26;
@@ -51,6 +53,7 @@ export class DotMatrixEngine {
 
     update(deltaTime) {
         this.visuals.update(deltaTime);
+        this.waves.update(deltaTime);
 
         for (const shape of this.shapes.values()) {
             if (shape.realTimeRecruitment && !shape.recruitmentPaused) {
@@ -226,6 +229,7 @@ export class DotMatrixEngine {
     }
 
     generateGrid() {
+        this.waves.invalidate();
         this.visuals.clear();
 
         this.shapes.clear();
