@@ -4,6 +4,7 @@ import { ParticleWindow } from "./windows/ParticleWindow.js";
 import { createWindowElement } from "./windows/createWindowElement.js";
 import { LauncherOutlines } from "./desktop/LauncherOutlines.js";
 import { ConnectionLines } from "./desktop/ConnectionLines.js";
+import { FullscreenController } from "./windows/FullscreenController.js";
 
 const layout = {
     launcherGap: 12,
@@ -42,7 +43,7 @@ function getApplicationArea(index, workspace) {
     };
 }
 
-const { engine, windows, start } = createWorkspace(canvas, {
+const { engine, windows, camera, start, setPointerEnabled } = createWorkspace(canvas, {
     status,
     getWorkspace: getDesktopWorkspace,
     getWindowArea: getApplicationArea,
@@ -58,6 +59,8 @@ outlines = new LauncherOutlines(engine, launcher, windows.shapeLayers);
 connections = new ConnectionLines(document.getElementById("desktop-connections"), engine, launcher, windows);
 connections.setStyle(new URLSearchParams(window.location.search).get("connections"));
 connections.setRenderMode(new URLSearchParams(window.location.search).get("connectionRender"));
+new FullscreenController({ engine, camera, manager: windows, launcher,
+    branding: document.querySelector(".desktop-branding"), connections, outlines, setPointerEnabled });
 
 for (const app of applications) {
     const id = `app-${app.id}`;

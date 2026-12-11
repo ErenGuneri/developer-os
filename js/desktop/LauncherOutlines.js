@@ -65,6 +65,7 @@ export class LauncherOutlines {
     }
 
     update(deltaTime) {
+        if (this.suspended) return;
         const engine = this.engine;
         const settings = launcherOutlineSettings;
         const camera = engine.camera;

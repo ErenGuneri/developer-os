@@ -136,6 +136,7 @@ export class ConnectionLines {
             this.dirty = true;
         }
         if (this.dirty) this.measure();
+        if (this.suspended) return;
         const reduced = this.motion.matches;
         for (const entry of this.entries) {
             const { windowEntry } = entry;

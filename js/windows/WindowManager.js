@@ -65,6 +65,7 @@ export class WindowManager {
     }
 
     focus(entry) {
+        if (this.fullscreen?.entry && this.fullscreen.entry !== entry) return;
         if (!entry.preview.isOpen || this.activeWindow === entry) {
             return;
         }
@@ -100,6 +101,7 @@ export class WindowManager {
     }
 
     open(entry) {
+        if (this.fullscreen?.entry && this.fullscreen.entry !== entry) return;
         if (entry.preview.isOpen) {
             this.focus(entry);
             if (entry.preview.panel.inert) {
@@ -146,6 +148,7 @@ export class WindowManager {
     }
 
     hide(entry, minimize) {
+        this.fullscreen?.onHide(entry);
         if (!entry.preview.isOpen && !entry.minimized) {
             return;
         }
@@ -171,6 +174,7 @@ export class WindowManager {
     }
 
     toggleMaximized(entry) {
+        if (this.fullscreen) { this.fullscreen.toggle(entry); return; }
         this.beforeWindowGeometry?.();
         if (!entry.preview.isOpen) {
             return;
@@ -247,5 +251,6 @@ export class WindowManager {
                 entry.layer.color = borderColor(entry.brightness);
             }
         }
+        this.fullscreen?.update(deltaTime);
     }
 }

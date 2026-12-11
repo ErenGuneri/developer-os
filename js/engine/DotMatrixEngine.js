@@ -482,7 +482,7 @@ export class DotMatrixEngine {
             const shapeColor = layer?.color ?? this.shapeColor;
             const glow = particle.handoffGlow ?? owner?.recruitment?.incoming.get(particle)?.glow ?? owner?.returning.get(particle);
             ctx.fillStyle = owner && glow === undefined ? shapeColor : visual ? visual.color : particle.color;
-            ctx.globalAlpha = visual ? visual.opacity : particle.opacity;
+            ctx.globalAlpha = (visual ? visual.opacity : particle.opacity) * (layer?.opacity ?? 1);
 
             ctx.beginPath();
 
@@ -498,7 +498,7 @@ export class DotMatrixEngine {
 
             if (glow > 0) {
                 ctx.fillStyle = shapeColor;
-                ctx.globalAlpha = particle.opacity * glow;
+                ctx.globalAlpha = particle.opacity * glow * (layer?.opacity ?? 1);
                 ctx.fill();
             }
         }

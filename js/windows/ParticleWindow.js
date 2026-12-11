@@ -130,7 +130,7 @@ export class ParticleWindow {
     }
 
     get isMaximized() {
-        return this.restoreGeometry !== null;
+        return this.presentationMaximized || this.restoreGeometry !== null;
     }
 
     toggleMaximized() {

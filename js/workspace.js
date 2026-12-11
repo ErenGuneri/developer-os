@@ -21,6 +21,7 @@ export function createWorkspace(canvas, { status, getWorkspace, getWindowArea, p
     let lastTime = null;
 
     function resize() {
+        windows.fullscreen?.beforeResize();
         engine.clearPointer();
         engine.resize();
         camera.setViewport(engine.width, engine.height);
@@ -28,6 +29,7 @@ export function createWorkspace(canvas, { status, getWorkspace, getWindowArea, p
         screenPointer = null;
         onResize?.();
         windows.resize();
+        windows.fullscreen?.afterResize();
     }
 
     function frame(currentTime) {

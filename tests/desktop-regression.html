@@ -12,6 +12,7 @@ import { createMaskTargets } from "../js/engine/DotMatrixMask.js";
 import { runConnectionChecks } from "./connection-regression.js";
 import { runVisualChecks } from "./visual-regression.js";
 import { runCameraChecks } from "./camera-regression.js";
+import { runFullscreenChecks } from "./fullscreen-regression.js";
 
 const checks = [];
 function check(value, name) {
@@ -21,6 +22,7 @@ function check(value, name) {
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const tick = async (count = 120) => { for (let i = 0; i < count; i++) await frame(); };
 try {
+    runFullscreenChecks(check);
     runCameraChecks(check);
     runVisualChecks(check);
     runConnectionChecks(check);
@@ -158,18 +160,20 @@ try {
     const app = doc.getElementById("app-projects");
     buttons[0].click();
     app.querySelector('[data-window-action="maximize"]').click();
-    check(app.getBoundingClientRect().left >= doc.getElementById("desktop-launcher").getBoundingClientRect().right, "maximized window respects launcher workspace");
-    await tick(2);
+    await tick(65);
+    check(Math.abs(app.getBoundingClientRect().left) < 1 && Math.abs(app.getBoundingClientRect().width - 1200) < 1,
+        "desktop fullscreen fills viewport including launcher workspace");
     const hasConnectionEndpoint = () => {
         const rect = app.getBoundingClientRect();
         const dpr = iframe.contentWindow.devicePixelRatio;
         return connectionCanvas.getContext("2d").getImageData(Math.round(rect.left * dpr), Math.round((rect.top + rect.height / 2) * dpr), 1, 1).data[3] > 0;
     };
-    check(hasConnectionEndpoint(), "maximized connection endpoint follows real panel perimeter");
+    check(doc.getElementById("desktop-launcher").inert && Number(iframe.contentWindow.getComputedStyle(connectionCanvas).opacity) === 0,
+        "fullscreen hides decorations and makes launcher inert");
     check(app.getBoundingClientRect().bottom > brandRect.bottom &&
         doc.elementFromPoint(brandRect.right - 4, brandRect.bottom - 4).closest(".window-preview") === app, "maximized window covers branding without a deadzone");
     app.querySelector('[data-window-action="maximize"]').click();
-    await tick(2);
+    await tick(65);
     check(hasConnectionEndpoint(), "restored connection endpoint follows real panel perimeter");
     app.querySelector('[data-window-action="minimize"]').click();
     await tick(2);

@@ -1,2 +1,7 @@
 # Temporary browser testing profiles
 /.browser-stage*/
+
+# Disposable browser test artifacts (create them outside the repository)
+/.browser-*.png
+/.browser-*.jpg
+/.browser-*.webp
