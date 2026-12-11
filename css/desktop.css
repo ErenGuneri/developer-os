@@ -1,3 +1,26 @@
+html[data-boot="pending"], html[data-boot="pending"] body {
+    background-color: #fff;
+}
+
+html[data-boot="pending"] :is(.desktop-launcher, .desktop-branding, .desktop-windows, .desktop-status, #desktop-connections) {
+    visibility: hidden;
+}
+
+.boot-skip {
+    position: fixed;
+    z-index: 100;
+    right: 1rem;
+    top: 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #888;
+    background: #080808;
+    color: #dedede;
+    font: 0.75rem/1.25 system-ui, sans-serif;
+    cursor: pointer;
+}
+
+.boot-skip:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
 #desktop-connections {
     position: fixed;
     inset: 0;

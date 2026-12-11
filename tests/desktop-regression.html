@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>Desktop regression checks</title>
 <pre id="result">RUNNING</pre>
-<iframe id="desktop" src="../index.html" style="width:1200px;height:800px"></iframe>
+<iframe id="desktop" src="../index.html?boot=off" style="width:1200px;height:800px"></iframe>
 <script type="module">
 import { DotMatrixEngine } from "../js/engine/DotMatrixEngine.js";
 import { LauncherOutlines } from "../js/desktop/LauncherOutlines.js";
@@ -14,6 +14,7 @@ import { runVisualChecks } from "./visual-regression.js";
 import { runCameraChecks } from "./camera-regression.js";
 import { runFullscreenChecks } from "./fullscreen-regression.js";
 import { runRadialChecks } from "./radial-regression.js";
+import { runBootChecks, runProductionBootChecks } from "./boot-regression.js";
 
 const checks = [];
 function check(value, name) {
@@ -23,6 +24,7 @@ function check(value, name) {
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const tick = async (count = 120) => { for (let i = 0; i < count; i++) await frame(); };
 try {
+    runBootChecks(check);
     await runRadialChecks(check);
     runFullscreenChecks(check);
     runCameraChecks(check);
@@ -206,7 +208,7 @@ try {
     }
     iframe.style.height = "800px";
     iframe.style.width = "1200px";
-    iframe.src = "../index.html?layout=grid";
+    iframe.src = "../index.html?layout=grid&boot=off";
     await new Promise(resolve => iframe.onload = resolve);
     const grid = [...iframe.contentDocument.querySelectorAll(".desktop-app")];
     check(grid[0].getBoundingClientRect().top === grid[2].getBoundingClientRect().top && grid[3].getBoundingClientRect().top > grid[0].getBoundingClientRect().top, "3x3 alternative preserved");
@@ -291,6 +293,9 @@ try {
     check(Math.abs(cameraCanvas.getContext("2d").getTransform().a - iframe.contentWindow.devicePixelRatio) < 1e-6 &&
         Math.abs(cameraCanvas.getContext("2d").getTransform().e) < 1e-6,
         "viewport resize interrupts extreme preview and resets camera safely");
+    iframe.style.width = "1200px";
+    iframe.style.height = "800px";
+    await runProductionBootChecks(iframe, check, tick);
     document.getElementById("result").textContent = `PASS (${checks.length})\n${checks.join("\n")}`;
 } catch (error) {
     document.getElementById("result").textContent = `FAIL: ${error.stack}\nPassed: ${checks.join(", ")}`;

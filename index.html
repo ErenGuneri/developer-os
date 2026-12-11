@@ -4,6 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Developer OS — Eren Güneri</title>
+    <script>
+        // Runs before styles/paint. Canvas replaces this matching white fallback.
+        try {
+            if (new URLSearchParams(location.search).get("boot") !== "off" &&
+                !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                document.documentElement.dataset.boot = "pending";
+            }
+        } catch { /* Normal desktop if boot capability detection fails. */ }
+        const removeBootFallback = () => window.removeEventListener("error", failPendingBoot);
+        const failPendingBoot = () => {
+            if (document.documentElement.dataset.boot === "pending") {
+                document.documentElement.removeAttribute("data-boot");
+            }
+            document.removeEventListener("bootcomplete", removeBootFallback);
+        };
+        window.addEventListener("error", failPendingBoot, { once: true });
+        document.addEventListener("bootcomplete", removeBootFallback, { once: true });
+    </script>
     <link rel="stylesheet" href="./css/style.css">
     <link rel="stylesheet" href="./css/desktop.css">
 </head>
@@ -22,6 +40,8 @@
 
     <div class="desktop-windows" id="desktop-windows"></div>
     <p class="desktop-status" id="desktop-status" role="status"></p>
-    <script type="module" src="./js/main.js"></script>
+    <button type="button" class="boot-skip" id="boot-skip" hidden>Skip Intro</button>
+    <script type="module" src="./js/main.js"
+            onerror="document.documentElement.removeAttribute('data-boot')"></script>
 </body>
 </html>

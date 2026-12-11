@@ -2,7 +2,7 @@ import { DotMatrixEngine } from "./engine/DotMatrixEngine.js";
 import { WindowManager } from "./windows/WindowManager.js";
 import { VirtualCamera } from "./engine/VirtualCamera.js";
 
-export function createWorkspace(canvas, { status, getWorkspace, getWindowArea, preserveOnResize, onResize, onUpdate }) {
+export function createWorkspace(canvas, { status, getWorkspace, getWindowArea, preserveOnResize, onResize, onUpdate, onReady }) {
     const engine = new DotMatrixEngine(canvas);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const camera = new VirtualCamera({ reducedMotion: () => motion.matches });
@@ -66,6 +66,7 @@ export function createWorkspace(canvas, { status, getWorkspace, getWindowArea, p
         });
         window.addEventListener("resize", resize);
         resize();
+        onReady?.();
         requestAnimationFrame(frame);
     }
 

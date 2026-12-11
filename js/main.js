@@ -5,6 +5,7 @@ import { createWindowElement } from "./windows/createWindowElement.js";
 import { LauncherOutlines } from "./desktop/LauncherOutlines.js";
 import { ConnectionLines } from "./desktop/ConnectionLines.js";
 import { FullscreenController } from "./windows/FullscreenController.js";
+import { BootSequence } from "./desktop/BootSequence.js";
 
 const layout = {
     launcherGap: 12,
@@ -18,11 +19,13 @@ const launcher = document.getElementById("desktop-launcher");
 const appGrid = document.getElementById("desktop-apps");
 const windowContainer = document.getElementById("desktop-windows");
 const status = document.getElementById("desktop-status");
+const branding = document.querySelector(".desktop-branding");
 // Compare with ?layout=grid; the HTML data-layout attribute sets the default.
 const requestedLayout = new URLSearchParams(window.location.search).get("layout");
 if (["vertical", "grid"].includes(requestedLayout)) launcher.dataset.layout = requestedLayout;
 let outlines;
 let connections;
+export let boot;
 
 function getDesktopWorkspace(engine) {
     const rect = launcher.getBoundingClientRect();
@@ -48,8 +51,10 @@ const { engine, windows, camera, start, setPointerEnabled } = createWorkspace(ca
     getWorkspace: getDesktopWorkspace,
     getWindowArea: getApplicationArea,
     preserveOnResize: true,
-    onResize: () => { status.textContent = ""; },
+    onResize: () => { boot?.resize(); status.textContent = ""; },
+    onReady: () => boot.start(),
     onUpdate: (deltaTime) => {
+        boot.update(deltaTime);
         outlines.update(deltaTime);
         connections.update(deltaTime);
         connections.render();
@@ -94,4 +99,8 @@ for (const app of applications) {
     connections.register(entry, anchor);
 }
 
+const bootOption = new URLSearchParams(window.location.search).get("boot");
+boot = new BootSequence({ engine, camera, launcher, branding, windowContainer, status,
+    skipButton: document.getElementById("boot-skip"), outlines, connections, setPointerEnabled,
+    enabled: bootOption !== "off", preview: bootOption === "preview" });
 start();
