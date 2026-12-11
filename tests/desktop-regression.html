@@ -10,6 +10,7 @@ import { ParticleWindow } from "../js/windows/ParticleWindow.js";
 import { createWindowElement } from "../js/windows/createWindowElement.js";
 import { createMaskTargets } from "../js/engine/DotMatrixMask.js";
 import { runConnectionChecks } from "./connection-regression.js";
+import { runVisualChecks } from "./visual-regression.js";
 
 const checks = [];
 function check(value, name) {
@@ -19,6 +20,7 @@ function check(value, name) {
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const tick = async (count = 120) => { for (let i = 0; i < count; i++) await frame(); };
 try {
+    runVisualChecks(check);
     runConnectionChecks(check);
     const canvas = document.createElement("canvas");
     canvas.style.cssText = "width:1200px;height:800px";
@@ -207,6 +209,28 @@ try {
     iframe.src = "../playground.html";
     await new Promise(resolve => iframe.onload = resolve);
     const playground = iframe.contentDocument;
+    const effectIds = ["visual-white", "visual-reset", "visual-pulse", "visual-color", "visual-random"];
+    check(effectIds.every(id => playground.getElementById(id)) && !doc.getElementById("visual-white"), "visual demo controls are exclusive to playground");
+    const readVisualPixels = () => {
+        const c = playground.getElementById("dot-matrix");
+        return c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    };
+    playground.getElementById("visual-white").click();
+    await tick(60);
+    check(readVisualPixels().some((v, i) => i % 4 === 0 && v === 255), "White control renders white particles");
+    playground.getElementById("visual-reset").click();
+    await tick(60);
+    check(!readVisualPixels().some((v, i, data) => i % 4 === 0 && data[i + 3] > 200 && v > 73), "Reset control restores grid colors");
+    playground.getElementById("visual-color").click();
+    await tick(60);
+    check(readVisualPixels().some((v, i, data) => i % 4 === 0 && data[i + 2] > v), "Color control renders accent RGB");
+    playground.getElementById("visual-pulse").click();
+    await tick(80);
+    playground.getElementById("visual-random").click();
+    await tick(100);
+    playground.getElementById("visual-reset").click();
+    await tick(60);
+    check(!readVisualPixels().some((v, i, data) => i % 4 === 0 && data[i + 3] > 200 && v > 73), "Pulse Random and Reset controls complete safely");
     check(playground.getElementById("window-particle-mode").value === "persistent", "playground defaults to Persistent");
     playground.getElementById("show-symbol").click();
     check(!playground.getElementById("release-shape").disabled, "playground symbol preview");

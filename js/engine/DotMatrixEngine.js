@@ -1,4 +1,5 @@
 import { Particle, ParticleState } from "./Particle.js";
+import { ParticleVisuals } from "./ParticleVisuals.js";
 import { cancelRecruitment, createRecruitment, updateRecruitment } from "./DynamicParticleRecruitment.js";
 import { createRealTimeRecruitment, realTimeRecruitmentSettings, updateRealTimeRecruitment } from "./RealTimeParticleRecruitment.js";
 
@@ -19,6 +20,7 @@ export class DotMatrixEngine {
 
         // Particle collection
         this.particles = [];
+        this.visuals = new ParticleVisuals(this);
         this.shapes = new Map();
         this.particleOwners = new Map();
         this.particleAvailabilityVersion = 0;
@@ -48,6 +50,7 @@ export class DotMatrixEngine {
     }
 
     update(deltaTime) {
+        this.visuals.update(deltaTime);
 
         for (const shape of this.shapes.values()) {
             if (shape.realTimeRecruitment) {
@@ -56,6 +59,7 @@ export class DotMatrixEngine {
         }
 
         for (const particle of this.particles) {
+            if (particle.visual && this.particleOwners.has(particle)) this.visuals.protect(particle);
 
             this.updatePointerInteraction(particle);
 
@@ -216,6 +220,7 @@ export class DotMatrixEngine {
     }
 
     generateGrid() {
+        this.visuals.clear();
 
         this.shapes.clear();
         this.particleOwners.clear();
@@ -465,19 +470,20 @@ export class DotMatrixEngine {
         for (const particle of this.particles) {
 
             const owner = this.particleOwners.get(particle);
+            const visual = !owner && particle.visual;
             const layer = owner && shapeLayers?.get(owner.id);
             const ctx = layer?.context ?? this.ctx;
             const shapeColor = layer?.color ?? this.shapeColor;
             const glow = particle.handoffGlow ?? owner?.recruitment?.incoming.get(particle)?.glow ?? owner?.returning.get(particle);
-            ctx.fillStyle = owner && glow === undefined ? shapeColor : particle.color;
-            ctx.globalAlpha = particle.opacity;
+            ctx.fillStyle = owner && glow === undefined ? shapeColor : visual ? visual.color : particle.color;
+            ctx.globalAlpha = visual ? visual.opacity : particle.opacity;
 
             ctx.beginPath();
 
             ctx.arc(
                 particle.x,
                 particle.y,
-                particle.radius,
+                visual ? visual.radius : particle.radius,
                 0,
                 Math.PI * 2
             );

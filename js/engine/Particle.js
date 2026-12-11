@@ -29,6 +29,8 @@ export class Particle {
         this.radius = radius;
         this.color = color;
         this.opacity = 1;
+        this.originalVisual = Object.freeze({ color, opacity: this.opacity, radius });
+        this.visual = null;
         this.handoffGlow = null;
         this.handoffSpring = null;
 

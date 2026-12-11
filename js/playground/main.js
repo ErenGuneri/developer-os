@@ -3,6 +3,7 @@ import { createMaskTargets, sampleImageMask }
 import { createWorkspace } from "../workspace.js";
 import { getWindowArea, ParticleWindow } from "../windows/ParticleWindow.js";
 import { createWindowElement } from "../windows/createWindowElement.js";
+import { bindVisualControls } from "./visualControls.js";
 
 const canvas = document.getElementById("dot-matrix");
 const symbolButton = document.getElementById("show-symbol");
@@ -143,4 +144,5 @@ window.addEventListener("keydown", (event) => {
     }
 });
 
+bindVisualControls(engine);
 start();
