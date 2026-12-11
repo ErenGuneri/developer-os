@@ -9,6 +9,7 @@ import { LauncherOutlines } from "../js/desktop/LauncherOutlines.js";
 import { ParticleWindow } from "../js/windows/ParticleWindow.js";
 import { createWindowElement } from "../js/windows/createWindowElement.js";
 import { createMaskTargets } from "../js/engine/DotMatrixMask.js";
+import { runConnectionChecks } from "./connection-regression.js";
 
 const checks = [];
 function check(value, name) {
@@ -18,6 +19,7 @@ function check(value, name) {
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const tick = async (count = 120) => { for (let i = 0; i < count; i++) await frame(); };
 try {
+    runConnectionChecks(check);
     const canvas = document.createElement("canvas");
     canvas.style.cssText = "width:1200px;height:800px";
     document.body.append(canvas);
@@ -136,6 +138,9 @@ try {
     check(buttons.every(b => b.getBoundingClientRect().x === buttons[0].getBoundingClientRect().x), "vertical single column");
     check(buttons.every(b => b.querySelector("img").naturalWidth > 0 && b.querySelector(".desktop-app-anchor")), "SVGs loaded and anchors reserved");
     const branding = doc.querySelector(".desktop-branding");
+    const connectionCanvas = doc.getElementById("desktop-connections");
+    check(iframe.contentWindow.getComputedStyle(connectionCanvas).pointerEvents === "none" &&
+        Number(iframe.contentWindow.getComputedStyle(connectionCanvas).zIndex) < Number(iframe.contentWindow.getComputedStyle(doc.getElementById("desktop-windows")).zIndex), "connection layer is noninteractive and behind windows");
     const brandRect = branding.getBoundingClientRect();
     check(!doc.querySelector("#desktop-launcher h1") && branding.querySelector("p").textContent === "by Eren Güneri", "branding moved out of launcher");
     check(brandRect.left > 600 && brandRect.top > 400 && iframe.contentWindow.getComputedStyle(branding).textAlign === "right", "branding sits bottom-right and right aligned");
@@ -145,14 +150,23 @@ try {
     for (const b of buttons) b.click();
     await tick();
     check(buttons.every(b => b.dataset.windowState === "open"), "all nine applications open");
+    check(connectionCanvas.getContext("2d").getImageData(0, 0, connectionCanvas.width, connectionCanvas.height).data.some((v, i) => i % 4 === 3 && v), "desktop registry opens visible connections");
     const app = doc.getElementById("app-projects");
     buttons[0].click();
     app.querySelector('[data-window-action="maximize"]').click();
     check(app.getBoundingClientRect().left >= doc.getElementById("desktop-launcher").getBoundingClientRect().right, "maximized window respects launcher workspace");
     await tick(2);
+    const hasConnectionEndpoint = () => {
+        const rect = app.getBoundingClientRect();
+        const dpr = iframe.contentWindow.devicePixelRatio;
+        return connectionCanvas.getContext("2d").getImageData(Math.round(rect.left * dpr), Math.round((rect.top + rect.height / 2) * dpr), 1, 1).data[3] > 0;
+    };
+    check(hasConnectionEndpoint(), "maximized connection endpoint follows real panel perimeter");
     check(app.getBoundingClientRect().bottom > brandRect.bottom &&
         doc.elementFromPoint(brandRect.right - 4, brandRect.bottom - 4).closest(".window-preview") === app, "maximized window covers branding without a deadzone");
     app.querySelector('[data-window-action="maximize"]').click();
+    await tick(2);
+    check(hasConnectionEndpoint(), "restored connection endpoint follows real panel perimeter");
     app.querySelector('[data-window-action="minimize"]').click();
     await tick(2);
     check(buttons[0].dataset.windowState === "minimized" && buttons[0].dataset.outlined === "false", "desktop minimize releases outline");
@@ -163,6 +177,7 @@ try {
     iframe.style.width = "600px";
     await tick(5);
     check(iframe.contentWindow.getComputedStyle(doc.getElementById("desktop-launcher")).getPropertyValue("--launcher-layout").trim() === "top", "narrow layout stays above workspace");
+    check(!connectionCanvas.getContext("2d").getImageData(0, 0, connectionCanvas.width, connectionCanvas.height).data.some((v, i) => i % 4 === 3 && v), "narrow desktop clears connection layer");
     for (const [width, height] of [[360, 480], [960, 400]]) {
         iframe.style.width = `${width}px`;
         iframe.style.height = `${height}px`;
@@ -185,6 +200,10 @@ try {
     await new Promise(resolve => iframe.onload = resolve);
     const grid = [...iframe.contentDocument.querySelectorAll(".desktop-app")];
     check(grid[0].getBoundingClientRect().top === grid[2].getBoundingClientRect().top && grid[3].getBoundingClientRect().top > grid[0].getBoundingClientRect().top, "3x3 alternative preserved");
+    grid[0].click();
+    await tick();
+    const gridConnections = iframe.contentDocument.getElementById("desktop-connections");
+    check(gridConnections.getContext("2d").getImageData(0, 0, gridConnections.width, gridConnections.height).data.some((v, i) => i % 4 === 3 && v), "grid layout also renders connections");
     iframe.src = "../playground.html";
     await new Promise(resolve => iframe.onload = resolve);
     const playground = iframe.contentDocument;

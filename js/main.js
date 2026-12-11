@@ -3,6 +3,7 @@ import { createWorkspace } from "./workspace.js";
 import { ParticleWindow } from "./windows/ParticleWindow.js";
 import { createWindowElement } from "./windows/createWindowElement.js";
 import { LauncherOutlines } from "./desktop/LauncherOutlines.js";
+import { ConnectionLines } from "./desktop/ConnectionLines.js";
 
 const layout = {
     launcherGap: 12,
@@ -20,6 +21,7 @@ const status = document.getElementById("desktop-status");
 const requestedLayout = new URLSearchParams(window.location.search).get("layout");
 if (["vertical", "grid"].includes(requestedLayout)) launcher.dataset.layout = requestedLayout;
 let outlines;
+let connections;
 
 function getDesktopWorkspace(engine) {
     const rect = launcher.getBoundingClientRect();
@@ -46,9 +48,16 @@ const { engine, windows, start } = createWorkspace(canvas, {
     getWindowArea: getApplicationArea,
     preserveOnResize: true,
     onResize: () => { status.textContent = ""; },
-    onUpdate: (deltaTime) => outlines.update(deltaTime)
+    onUpdate: (deltaTime) => {
+        outlines.update(deltaTime);
+        connections.update(deltaTime);
+        connections.render();
+    }
 });
 outlines = new LauncherOutlines(engine, launcher, windows.shapeLayers);
+connections = new ConnectionLines(document.getElementById("desktop-connections"), engine, launcher, windows);
+connections.setStyle(new URLSearchParams(window.location.search).get("connections"));
+connections.setRenderMode(new URLSearchParams(window.location.search).get("connectionRender"));
 
 for (const app of applications) {
     const id = `app-${app.id}`;
@@ -73,12 +82,13 @@ for (const app of applications) {
     appGrid.append(button);
 
     const panel = createWindowElement(windowContainer, { id, title: app.title, content: app.createContent() });
-    windows.register(new ParticleWindow(engine, panel), {
+    const entry = windows.register(new ParticleWindow(engine, panel), {
         launcher: button,
         label: app.title,
         size: { width: app.width, height: app.height }
     });
     outlines.register(button, `launcher-${app.id}`);
+    connections.register(entry, anchor);
 }
 
 start();

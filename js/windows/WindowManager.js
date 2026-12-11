@@ -1,8 +1,9 @@
-const settings = {
+export const windowFocusSettings = {
     activeBrightness: 232,
     inactiveBrightness: 158,
     focusFadeSeconds: 0.18
 };
+const settings = windowFocusSettings;
 
 function borderColor(brightness) {
     const channel = Math.round(brightness);
@@ -36,6 +37,7 @@ export class WindowManager {
             focusOnReveal: false
         };
         this.stack.push(entry);
+        preview.beforeResize = () => this.beforeWindowGeometry?.();
         this.shapeLayers.set(panel.id, entry.layer);
 
         launcher.addEventListener("click", () => this.open(entry));
@@ -59,6 +61,7 @@ export class WindowManager {
         });
         this.syncControls(entry);
         this.syncStack();
+        return entry;
     }
 
     focus(entry) {
@@ -117,6 +120,7 @@ export class WindowManager {
     }
 
     show(entry, workspace) {
+        this.beforeWindowGeometry?.();
         const area = this.getWindowArea(entry.index, workspace);
         if (!entry.preview.open(area, workspace, entry.size)) {
             return false;
@@ -167,6 +171,7 @@ export class WindowManager {
     }
 
     toggleMaximized(entry) {
+        this.beforeWindowGeometry?.();
         if (!entry.preview.isOpen) {
             return;
         }

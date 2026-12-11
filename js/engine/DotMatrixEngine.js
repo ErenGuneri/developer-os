@@ -269,7 +269,8 @@ export class DotMatrixEngine {
         return shape?.active ? shape.members.slice() : [];
     }
 
-    formShape(id, targets, { dissolve = false } = {}) {
+    formShape(id, targets, { dissolve = false, candidates = null } = {}) {
+        if (candidates && targets.length > candidates.filter(p => !this.particleOwners.has(p) || this.particleOwners.get(p)?.id === id).length) return false;
         if (
             id === undefined ||
             id === null ||
@@ -345,7 +346,7 @@ export class DotMatrixEngine {
             const { x, y } = targets[i];
             let particle = members[i];
             if (!particle) {
-                particle = this.findNearestAvailableParticle(shape, x, y);
+                particle = this.findNearestAvailableParticle(shape, x, y, candidates);
                 this.particleOwners.set(particle, shape);
                 if (shape.returning.delete(particle)) {
                     particle.handoffSpring = null;
@@ -419,12 +420,12 @@ export class DotMatrixEngine {
         return true;
     }
 
-    findNearestAvailableParticle(shape, x, y) {
+    findNearestAvailableParticle(shape, x, y, candidates = null) {
         let nearest = null;
         let nearestDistance = Infinity;
 
         // Grid order breaks ties. Only this shape may reclaim its returning dots.
-        for (const particle of this.particles) {
+        for (const particle of candidates ?? this.particles) {
             const owner = this.particleOwners.get(particle);
             if (owner && (owner !== shape || !shape.returning.has(particle))) {
                 continue;

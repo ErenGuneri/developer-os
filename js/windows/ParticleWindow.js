@@ -279,6 +279,7 @@ export class ParticleWindow {
     }
 
     resizeTo(width, height) {
+        this.beforeResize?.();
         const geometry = this.geometry;
         const { x, y, spacing } = geometry;
         const maxWidth = Math.min(Math.max(settings.maxWidth, geometry.columns * spacing),
