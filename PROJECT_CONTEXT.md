@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Latest handoff: Stage 12 is owner-approved at 72fa9a1. The owner visually tested Stage 13 and is very happy with the boot sequence, requesting a final initial-particle centering refinement before approval. That refinement is implemented; final visual approval remains pending. Historical pending-approval/fetch-failure/future-boot notes below describe earlier sessions, not the current status. Current authentication works with the required sandbox permission.
+Latest handoff: the owner approved moving into Application Development after the completed Stage 13 boot work. Stage 14A is implemented and awaiting owner visual approval. Developer OS remains the working name.
 
 1. [x] Responsive dot grid — tested by owner.
 2. [x] Particle data structure — completed; subsequent stages built on it.
@@ -81,8 +81,19 @@ Latest handoff: Stage 12 is owner-approved at 72fa9a1. The owner visually tested
 11. [x] Camera-Based Fullscreen & Restore — visually tested and approved by the owner.
    - [x] Stage 11.1 — stable borders/common camera and final timing refinement visually approved at f96cdfb.
 12. [x] Radial Wave System — manually tested and visually approved by the owner at 72fa9a1.
-13. [x] Boot Sequence — owner visually tested and praised the sequence; final centering refinement implemented, awaiting final visual approval.
-14. [ ] Window manager integration with live application content — after boot approval and a new request.
+13. [x] Boot Sequence and final centering refinement — completed. The owner authorized starting Application Development.
+14. Application Development
+   - [x] Stage 14A — Application Design System and UI Playground. Owner visual approval pending.
+   - [ ] Stage 14B — Independent local particle canvases and symbol morphing.
+   - [ ] Stage 14C — Experimental 3D point cloud renderer using Canvas 2D projection.
+   - [ ] Stage 14D — Projects with Network View, Explorer View and a shared Project Detail presentation.
+   - [ ] Stage 14E — About Me and particle portrait.
+   - [ ] Stage 14F — Resume and Certificates.
+   - [ ] Stage 14G — Contact.
+   - [ ] Stage 14H — Recycle Bin.
+   - [ ] Stage 14I — Terminal.
+   - [ ] Stage 14J — Media Player.
+   - [ ] Stage 14K — Settings.
 15. [ ] Performance optimization.
 
 ## Existing implementation
@@ -379,3 +390,14 @@ These notes describe the original Stage 11 implementation. Stage 11.1 below supe
 
 - **Minimized launcher state (owner request, not implemented):** retain a visible rectangular particle outline around a minimized application's launcher tile, reusing the existing open/inactive outline geometry and visual language. Use a subdued brightness comparable to inactive open windows; keep the existing small minimize indicator if useful to distinguish the states. Minimized applications must have no connection line to a window. On restore, resume the normal active/inactive outline and connection behavior; on close, release the retained outline according to existing hover/focus rules. Preserve shared-pool ownership, window priority and scarce-particle fallback. Schedule this as a small later visual-polish task, not as a new implementation stage now. Validate responsive layouts and hover/focus/restore/close transitions when implemented.
 - **Projects design exploration:** the owner likes both Project Explorer (list/detail with a morphing local particle symbol) and Project Network (connected project nodes). Future exploration may connect projects based on genuinely shared systems or technologies. Both are promising concepts, not yet final layout/default decisions. The owner likes the blue `#2585FF` and restrained glow preview; treat these as initial visual references, not finalized production values. No application implementation or boot approval is implied by this design discussion.
+
+## Stage 14A — Application Design System
+
+- Git preflight found clean `main` one commit behind the tracked upstream. Reviewed `975db83` and fast-forwarded its documentation-only change. The GitHub connector confirmed the upstream tip during authentication, and a subsequent successful Git fetch confirmed ahead/behind `0/0`. The owner approved the move into Application Development. Stage 14A implementation is complete, with owner visual approval pending.
+- `css/application-ui.css` scopes the application tokens, semantic control styles, focus indicators, scrollbars and reduced-motion behavior to `.application-ui`. Starting surfaces are `#080808`, `#101010` and `#181818`, with `#383838` borders, `#EEEEEE` text and `#2585FF` accent. Lighter accent variants improve legibility on dark surfaces. The type experiments use system UI, Bahnschrift/Trebuchet MS and Cascadia Mono/Consolas with local fallbacks. Palette, glow and typography are tunable preview choices.
+- Open `ui-playground.html` over the local HTTP server to try Controls, Collection and Typography. The component demo includes a sample preset form, live signal/status and progress, searchable file rows, detail and empty states, tooltips, and keyboard-operable tabs. Wide/Narrow sets the preview width; CSS container queries reflow the shared layouts using the available application width. The token lab offers five blue presets, custom color, glow, typeface and reset. It draws a static white/blue Canvas signature on token changes and uses 35% as the default glow-slider position.
+- On the same HTTP server at localhost, 127.0.0.1 or [::1], open `index.html?boot=off&ui=preview` and launch **UI Playground**. The query opts in to the shared component demo through the real WindowManager, ParticleWindow, launcher outline, connection and camera-based fullscreen path. Window content scrolls inside the existing chrome and preserves form/selection state across window operations. WindowManager leaves native controls in charge of pointer focus. Normal desktop URLs retain the nine placeholder launchers, and the Dot Matrix Engine playground remains at `playground.html`.
+- Validation: `tests/desktop-regression.html` passed all 329 existing checks and `tests/application-ui.html` passed all 29 new checks at both DPR 1 and DPR 2 in headless Chrome with `--disable-gpu`. The new suite covers preset/custom accents, reset, signature raster, type, container reflow, tabs, search/selection/empty states, tooltip dismissal, native form behavior, preview isolation, scroll and window state across minimize, fullscreen and resize. Earlier headless flag combinations failed exact Canvas/focus assertions in the existing suite. The final runs used the existing tests unchanged.
+- Visually inspected headless Chrome at 1440×1000 in both Wide and Narrow modes and at 390×844 in the standalone playground. Inspected the normal, resized and fullscreen ParticleWindow states. Native Chrome pointer input moved the titlebar and resized the window, focused and edited the preset field, and scrolled content with the wheel. Physical touch devices and other browsers were not exercised.
+- Known limitations: the demo data and token edits are session-local. Local font appearance depends on installed fonts. Browser/device coverage is limited to the environments recorded below. The minimized-launcher outline request and pure-camera content-scaling experiment remain deferred.
+- Next proposed stage is **14B — independent local particle canvases and symbol morphing**, after owner visual approval and a new request. For Stage 14D, explore morphing project-specific symbols, expanding network nodes into the shared detail view and drawing links only for genuinely shared technologies.

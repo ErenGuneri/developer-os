@@ -51,7 +51,8 @@ export class WindowManager {
         panel.addEventListener("pointerdown", (event) => {
             entry.focusOnReveal = false;
             this.focus(entry);
-            if (!event.target.closest("button") && preview.isOpen) {
+            const control = event.target.closest("button, input, textarea, select, label, a[href], [tabindex], [contenteditable]");
+            if (preview.isOpen && (!control || control === panel)) {
                 panel.focus({ preventScroll: true });
             }
         });

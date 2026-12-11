@@ -20,9 +20,14 @@ const appGrid = document.getElementById("desktop-apps");
 const windowContainer = document.getElementById("desktop-windows");
 const status = document.getElementById("desktop-status");
 const branding = document.querySelector(".desktop-branding");
+const options = new URLSearchParams(window.location.search);
 // Compare with ?layout=grid; the HTML data-layout attribute sets the default.
-const requestedLayout = new URLSearchParams(window.location.search).get("layout");
+const requestedLayout = options.get("layout");
 if (["vertical", "grid"].includes(requestedLayout)) launcher.dataset.layout = requestedLayout;
+const localPreview = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)
+    && options.get("ui") === "preview";
+const uiPreview = localPreview ? await import("./ui/windowPreview.js") : null;
+uiPreview?.prepareWindowPreview();
 let outlines;
 let connections;
 export let boot;
@@ -62,12 +67,13 @@ const { engine, windows, camera, start, setPointerEnabled } = createWorkspace(ca
 });
 outlines = new LauncherOutlines(engine, launcher, windows.shapeLayers);
 connections = new ConnectionLines(document.getElementById("desktop-connections"), engine, launcher, windows);
-connections.setStyle(new URLSearchParams(window.location.search).get("connections"));
-connections.setRenderMode(new URLSearchParams(window.location.search).get("connectionRender"));
+connections.setStyle(options.get("connections"));
+connections.setRenderMode(options.get("connectionRender"));
 new FullscreenController({ engine, camera, manager: windows, launcher,
     branding: document.querySelector(".desktop-branding"), connections, outlines, setPointerEnabled });
 
-for (const app of applications) {
+const launcherApps = uiPreview ? [...applications, uiPreview.uiPreviewApplication] : applications;
+for (const app of launcherApps) {
     const id = `app-${app.id}`;
     const button = document.createElement("button");
     button.type = "button";
@@ -90,6 +96,7 @@ for (const app of applications) {
     appGrid.append(button);
 
     const panel = createWindowElement(windowContainer, { id, title: app.title, content: app.createContent() });
+    if (app === uiPreview?.uiPreviewApplication) uiPreview.enableWindowPreview(panel);
     const entry = windows.register(new ParticleWindow(engine, panel), {
         launcher: button,
         label: app.title,
@@ -99,7 +106,7 @@ for (const app of applications) {
     connections.register(entry, anchor);
 }
 
-const bootOption = new URLSearchParams(window.location.search).get("boot");
+const bootOption = options.get("boot");
 boot = new BootSequence({ engine, camera, launcher, branding, windowContainer, status,
     skipButton: document.getElementById("boot-skip"), outlines, connections, setPointerEnabled,
     enabled: bootOption !== "off", preview: bootOption === "preview" });

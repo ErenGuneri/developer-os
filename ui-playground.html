@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UI Playground · Developer OS</title>
+    <link rel="stylesheet" href="./css/application-ui.css">
+    <link rel="stylesheet" href="./css/ui-playground.css">
+    <script type="module" src="./js/ui/playground.js"></script>
+</head>
+<body class="ui-playground-page">
+    <main class="application-ui ui-playground">
+        <header class="ui-playground-header">
+            <nav class="ui-playground-links" aria-label="Playground">
+                <a class="ui-desktop-link" href="./index.html?boot=off">Developer OS</a>
+                <a class="ui-lab-link" href="#token-lab">Token lab ↓</a>
+            </nav>
+            <h1>UI Playground</h1>
+            <p>Application components and design tokens.</p>
+        </header>
+        <div class="ui-playground-layout">
+            <section class="ui-workspace" aria-labelledby="preview-heading">
+                <header class="ui-workspace-header">
+                    <h2 id="preview-heading">Component preview</h2>
+                    <fieldset class="ui-segmented">
+                        <legend class="ui-visually-hidden">Preview width</legend>
+                        <label><input class="ui-visually-hidden" type="radio" name="preview-width" value="wide" checked><span>Wide</span></label>
+                        <label><input class="ui-visually-hidden" type="radio" name="preview-width" value="narrow"><span>Narrow</span></label>
+                    </fieldset>
+                </header>
+                <div class="ui-preview-frame" data-width="wide"></div>
+            </section>
+            <aside class="ui-lab ui-panel" id="token-lab" aria-labelledby="lab-heading" tabindex="-1">
+                <header>
+                    <h2 id="lab-heading">Token lab</h2>
+                    <p class="ui-muted">Live preview across the playground.</p>
+                </header>
+                <figure class="ui-signature">
+                    <canvas width="264" height="112" role="img" aria-label="Static matrix of white and accent dots"></canvas>
+                    <figcaption class="ui-meta">Dot matrix signature</figcaption>
+                </figure>
+                <form class="ui-lab-form">
+                    <fieldset>
+                        <legend>Accent presets</legend>
+                        <div class="ui-swatches"></div>
+                    </fieldset>
+                    <label class="ui-token-row">
+                        <span>Custom accent <output class="ui-meta" id="accent-value">#2585FF</output></span>
+                        <input class="ui-color" type="color" name="accent" value="#2585ff" aria-label="Custom accent">
+                    </label>
+                    <label class="ui-field">
+                        <span class="ui-token-row">Glow intensity <output class="ui-meta" for="glow" id="glow-value">35%</output></span>
+                        <input id="glow" name="glow" type="range" min="0" max="100" value="35">
+                    </label>
+                    <label class="ui-field">Preview typeface
+                        <select name="typeface" class="ui-input">
+                            <option value="system">System UI</option>
+                            <option value="technical">Technical sans</option>
+                            <option value="mono">System monospace</option>
+                        </select>
+                    </label>
+                    <button class="ui-button" type="reset">Reset tokens</button>
+                </form>
+            </aside>
+        </div>
+    </main>
+</body>
+</html>
