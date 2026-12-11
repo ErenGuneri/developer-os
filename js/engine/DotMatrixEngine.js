@@ -53,7 +53,7 @@ export class DotMatrixEngine {
         this.visuals.update(deltaTime);
 
         for (const shape of this.shapes.values()) {
-            if (shape.realTimeRecruitment) {
+            if (shape.realTimeRecruitment && !shape.recruitmentPaused) {
                 updateRealTimeRecruitment(this, shape);
             }
         }
@@ -108,7 +108,7 @@ export class DotMatrixEngine {
             if (!shape.active && shape.returning.size === 0) {
                 this.shapes.delete(shape.id);
             }
-            if (shape.recruitment) {
+            if (shape.recruitment && !shape.recruitmentPaused) {
                 updateRecruitment(this, shape, deltaTime);
             }
         }
@@ -478,6 +478,8 @@ export class DotMatrixEngine {
             const owner = this.particleOwners.get(particle);
             const visual = !owner && particle.visual;
             const layer = owner && shapeLayers?.get(owner.id);
+            const position = layer?.renderPositions?.get(particle);
+            if (layer?.renderPositions && !position) continue;
             const ctx = layer?.context ?? this.ctx;
             const shapeColor = layer?.color ?? this.shapeColor;
             const glow = particle.handoffGlow ?? owner?.recruitment?.incoming.get(particle)?.glow ?? owner?.returning.get(particle);
@@ -487,8 +489,8 @@ export class DotMatrixEngine {
             ctx.beginPath();
 
             ctx.arc(
-                particle.x,
-                particle.y,
+                position ? position.x : particle.x,
+                position ? position.y : particle.y,
                 visual ? visual.radius : particle.radius,
                 0,
                 Math.PI * 2

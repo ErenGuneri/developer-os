@@ -4,6 +4,8 @@ import { WindowManager } from "../js/windows/WindowManager.js";
 import { ParticleWindow } from "../js/windows/ParticleWindow.js";
 import { createWindowElement } from "../js/windows/createWindowElement.js";
 import { FullscreenController } from "../js/windows/FullscreenController.js";
+import { createConnectionRoute } from "../js/desktop/ConnectionLines.js";
+import { sampleConnection } from "../js/desktop/ConnectionParticles.js";
 
 export function runFullscreenChecks(check) {
     const fixture = document.createElement("div");
@@ -24,12 +26,19 @@ export function runFullscreenChecks(check) {
         return manager.register(new ParticleWindow(engine, panel), { launcher: button, label: button.textContent,
             size: index ? { width: 250, height: 420 } : { width: 620, height: 260 } });
     });
-    const fullscreen = new FullscreenController({ engine, camera, manager, launcher, branding, connections, outlines,
-        setPointerEnabled: value => { pointerEnabled = value; } });
     const step = (count = 60) => { for (let i = 0; i < count; i++) { camera.update(1 / 60); engine.update(1 / 60); manager.update(1 / 60); } };
     const [a, b] = entries;
+    let fullscreen;
     try {
         manager.open(a); manager.open(b); step(180);
+        const route = createConnectionRoute(20, 40, a.preview.geometry.x,
+            a.preview.geometry.y + a.preview.geometry.rows * a.preview.geometry.spacing / 2, "diagonal");
+        engine.formShape("connection-test", sampleConnection(route, 20));
+        connections.entries = [{ id: "connection-test", windowEntry: a, route, sx: 20, sy: 40, progress: 1 }];
+        connections.settings = { style: "diagonal", horizontalLead: 16 };
+        manager.shapeLayers.set("connection-test", { context: null, color: "#e8e8e8" });
+        fullscreen = new FullscreenController({ engine, camera, manager, launcher, branding, connections, outlines,
+            setPointerEnabled: value => { pointerEnabled = value; } });
         const geometry = JSON.stringify(a.preview.geometry);
         const otherGeometry = JSON.stringify(b.preview.geometry);
         const members = engine.getShapeParticles(a.preview.panel.id);
@@ -41,12 +50,52 @@ export function runFullscreenChecks(check) {
         scroll.style.cssText = "height:80px;overflow:auto";
         scroll.innerHTML = '<div style="height:1000px">Scrollable application content</div>';
         a.preview.panel.append(scroll); scroll.scrollTop = 150;
+        const launcherBefore = launcher.getBoundingClientRect();
+        const brandingBefore = branding.getBoundingClientRect();
         manager.toggleMaximized(a); step(15);
+        const simulatedState = members.map(p => [p.x, p.y, p.targetX, p.targetY, p.velocityX, p.velocityY, p.state]);
+        fullscreen.update(0);
+        check(members.every((p, i) => [p.x, p.y, p.targetX, p.targetY, p.velocityX, p.velocityY, p.state].every((v, j) => v === simulatedState[i][j])),
+            "fullscreen render geometry never writes particle simulation state");
+        const launcherExpected = camera.worldToScreen(launcherBefore.left, launcherBefore.top);
+        const brandExpected = camera.worldToScreen(brandingBefore.left, brandingBefore.top);
+        const launcherDuring = launcher.getBoundingClientRect(), brandDuring = branding.getBoundingClientRect();
+        check(Math.abs(launcherDuring.left - launcherExpected.x) < 0.01 && Math.abs(launcherDuring.width - launcherBefore.width * camera.zoom) < 0.01 &&
+            Math.abs(brandDuring.left - brandExpected.x) < 0.01 && Math.abs(brandDuring.top - brandExpected.y) < 0.01,
+            "launcher and branding share world camera translation and uniform scale");
+        check(launcher.style.opacity === "1", "desktop camera movement is visible before secondary fade");
+        const aligned = () => fullscreen.slots.every(({ position, u, v }) => {
+            const point = camera.worldToScreen(position.x, position.y);
+            const r = fullscreen.frameRect;
+            const morph = Math.max(0, Math.min(1, (fullscreen.progress - fullscreen.settings.layoutStart) / (1 - fullscreen.settings.layoutStart)));
+            const inset = fullscreen.settings.borderInset * morph * morph * (3 - 2 * morph);
+            return Math.abs(point.x - (r.x + inset + (r.width - 2 * inset) * u)) < 1e-6 &&
+                Math.abs(point.y - (r.y + inset + (r.height - 2 * inset) * v)) < 1e-6;
+        });
+        check(aligned(), "intermediate border render positions exactly align with HTML presentation");
+        const context = a.layer.context;
+        const originalArc = context.arc;
+        const drawn = [];
+        context.arc = function(x, y, ...args) { drawn.push([x, y]); return originalArc.call(this, x, y, ...args); };
+        engine.render(manager.shapeLayers);
+        context.arc = originalArc;
+        const renderCoordinates = new Set([...a.layer.renderPositions.values()].map(p => `${p.x},${p.y}`));
+        check(drawn.length === members.length && drawn.every(([x, y]) => renderCoordinates.has(`${x},${y}`)),
+            "Canvas draws authoritative presentation geometry instead of spring positions");
+        const connectionEnd = connections.renderRoutes.get("connection-test").points.at(-1);
+        const connectionScreen = camera.worldToScreen(connectionEnd.x, connectionEnd.y);
+        const firstRender = camera.worldToScreen(fullscreen.slots[0].position.x, fullscreen.slots[0].position.y);
+        check(Math.abs(connectionScreen.x - firstRender.x) < 1e-6 && Math.abs(connectionScreen.y - fullscreen.frameRect.y - fullscreen.frameRect.height / 2) < 1e-6,
+            "connection anchor remains attached to adaptive fullscreen perimeter");
+        check(engine.getShapeParticles("connection-test").every(p => manager.shapeLayers.get("connection-test").renderPositions.has(p)),
+            "Hybrid connection particles share render-only routing without reassignment");
         const intermediate = a.preview.panel.style.transform;
         const progress = fullscreen.progress;
         manager.toggleMaximized(a);
         check(fullscreen.progress === progress && a.preview.panel.style.transform === intermediate, "fullscreen reversal preserves current presentation without reset");
-        step(10); manager.toggleMaximized(a); step(60);
+        step(10);
+        check(aligned(), "reversed transition border has no spring lag or oscillation");
+        manager.toggleMaximized(a); step(60);
         const rect = a.preview.panel.getBoundingClientRect();
         check(fullscreen.progress === 1 && rect.left === 0 && rect.top === 0 && rect.width === 1200 && rect.height === 800,
             "fullscreen occupies complete viewport without nonuniform scaling");
@@ -61,8 +110,10 @@ export function runFullscreenChecks(check) {
         manager.toggleMaximized(b);
         check(fullscreen.entry === a, "only one application may be fullscreen");
         const slot = fullscreen.slots[0];
-        const position = camera.worldToScreen(slot.particle.targetX, slot.particle.targetY);
-        check(Math.abs(position.x - 2) < 1e-6 && Math.abs(position.y - 2) < 1e-6, "particle border targets align with fullscreen screen perimeter");
+        const position = camera.worldToScreen(slot.position.x, slot.position.y);
+        check(Math.abs(position.x - 2) < 1e-6 && Math.abs(position.y - 2) < 1e-6, "particle render positions align with fullscreen screen perimeter");
+        check(members.every((p, i) => p.targetX === targetSnapshot[i][0] && p.targetY === targetSnapshot[i][1]),
+            "fullscreen keeps original spring targets untouched");
         launcher.ownerDocument.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); step(60);
         check(!fullscreen.entry && camera.isIdentity && !camera.transition, "Escape restores exact identity camera");
         check(members.every((p, i) => Math.abs(p.targetX - targetSnapshot[i][0]) < 1e-6 && Math.abs(p.targetY - targetSnapshot[i][1]) < 1e-6),
@@ -70,6 +121,18 @@ export function runFullscreenChecks(check) {
         check(!launcher.inert && !b.preview.panel.inert && pointerEnabled && branding.style.opacity === "0.7", "restore returns original desktop appearance and interaction");
         check(input === a.preview.panel.querySelector("input") && launcher.ownerDocument.activeElement === input, "restore preserves application DOM and focus");
         check(scroll.scrollTop === 150, "restore preserves application scroll position");
+        check(!a.layer.renderPositions && !b.layer.renderPositions && !launcher.style.transform && !branding.style.transform &&
+            !engine.shapes.get(a.preview.panel.id).recruitmentPaused, "restore removes presentation overrides and returns normal simulation rendering");
+        check(!manager.shapeLayers.get("connection-test").renderPositions && !connections.renderRoutes,
+            "restore clears connection presentation overrides");
+        const springParticle = engine.getShapeParticles(a.preview.panel.id)[0];
+        const oldX = springParticle.x;
+        a.preview.moveTo(a.preview.geometry.x + 24, a.preview.geometry.y + 16);
+        check(springParticle.x === oldX && springParticle.targetX !== oldX && !a.layer.renderPositions,
+            "ordinary dragging still changes spring targets without moving particles directly");
+        step(1);
+        check(springParticle.x !== springParticle.targetX, "ordinary dragging retains spring lag after fullscreen restore");
+        step(120);
         manager.toggleMaximized(a); step(41);
         const nearEnd = a.preview.panel.getBoundingClientRect(); step(1);
         const end = a.preview.panel.getBoundingClientRect();
@@ -78,8 +141,9 @@ export function runFullscreenChecks(check) {
         manager.toggleMaximized(a); step(60);
         for (const mode of ["dynamic", "real-time"]) {
             a.preview.setRecruitment(mode); manager.toggleMaximized(a); step(60);
-            check(!engine.shapes.get(a.preview.panel.id).realTimeRecruitment && !engine.shapes.get(a.preview.panel.id).recruitment,
-                `${mode} preference suspends only during fullscreen`);
+            check(engine.shapes.get(a.preview.panel.id).recruitmentPaused &&
+                (mode === "dynamic" ? engine.shapes.get(a.preview.panel.id).recruitment : engine.shapes.get(a.preview.panel.id).realTimeRecruitment),
+                `${mode} recruitment state is retained and paused during fullscreen`);
             manager.toggleMaximized(a); step(60);
             check(a.preview.recruitmentMode === mode, `${mode} preference survives restore`);
         }
@@ -112,5 +176,5 @@ export function runFullscreenChecks(check) {
         check(fullscreen.progress === 1, "fullscreen needs no additional particles under pool exhaustion");
         manager.hide(a, false); step(240);
         check(!engine.shapes.has(a.preview.panel.id), "closing fullscreen leaves no owned particle leaks");
-    } finally { fullscreen.destroy(); fixture.remove(); }
+    } finally { fullscreen?.destroy(); fixture.remove(); }
 }

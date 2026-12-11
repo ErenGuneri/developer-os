@@ -203,7 +203,7 @@ export class ConnectionLines {
         ctx.lineCap = "round";
         for (const entry of this.entries) {
             if (!entry.progress || !entry.route) continue;
-            const { points, length } = entry.route;
+            const { points, length } = this.renderRoutes?.get(entry.id) ?? entry.route;
             let remaining = length * entry.progress;
             let x = points[0].x;
             let y = points[0].y;

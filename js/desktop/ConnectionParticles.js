@@ -1,12 +1,14 @@
-export function sampleConnection(route, count, progress = 1) {
-    const targets = [];
+export function sampleConnection(route, count, progress = 1, targets = []) {
+    targets.length = count;
     for (let i = 1; i <= count; i++) {
         let distance = route.length * progress * i / (count + 1);
         for (let j = 1; j < route.points.length; j++) {
             const p = route.points[j], previous = route.points[j - 1];
             if (distance <= p.distance || j === route.points.length - 1) {
                 const t = p.distance ? Math.min(1, distance / p.distance) : 0;
-                targets.push({ x: previous.x + (p.x - previous.x) * t, y: previous.y + (p.y - previous.y) * t });
+                const target = targets[i - 1] ??= {};
+                target.x = previous.x + (p.x - previous.x) * t;
+                target.y = previous.y + (p.y - previous.y) * t;
                 break;
             }
             distance -= p.distance;

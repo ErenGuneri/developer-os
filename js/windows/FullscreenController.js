@@ -1,17 +1,20 @@
 import { visualEasings } from "../engine/ParticleVisuals.js";
+import { createConnectionRoute } from "../desktop/ConnectionLines.js";
+import { sampleConnection } from "../desktop/ConnectionParticles.js";
 
 export const fullscreenSettings = {
     duration: 0.7,
     easing: "smooth",
     layoutStart: 0.35,
-    fadeEnd: 0.65,
+    fadeStart: 0.65,
+    fadeEnd: 1,
     borderInset: 2
 };
 
 const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 
 // Camera coordinates remain simulation world coordinates. Only the selected
-// panel's temporary presentation and its existing border targets are morphed.
+// panel's temporary presentation and render-only border geometry are morphed.
 export class FullscreenController {
     constructor({ engine, camera, manager, launcher, branding, connections, outlines, setPointerEnabled, settings = {} }) {
         Object.assign(this, { engine, camera, manager, launcher, branding, connections, outlines, setPointerEnabled });
@@ -46,15 +49,29 @@ export class FullscreenController {
             this.entry = entry;
             const preview = entry.preview;
             preview.endGesture();
-            // Keep the chosen recruitment preference, but stabilize border
-            // membership for the duration of the presentation.
-            this.engine.setShapeRecruitment(preview.panel.id, "persistent");
+            this.windowPresentations = new Map();
+            for (const item of this.manager.stack) {
+                if (item.preview.isOpen) this.windowPresentations.set(item, this.captureWindow(item));
+            }
+            this.connectionPresentations = new Map();
+            for (const connection of this.connections.entries ?? []) {
+                if (connection.windowEntry !== entry || !connection.route) continue;
+                const particles = this.engine.getShapeParticles(connection.id);
+                const positions = particles.map(() => ({ x: 0, y: 0 }));
+                const layer = this.manager.shapeLayers.get(connection.id);
+                this.connectionPresentations.set(connection, { particles, positions, layer, previous: layer?.renderPositions });
+                if (layer) layer.renderPositions = new Map(particles.map((p, i) => [p, positions[i]]));
+            }
+            this.connections.renderRoutes = new Map();
+            const origin = this.engine.canvas.getBoundingClientRect();
+            this.desktopLayers = [this.launcher, this.branding].map(element => {
+                const rect = element.getBoundingClientRect();
+                return { element, x: rect.left - origin.left, y: rect.top - origin.top,
+                    transform: element.style.transform, transformOrigin: element.style.transformOrigin };
+            });
             const g = preview.geometry;
             this.original = { ...g };
-            this.slots = this.engine.getShapeParticles(preview.panel.id).map(p => ({
-                particle: p, u: (p.targetX - g.x) / (g.columns * g.spacing),
-                v: (p.targetY - g.y) / (g.rows * g.spacing)
-            }));
+            this.slots = this.windowPresentations.get(entry).slots;
             this.savedFocus = entry.preview.panel.ownerDocument.activeElement;
             this.scrollPositions = [preview.panel, ...preview.panel.querySelectorAll("*")]
                 .filter(node => node.scrollTop || node.scrollLeft || node.scrollHeight > node.clientHeight)
@@ -103,8 +120,6 @@ export class FullscreenController {
         }
         if (!this.progress && !this.target) { this.finishRestore(); return; }
         const entry = this.entry, preview = entry.preview, g = this.original;
-        const shape = this.engine.shapes.get(preview.panel.id);
-        if (shape?.recruitment || shape?.realTimeRecruitment) this.engine.setShapeRecruitment(preview.panel.id, "persistent");
         const camera = this.camera;
         const width = g.columns * g.spacing, height = g.rows * g.spacing;
         const point = camera.worldToScreen(g.x, g.y, this.startPoint);
@@ -124,16 +139,32 @@ export class FullscreenController {
         panel.style.height = `${rect.height / scale}px`;
         panel.dataset.fullscreen = this.progress === 1 ? "full" : this.target ? "entering" : "restoring";
 
-        // Target only existing members; no release, recruitment or slot changes.
+        // Presentation positions belong to the renderer, never to the simulation.
         const inset = this.settings.borderInset * morph;
         const world = camera.screenToWorld(rect.x + inset, rect.y + inset, this.worldRect);
         const worldWidth = Math.max(0, rect.width - 2 * inset) / camera.zoom;
         const worldHeight = Math.max(0, rect.height - 2 * inset) / camera.zoom;
-        for (const { particle, u, v } of this.slots) {
-            const x = world.x + worldWidth * u, y = world.y + worldHeight * v;
-            if (particle.targetX !== x || particle.targetY !== y) particle.setTarget(x, y);
+        for (const { position, u, v } of this.slots) {
+            position.x = world.x + worldWidth * u;
+            position.y = world.y + worldHeight * v;
         }
-        this.applyFade(1 - smooth(this.progress / this.settings.fadeEnd));
+        for (const layer of this.desktopLayers) {
+            layer.element.style.transformOrigin = "0 0";
+            layer.element.style.transform = `matrix(${camera.zoom}, 0, 0, ${camera.zoom}, ${camera.offsetX + (camera.zoom - 1) * layer.x}, ${camera.offsetY + (camera.zoom - 1) * layer.y})`;
+        }
+        for (const [connection, presentation] of this.connectionPresentations) {
+            const endX = world.x, endY = world.y + worldHeight / 2;
+            const { style, horizontalLead } = this.connections.settings;
+            if (presentation.endX === endX && presentation.endY === endY && presentation.style === style &&
+                presentation.lead === horizontalLead && presentation.progress === connection.progress) continue;
+            const route = createConnectionRoute(connection.sx, connection.sy, endX, endY, style, horizontalLead);
+            this.connections.renderRoutes.set(connection.id, route);
+            sampleConnection(route, presentation.particles.length, connection.progress, presentation.positions);
+            this.connections.paintDirty = true;
+            presentation.endX = endX; presentation.endY = endY; presentation.style = style;
+            presentation.lead = horizontalLead; presentation.progress = connection.progress;
+        }
+        this.applyFade(1 - smooth((this.progress - this.settings.fadeStart) / (this.settings.fadeEnd - this.settings.fadeStart)));
         for (const other of this.manager.stack) {
             other.preview.panel.inert = other !== entry || !other.preview.isOpen || other.preview.opacity === 0;
         }
@@ -153,6 +184,37 @@ export class FullscreenController {
         }
     }
 
+    captureWindow(entry) {
+        const g = entry.preview.geometry;
+        const shape = this.engine.shapes.get(entry.preview.panel.id);
+        const layer = entry.layer;
+        const previous = layer.renderPositions;
+        const paused = shape?.recruitmentPaused;
+        if (shape) shape.recruitmentPaused = true;
+        const positions = new Map();
+        const slots = this.engine.getShapeParticles(entry.preview.panel.id).map(particle => {
+            const position = { x: particle.targetX, y: particle.targetY };
+            positions.set(particle, position);
+            return { particle, position, u: (particle.targetX - g.x) / (g.columns * g.spacing),
+                v: (particle.targetY - g.y) / (g.rows * g.spacing) };
+        });
+        layer.renderPositions = positions;
+        return { slots, layer, previous, shape, paused };
+    }
+
+    releaseWindow(entry) {
+        const presentation = this.windowPresentations?.get(entry);
+        if (!presentation) return;
+        const { layer, previous, shape, paused } = presentation;
+        if (previous) layer.renderPositions = previous;
+        else delete layer.renderPositions;
+        if (shape) {
+            if (paused === undefined) delete shape.recruitmentPaused;
+            else shape.recruitmentPaused = paused;
+        }
+        this.windowPresentations.delete(entry);
+    }
+
     finishRestore() {
         const entry = this.entry;
         if (!entry) return;
@@ -162,11 +224,18 @@ export class FullscreenController {
         delete preview.panel.dataset.fullscreen;
         preview.applySize();
         for (const { node, top, left } of this.scrollPositions) { node.scrollTop = top; node.scrollLeft = left; }
-        const g = this.original;
-        for (const { particle, u, v } of this.slots) {
-            particle.setTarget(g.x + g.columns * g.spacing * u, g.y + g.rows * g.spacing * v);
+        for (const item of this.windowPresentations.keys()) this.releaseWindow(item);
+        for (const presentation of this.connectionPresentations.values()) {
+            if (!presentation.layer) continue;
+            if (presentation.previous) presentation.layer.renderPositions = presentation.previous;
+            else delete presentation.layer.renderPositions;
         }
-        this.engine.setShapeRecruitment(preview.panel.id, preview.recruitmentMode);
+        this.connections.renderRoutes = null;
+        this.connections.paintDirty = true;
+        for (const { element, transform, transformOrigin } of this.desktopLayers) {
+            element.style.transform = transform;
+            element.style.transformOrigin = transformOrigin;
+        }
         for (const other of this.manager.stack) {
             other.wrapper.style.opacity = "";
             other.preview.panel.inert = !other.preview.isOpen || other.preview.opacity === 0;
@@ -186,10 +255,12 @@ export class FullscreenController {
         this.manager.syncControls(entry);
         if (this.savedFocus?.isConnected && preview.panel.contains(this.savedFocus)) this.savedFocus.focus({ preventScroll: true });
         this.slots = null; this.original = null; this.scrollPositions = null; this.savedFocus = null;
+        this.windowPresentations = null; this.connectionPresentations = null; this.desktopLayers = null;
     }
 
     onHide(entry) {
         if (this.entry === entry) this.finishRestore();
+        else this.releaseWindow(entry);
     }
 
     beforeResize() {
