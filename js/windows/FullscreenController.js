@@ -1,17 +1,36 @@
-import { visualEasings } from "../engine/ParticleVisuals.js";
 import { createConnectionRoute } from "../desktop/ConnectionLines.js";
 import { sampleConnection } from "../desktop/ConnectionParticles.js";
 
 export const fullscreenSettings = {
     duration: 0.7,
-    easing: "smooth",
-    layoutStart: 0.35,
+    acceleration: 0.15,
+    deceleration: 0.15,
     fadeStart: 0.65,
     fadeEnd: 1,
     borderInset: 2
 };
 
 const smooth = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+
+// Integral of a raised-cosine velocity ramp: smooth start/stop, constant
+// middle velocity, continuous velocity and acceleration at both joins.
+// Fullscreen-only: global camera and particle easing defaults stay untouched.
+export function createFullscreenEasing(acceleration = 0.15, deceleration = 0.15) {
+    if (![acceleration, deceleration].every(v => Number.isFinite(v) && v >= 0) || acceleration + deceleration >= 1) {
+        throw new RangeError("Fullscreen acceleration/deceleration must leave a constant-speed middle phase.");
+    }
+    const area = 1 - (acceleration + deceleration) / 2;
+    return t => {
+        if (t <= 0) return 0;
+        if (t >= 1) return 1;
+        if (t < acceleration) {
+            return (t / 2 - acceleration * Math.sin(Math.PI * t / acceleration) / (2 * Math.PI)) / area;
+        }
+        if (t <= 1 - deceleration) return (t - acceleration / 2) / area;
+        const u = (t - 1 + deceleration) / deceleration;
+        return (1 - deceleration - acceleration / 2 + deceleration * (u / 2 + Math.sin(Math.PI * u) / (2 * Math.PI))) / area;
+    };
+}
 
 // Camera coordinates remain simulation world coordinates. Only the selected
 // panel's temporary presentation and render-only border geometry are morphed.
@@ -87,9 +106,10 @@ export class FullscreenController {
         const g = this.original;
         const width = g.columns * g.spacing, height = g.rows * g.spacing;
         const duration = immediate ? 0 : this.settings.duration;
+        const easing = createFullscreenEasing(this.settings.acceleration, this.settings.deceleration);
         this.camera.animateTo({ x: g.x + width / 2, y: g.y + height / 2,
-            zoom: Math.min(this.engine.width / width, this.engine.height / height) }, { duration, easing: this.settings.easing });
-        this.begin(1, duration);
+            zoom: Math.min(this.engine.width / width, this.engine.height / height) }, { duration, easing });
+        this.begin(1, duration, easing);
         this.manager.syncControls(entry);
         this.update(0);
         return true;
@@ -98,15 +118,15 @@ export class FullscreenController {
     restore() {
         if (!this.entry) return;
         this.target = 0;
-        this.camera.reset({ duration: this.settings.duration, easing: this.settings.easing });
-        this.begin(0, this.settings.duration);
+        const easing = createFullscreenEasing(this.settings.acceleration, this.settings.deceleration);
+        this.camera.reset({ duration: this.settings.duration, easing });
+        this.begin(0, this.settings.duration, easing);
         this.manager.syncControls(this.entry);
         this.update(0);
     }
 
-    begin(to, duration) {
-        this.timeline = { from: this.progress, to, elapsed: 0, duration,
-            easing: visualEasings[this.settings.easing] ?? visualEasings.smooth };
+    begin(to, duration, easing) {
+        this.timeline = { from: this.progress, to, elapsed: 0, duration, easing };
     }
 
     update(deltaTime) {
@@ -123,7 +143,7 @@ export class FullscreenController {
         const camera = this.camera;
         const width = g.columns * g.spacing, height = g.rows * g.spacing;
         const point = camera.worldToScreen(g.x, g.y, this.startPoint);
-        const morph = smooth((this.progress - this.settings.layoutStart) / (1 - this.settings.layoutStart));
+        const morph = this.progress;
         const rect = this.frameRect;
         rect.x = point.x * (1 - morph);
         rect.y = point.y * (1 - morph);

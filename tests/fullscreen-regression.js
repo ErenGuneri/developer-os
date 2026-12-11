@@ -3,11 +3,25 @@ import { VirtualCamera } from "../js/engine/VirtualCamera.js";
 import { WindowManager } from "../js/windows/WindowManager.js";
 import { ParticleWindow } from "../js/windows/ParticleWindow.js";
 import { createWindowElement } from "../js/windows/createWindowElement.js";
-import { FullscreenController } from "../js/windows/FullscreenController.js";
+import { FullscreenController, createFullscreenEasing } from "../js/windows/FullscreenController.js";
 import { createConnectionRoute } from "../js/desktop/ConnectionLines.js";
 import { sampleConnection } from "../js/desktop/ConnectionParticles.js";
+import { runFullscreenMotionChecks } from "./fullscreen-motion.js";
 
 export function runFullscreenChecks(check) {
+    const motion = createFullscreenEasing();
+    const velocity = t => (motion(t + 1e-6) - motion(t - 1e-6)) / 2e-6;
+    check(motion(0) === 0 && motion(1) === 1 && Math.abs(velocity(0)) < 1e-4 && Math.abs(velocity(1)) < 1e-4,
+        "fullscreen easing starts and stops gently at exact endpoints");
+    check([0.2, 0.4, 0.6, 0.8].every(t => Math.abs(velocity(t) - velocity(0.5)) < 1e-7),
+        "fullscreen easing has constant progress velocity through middle 70 percent");
+    check([0.15, 0.85].every(t => Math.abs(velocity(t - 1e-5) - velocity(t + 1e-5)) < 1e-5),
+        "fullscreen easing has no velocity discontinuity at ramp joins");
+    check(Array.from({ length: 1001 }, (_, i) => motion(i / 1000)).every((v, i) => v >= 0 && v <= 1 && (!i || v >= motion((i - 1) / 1000))),
+        "fullscreen easing is monotonic with no overshoot or bounce");
+    const asymmetric = createFullscreenEasing(0.1, 0.2);
+    check(Math.abs((asymmetric(0.6) - asymmetric(0.4)) - (asymmetric(0.4) - asymmetric(0.2))) < 1e-8,
+        "fullscreen ramp proportions remain independently tunable");
     const fixture = document.createElement("div");
     fixture.innerHTML = '<canvas style="position:fixed;inset:0;width:1200px;height:800px"></canvas><nav><button>A</button><button>B</button></nav><h1 style="opacity:0.7">Brand</h1><canvas></canvas><p></p><div></div>';
     document.body.append(fixture);
@@ -39,6 +53,7 @@ export function runFullscreenChecks(check) {
         manager.shapeLayers.set("connection-test", { context: null, color: "#e8e8e8" });
         fullscreen = new FullscreenController({ engine, camera, manager, launcher, branding, connections, outlines,
             setPointerEnabled: value => { pointerEnabled = value; } });
+        runFullscreenMotionChecks({ check, fullscreen, manager, camera, engine, entry: a });
         const geometry = JSON.stringify(a.preview.geometry);
         const otherGeometry = JSON.stringify(b.preview.geometry);
         const members = engine.getShapeParticles(a.preview.panel.id);
@@ -67,8 +82,7 @@ export function runFullscreenChecks(check) {
         const aligned = () => fullscreen.slots.every(({ position, u, v }) => {
             const point = camera.worldToScreen(position.x, position.y);
             const r = fullscreen.frameRect;
-            const morph = Math.max(0, Math.min(1, (fullscreen.progress - fullscreen.settings.layoutStart) / (1 - fullscreen.settings.layoutStart)));
-            const inset = fullscreen.settings.borderInset * morph * morph * (3 - 2 * morph);
+            const inset = fullscreen.settings.borderInset * fullscreen.progress;
             return Math.abs(point.x - (r.x + inset + (r.width - 2 * inset) * u)) < 1e-6 &&
                 Math.abs(point.y - (r.y + inset + (r.height - 2 * inset) * v)) < 1e-6;
         });
