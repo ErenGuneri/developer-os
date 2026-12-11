@@ -24,7 +24,7 @@ export function runBootChecks(check) {
         setPointerEnabled: enabled => { pointer = enabled; } });
     const step = dt => { camera.update(dt); engine.update(dt); boot.update(dt); };
     const advance = seconds => { for (let t = 0; t < seconds - 1e-8; t += 1 / 120) step(Math.min(1 / 120, seconds - t)); };
-    const clean = () => camera.isIdentity && !camera.transition && !engine.visuals.active.size &&
+    const clean = () => camera.isIdentity && !camera.transition && !boot.anchoring && !engine.visuals.active.size &&
         !engine.waves.active.size && engine.particles.every(p => !p.visual) && pointer && !launcher.inert &&
         !outlines.suspended && !connections.suspended && branding.style.opacity === "0.7" &&
         [...launcher.children].every(p => p.style.opacity === "") && !document.documentElement.hasAttribute("data-boot");

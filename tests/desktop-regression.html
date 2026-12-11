@@ -15,6 +15,7 @@ import { runCameraChecks } from "./camera-regression.js";
 import { runFullscreenChecks } from "./fullscreen-regression.js";
 import { runRadialChecks } from "./radial-regression.js";
 import { runBootChecks, runProductionBootChecks } from "./boot-regression.js";
+import { runBootCenteringChecks } from "./boot-centering.js";
 
 const checks = [];
 function check(value, name) {
@@ -25,6 +26,7 @@ const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 const tick = async (count = 120) => { for (let i = 0; i < count; i++) await frame(); };
 try {
     runBootChecks(check);
+    runBootCenteringChecks(check);
     await runRadialChecks(check);
     runFullscreenChecks(check);
     runCameraChecks(check);

@@ -4,6 +4,7 @@ export const bootSettings = {
     holdDuration: 0,
     zoomDuration: 2.5,
     cameraEasing: "smooth",
+    anchorReleaseZoom: 2,
     waveStart: 0.9, // Fraction of elapsed zoom duration, not eased zoom progress.
     propagationDuration: 0.9,
     particleDuration: 0.25,
@@ -113,6 +114,7 @@ export class BootSequence {
         if (![s.holdDuration, s.zoomDuration, s.propagationDuration, s.particleDuration, s.revealDuration]
             .every(value => Number.isFinite(value) && value >= 0) ||
             !Number.isFinite(s.waveStart) || s.waveStart < 0 || s.waveStart > 1 ||
+            !Number.isFinite(s.anchorReleaseZoom) || s.anchorReleaseZoom <= 1 ||
             !(typeof s.cameraEasing === "function" || visualEasings[s.cameraEasing]) ||
             !(typeof s.particleEasing === "function" || visualEasings[s.particleEasing])) throw new RangeError("Invalid boot settings.");
     }
@@ -120,7 +122,27 @@ export class BootSequence {
     beginZoom() {
         this.state = "zoom";
         this.zoomElapsed = 0;
-        this.camera.reset({ duration: this.settings.zoomDuration, easing: this.settings.cameraEasing });
+        this.anchoring = true;
+        this.camera.animateTo({ zoom: 1 }, { duration: this.settings.zoomDuration, easing: this.settings.cameraEasing });
+    }
+
+    updateZoomAnchor() {
+        if (!this.anchoring) return;
+        const camera = this.camera;
+        if (!camera.transition) {
+            this.anchoring = false;
+            camera.reset({ duration: 0 });
+            return;
+        }
+        const particle = this.initialParticle;
+        const release = this.settings.anchorReleaseZoom;
+        const progress = Math.max(0, Math.min(1, (release - camera.zoom) / (release - 1)));
+        const blend = visualEasings.smooth(progress);
+        // Desired screen offset is (particle - viewport center) * blend.
+        // Divide by zoom when solving camera position, never amplify a tiny
+        // world-space center offset while pulling away from the white dot.
+        camera.x = particle.homeX - (particle.homeX - this.origin.x) * blend / camera.zoom;
+        camera.y = particle.homeY - (particle.homeY - this.origin.y) * blend / camera.zoom;
     }
 
     update(deltaTime) {
@@ -135,6 +157,7 @@ export class BootSequence {
                 return;
             }
             this.zoomElapsed += dt;
+            this.updateZoomAnchor();
             if (this.wave) this.waveTime += dt;
             if (!this.wave && this.zoomElapsed >= this.settings.zoomDuration * this.settings.waveStart) {
                 this.wave = this.engine.waves.start({ origin: this.origin, mode: "reset", direction: "outward",
@@ -166,6 +189,7 @@ export class BootSequence {
     finish(reason = "skipped") {
         const wasActive = this.active;
         this.active = false;
+        this.anchoring = false;
         this.state = "complete";
         this.reason = reason;
         this.camera.reset({ duration: 0 });
