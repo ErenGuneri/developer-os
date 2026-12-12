@@ -1,14 +1,16 @@
-export function bindTabs(tablist) {
+export function bindTabs(tablist, { root = tablist.ownerDocument, beforeSelect, onSelect } = {}) {
     const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
-    const panels = tabs.map(tab => tab.ownerDocument.getElementById(tab.getAttribute("aria-controls")));
+    const panels = tabs.map(tab => root.querySelector(`#${CSS.escape(tab.getAttribute("aria-controls"))}`));
 
     function select(index) {
+        beforeSelect?.(index);
         tabs.forEach((tab, position) => {
             const selected = position === index;
             tab.setAttribute("aria-selected", String(selected));
             tab.tabIndex = selected ? 0 : -1;
             panels[position].hidden = !selected;
         });
+        onSelect?.(index);
     }
 
     tabs.forEach((tab, index) => {

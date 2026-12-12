@@ -1,3 +1,5 @@
+import { createProjectsApplication } from "../apps/projects/ProjectsApplication.js";
+
 function createPlaceholder() {
     const content = document.createElement("div");
     content.className = "application-placeholder";
@@ -8,7 +10,7 @@ function createPlaceholder() {
 }
 
 export const applications = [
-    { id: "projects", title: "Projects", width: 640, height: 410 },
+    { id: "projects", title: "Projects", width: 640, height: 410, createContent: createProjectsApplication },
     { id: "about", title: "About Me", width: 470, height: 330 },
     { id: "resume", title: "Resume", width: 520, height: 460 },
     { id: "terminal", title: "Terminal", width: 580, height: 350 },
@@ -20,5 +22,5 @@ export const applications = [
 ].map((app) => ({
     ...app,
     icon: new URL(`../../assets/icons/${app.id}.svg`, import.meta.url).href,
-    createContent: createPlaceholder
+    createContent: app.createContent ?? createPlaceholder
 }));

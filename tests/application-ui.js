@@ -115,7 +115,8 @@ try {
 
     doc = await load("../index.html?boot=off");
     check(doc.querySelectorAll(".desktop-app").length === 9 && !get("#app-ui-preview")
-        && !get('link[href$="application-ui.css"]'), "Normal desktop keeps nine launchers and loads no app stylesheet");
+        && get('link[href$="application-ui.css"]') && !get('link[href$="ui-playground.css"]'),
+        "Normal desktop keeps nine launchers, shared application tokens and no preview stylesheet");
     doc = await load("../index.html?boot=off&ui=preview");
     await waitFor(() => get('[aria-controls="app-ui-preview"]') && get(".ui-demo-grid"));
     const panel = get("#app-ui-preview");
