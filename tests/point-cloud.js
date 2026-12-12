@@ -78,7 +78,7 @@ function canvasFixture() {
 
 async function lifecycle() {
     const { div, canvas } = canvasFixture();
-    const view = new PointCloudCanvas(canvas, { external: true, count: 400 });
+    const view = new PointCloudCanvas(canvas, { external: true, count: 400, rendererMode: "canvas" });
     try {
         view.setModel(proceduralCloud("cube", 900));
         view.render();

@@ -35,6 +35,19 @@
             <p class="cloud-shortcut">Drag to rotate. Ctrl + wheel or Zoom adjusts framing.</p>
         </section>
         <form class="cloud-card cloud-controls" id="cloud-controls" aria-label="Point cloud settings">
+            <details open><summary>Performance</summary>
+                <div class="cloud-fields" id="cloud-performance-fields"></div>
+                <dl class="cloud-performance">
+                    <div><dt>Active renderer</dt><dd id="cloud-renderer">Canvas 2D</dd></div>
+                    <div><dt>Animation</dt><dd id="cloud-fps">Idle</dd></div>
+                    <div><dt>Frame time median / p95</dt><dd id="cloud-percentiles">—</dd></div>
+                    <div><dt>Point budget / effective</dt><dd id="cloud-budget">—</dd></div>
+                    <div><dt>Backing resolution</dt><dd id="cloud-resolution">—</dd></div>
+                    <div><dt>GPU draw calls</dt><dd id="cloud-draw-calls">—</dd></div>
+                </dl>
+                <p id="cloud-backend-status" class="cloud-shortcut" role="status"></p>
+                <a class="ui-button" href="./tests/point-cloud-performance.html">Compare renderers</a>
+            </details>
             <details open><summary>Camera &amp; motion</summary><div class="cloud-fields" id="cloud-camera-fields"></div></details>
             <details open><summary>Particles &amp; lighting</summary><div class="cloud-fields" id="cloud-appearance-fields"></div></details>
             <button type="reset" class="ui-button">Reset Settings</button>

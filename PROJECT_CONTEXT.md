@@ -3,7 +3,7 @@
 Handoff from ChatGPT to Codex, 10 December 2026. This is a distilled record of project-relevant decisions from the design and implementation conversations, not a verbatim transcript. Actual repository code and newer user instructions take precedence.
 
 ## Project goal
-Create a personal game developer portfolio for Eren Güneri as an interactive fictional desktop environment. The website is itself a programming showcase. Build a standalone Dot Matrix Engine playground first and integrate it into the portfolio desktop. The visual language may later inspire SnakeOS in Two Man Job. Developer OS is a working title. Planned hosting is GitHub Pages with HTTPS on the purchased domain `erenguneri.com`.
+Create a personal portfolio for Eren Güneri's game development, game design and 3D art in an interactive fictional desktop. The presentation prioritizes visual quality, performance across devices, development efficiency and maintainability. Three.js and appropriate third-party libraries are approved when they serve those goals. The visual language may later inspire SnakeOS in Two Man Job. Developer OS is a working title. Planned hosting is GitHub Pages with HTTPS on the purchased domain `erenguneri.com`.
 
 ## Long-term desktop design
 
@@ -23,7 +23,7 @@ Create a personal game developer portfolio for Eren Güneri as an interactive fi
 - Earlier exploratory concepts included cinematic project media, large typography, smooth transitions and hover previews; these are optional ideas, not fixed implementation requirements. Keep mobile usability, performance, and quick access to projects/CV in mind. Avoid visual gimmicks that obstruct portfolio content.
 
 ## Technical stack and repository
-HTML, CSS, vanilla JavaScript, ES modules, Canvas 2D, VS Code, Git and GitHub Desktop. Local HTTP development via Microsoft Live Preview. GSAP optional if needed later. No React, Three.js, backend or build system initially. Existing local Git repository created by owner. Source layout:
+HTML, CSS, vanilla JavaScript ES modules and Canvas 2D form the static site. The optional Three.js GPU backend is pinned and lazy-loaded for local 3D point clouds. Local HTTP development uses Microsoft Live Preview. The repository uses Git and GitHub Desktop. Source layout:
 
 ```
 developer-os/
@@ -87,6 +87,7 @@ Latest handoff: the owner manually tested and approved Stage 14B local particles
    - [x] Stage 14B — Independent local particle canvases and symbol morphing. Manually tested and owner-approved at e75d381.
    - [x] Stage 14B.1 — Direct/Relay/Orbit morph choreography. Visually tested and owner-approved at a05256f; approved Orbit-default presets applied in the follow-up below.
    - [x] Stage 14C — Experimental 3D point cloud renderer using Canvas 2D projection. Implementation complete, owner visual approval pending.
+   - [x] Stage 14C.1 — Three.js Rendering Integration & Performance Optimization. Implementation complete, owner visual and performance approval pending.
    - [ ] Stage 14D — Projects with Network View, Explorer View and a shared Project Detail presentation.
    - [ ] Stage 14E — About Me and particle portrait.
    - [ ] Stage 14F — Resume and Certificates.
@@ -516,3 +517,33 @@ The benchmark used foreground Headless Chrome 158 on Windows with `--disable-gpu
 | 8,000 | On | 0.500 / 0.780 | 1.705 / 2.330 | 43.625 / 49.975 |
 
 Rerun at `tests/point-cloud.html?benchmark=1`. Glow sprite draws dominate the high-count software run. The scene is idle while stationary. Full mesh occlusion, broad browser/device profiling and production application visuals remain future work.
+
+## Stage 14C.1 — Three.js Rendering Integration & Performance Optimization
+
+- The owner approved Three.js and appropriate third-party libraries as tools for presenting their game development, game design and 3D art. Preflight verified clean `main` and freshly fetched `origin/main` at `a62695f`, ahead/behind `0/0`. Implementation is complete and owner visual and performance approval are pending. Stage 14D remains gated by the owner's approval and a new request.
+- The official **Three.js r187 / 0.187.0** MIT browser ES modules are vendored in `vendor/three/r187` with the license and archive checksum. The two original modules are about 2.13 MB uncompressed. The browser loads them from the same origin on demand for a visible point cloud. The main desktop, Canvas-only mode and 2D particle playground do not fetch them. [Three.js r187 release](https://github.com/mrdoob/three.js/releases/tag/r187)
+- `ThreePointCloudRenderer.js` renders one `Points` batch. XYZ, normals and per-point appearance buffers upload when the source or count changes. The shaders perform pose, projection, clipping, depth opacity/brightness and normal lighting, including analytic anti-aliased bodies and a blue halo equivalent to the Canvas gradient stops. Canvas remains the reference and fallback. Alpha compositing defaults to far-to-near depth sorting with depth writes off. Rotation with depth sorting updates only the index buffer. Sorting off uses source-order blending, which can change which overlapping point is more visible. Canvas and WebGL rasterizers differ slightly on subpixel edges and halo sampling.
+- `PointCloudCanvas.js` retains the model, orientation, settings and input surface when switching backends. Auto prefers accelerated WebGL 2 and falls back to Canvas if that context cannot be obtained. Explicit Three.js allows a driver-provided software context. Initialization or shader failure and context loss restore the Canvas renderer. A mode round trip retries a failed context. Hidden windows pause immediately, keep the last bitmap during a closing/fullscreen fade and release their GPU resources when that fade finishes. At most four point-cloud contexts coexist per document. Existing orientation, fullscreen backing-buffer freeze, reduced motion, the shared scheduler and the Orbit 2D-to-3D handoff remain in use.
+- The **Performance** section in `point-cloud-playground.html` reports the active renderer, rolling animation cadence and frame-time median/p95, requested/effective point counts, backing dimensions and GPU draw calls. The GPU submitted-point diagnostic precedes shader clipping. Native DPR, Balanced (DPR ≤ 1.5) and Economy (DPR ≤ 1) keep the same point count and artwork settings. The repeatable benchmark is `tests/point-cloud-performance.html` and supports glow and depth-order comparisons. The window preview remains `index.html?boot=off&cloud=preview`.
+
+### Hardware-accelerated benchmark
+
+Foreground Headless Chrome 158 on Windows, launched with `--enable-gpu --ignore-gpu-blocklist` and using ANGLE Direct3D 11 on Intel UHD Graphics (0x00009A68). Both backends replayed the same Helix Beacon poses and appearance at 480×320 backing pixels, DPR 1, with 16 warmup and 48 measured frames per case. The main table uses far-to-near sorting. Values are **median / p95 ms**. rAF measures actual browser animation callback intervals with a roughly 6.94 ms floor in this run. CPU includes projection, sorting and draw submission as applicable, with no forced readback or GPU fence. GPU execution time and physical display FPS require separate measurements.
+
+| Points | Glow | Canvas rAF | Three.js rAF | Canvas CPU | Three.js CPU |
+| ---: | :--- | ---: | ---: | ---: | ---: |
+| 1,000 | Off | 6.94 / 7.02 | 6.95 / 7.11 | 0.99 / 1.19 | 0.24 / 0.34 |
+| 1,000 | On | 13.87 / 13.91 | 6.95 / 7.05 | 1.85 / 2.01 | 0.29 / 0.36 |
+| 3,000 | Off | 13.82 / 13.95 | 6.94 / 7.03 | 2.49 / 2.79 | 0.55 / 0.65 |
+| 3,000 | On | 34.66 / 34.80 | 6.94 / 7.08 | 5.50 / 5.87 | 0.54 / 0.66 |
+| 8,000 | Off | 27.81 / 34.71 | 6.96 / 7.05 | 6.66 / 6.99 | 1.26 / 1.38 |
+| 8,000 | On | 83.33 / 90.23 | 6.94 / 7.10 | 23.42 / 24.50 | 1.27 / 1.48 |
+
+At 8,000 points with glow, source-order Three.js reduced CPU submission to 0.18 / 0.23 ms with similar rAF cadence (6.94 / 7.06 ms). Layered points can visually reorder when sorting is off, so far-to-near remains the default. Side-by-side inspection of the Torus and imported Beacon matched framing and the restrained white/blue appearance across backends. Focused pixel checks covered body color, opacity, glow and compositing order. Software WebGL timing, the owner's laptop, physical touch and other browser/device performance remain unverified.
+
+To compare on a laptop, open `point-cloud-playground.html` in Live Preview. Keep the model and pose fixed while switching Auto, Three.js and Canvas 2D. For motion, enable Auto-rotate and compare at 3,000 and 8,000 points. Try Balanced or Economy before lowering the count. Run **Compare renderers** in the foreground with glow on and off and use the reported driver and pixel resolution to interpret the results.
+
+### Regression status
+
+- Headless Chrome 158 with GPU disabled passed all **329 desktop** checks at DPR 1 and DPR 2. Hardware-enabled Chrome passed **29 application UI**, **122 local/morph**, **54 point cloud** and **28 WebGL integration** checks at both DPRs. GPU reduced-motion passed **27** at DPR 1. WebGL-disabled Chrome passed **4** fallback checks, and Auto reported accelerated WebGL 2 unavailable before drawing with Canvas. On the regular production desktop, no request for either vendored module was observed.
+- Hardware-enabled desktop runs stop at the old exact-pixel extreme-zoom reset assertion. Fresh copies of the unmodified `a62695f` baseline reproduced the same assertion at both DPRs. The desktop engine and its regression suite retain their original behavior. The GPU integration test checks buffer lifetime, sorted/source-order compositing, position/normal projection parity, opacity-to-zero without reupload, model/import preservation, context loss, two windows, fullscreen, minimize/close/reopen and cleanup.

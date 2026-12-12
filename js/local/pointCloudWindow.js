@@ -32,7 +32,10 @@ export function attach(entry, app) {
     const events = new AbortController(), options = { signal: events.signal };
     const status = root.querySelector(".cloud-stat");
     const view = new PointCloudCanvas(root.querySelector("canvas"), { external: true, count: 1800,
-        onRender(count) { const text = `${count.toLocaleString()} visible points`; if (status.textContent !== text) status.textContent = text; } });
+        onRender(count, cloud) {
+            const text = `${count.toLocaleString()} ${cloud.gpu ? "submitted · Three.js" : "visible · Canvas 2D"}`;
+            if (status.textContent !== text) status.textContent = text;
+        } });
     const object = root.querySelector("[data-object]");
     view.setVisible(false);
     const setObject = () => view.setModel(proceduralCloud(object.value));
@@ -45,9 +48,12 @@ export function attach(entry, app) {
 }
 
 export function update(dt, manager) {
+    const fullscreen = manager.fullscreen, transition = Boolean(fullscreen?.timeline);
     for (const { entry, view } of instances) {
-        view.setVisible(entry.preview.isOpen && entry.preview.opacity > 0 && (!manager.fullscreen?.entry || manager.fullscreen.entry === entry));
-        view.setLayoutPaused(Boolean(manager.fullscreen?.timeline));
+        const shown = entry.preview.opacity > 0;
+        const canPresent = !fullscreen?.entry || fullscreen.entry === entry;
+        view.setVisible(entry.preview.isOpen && shown && canPresent, shown && (canPresent || transition));
+        view.setLayoutPaused(transition);
         view.update(dt);
         view.render();
     }

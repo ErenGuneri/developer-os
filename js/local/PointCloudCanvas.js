@@ -3,13 +3,16 @@ import { parseOBJ, parsePointJSON, readPointFile, sampleSurface } from "./PointC
 import { PointCloudRenderer } from "./PointCloudRenderer.js";
 import { containedCanvasPoint } from "./LocalCanvasDrawing.js";
 import { localParticleScheduler } from "./LocalParticleScheduler.js";
+import { PointCloudFrameStats } from "./PointCloudFrameStats.js";
 
 export const defaultOrientation = Object.freeze({ x: 0.54, y: -0.56, z: 0 });
 export const pointCloudSettings = Object.freeze({
     ...pointCameraDefaults, count: 3000, radius: 0.9, baseColor: "#eeeeee", accentColor: "#2585ff",
     brightness: 1, opacity: 0.83, glowIntensity: 0.16, glowRadius: 4, sizeByDepth: true,
-    depthShading: true, depthSort: true, lighting: true, frontOnly: false, motionMode: "manual", speed: 0.45
+    depthShading: true, depthSort: true, lighting: true, frontOnly: false, motionMode: "manual", speed: 0.45,
+    rendererMode: "auto", quality: "native"
 });
+export const pointCloudQuality = Object.freeze({ native: Infinity, balanced: 1.5, economy: 1 });
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const tau = Math.PI * 2;
 const ranges = { distance: [0.2, 12], fov: [15, 95], zoom: [0.2, 4], near: [0.01, 1], count: [1, pointLimit],
@@ -20,6 +23,7 @@ function validated(settings) {
     }
     if (!Number.isInteger(settings.count) || !["perspective", "orthographic"].includes(settings.projection) ||
         !["manual", "auto", "follow"].includes(settings.motionMode) ||
+        !["auto", "three", "canvas"].includes(settings.rendererMode) || !Object.hasOwn(pointCloudQuality, settings.quality) ||
         ![settings.baseColor, settings.accentColor].every(c => typeof c === "string" && /^#[\da-f]{6}$/i.test(c)) ||
         !["sizeByDepth", "depthShading", "depthSort", "lighting", "frontOnly"].every(k => typeof settings[k] === "boolean")) {
         throw new TypeError("Invalid point cloud settings.");
@@ -28,10 +32,13 @@ function validated(settings) {
 }
 
 export class PointCloudCanvas {
-    constructor(canvas, { external = false, onRender, ...settings } = {}) {
+    constructor(canvas, { external = false, onRender, loadGPU = () => import("./ThreePointCloudRenderer.js"), ...settings } = {}) {
         this.canvas = canvas;
         this.external = external;
         this.onRender = onRender;
+        this.loadGPU = loadGPU;
+        this.frames = new PointCloudFrameStats();
+        this.backendRevision = 0;
         this.settings = validated({ ...pointCloudSettings, ...settings });
         this.renderer = new PointCloudRenderer(canvas);
         this.buffer = createProjectionBuffer();
@@ -96,7 +103,15 @@ export class PointCloudCanvas {
     configure(patch) {
         const next = validated({ ...this.settings, ...patch });
         if (next.motionMode !== this.settings.motionMode) this.stopMovement();
+        const modeChanged = next.rendererMode !== this.settings.rendererMode;
+        const qualityChanged = next.quality !== this.settings.quality;
         this.settings = next;
+        if (modeChanged) {
+            this.releaseGPU();
+            this.backendError = null;
+            this.frames.reset();
+        }
+        if (qualityChanged) this.frames.reset();
         this.invalidate();
     }
     setModel(model) {
@@ -105,6 +120,7 @@ export class PointCloudCanvas {
         this.loadController?.abort();
         this.loadController = null;
         this.model = next;
+        this.frames.reset();
         this.buffer.records.length = this.buffer.visible.length = 0;
         this.invalidate();
     }
@@ -135,10 +151,18 @@ export class PointCloudCanvas {
         this.configure({ distance: pointCameraDefaults.distance, zoom: 1, fov: pointCameraDefaults.fov });
         this.setOrientation(defaultOrientation.x, defaultOrientation.y, defaultOrientation.z);
     }
-    setVisible(visible) {
-        if (this.visible === visible || this.disposed) return;
+    setVisible(visible, keepFrame = false) {
+        if (this.disposed) return;
+        if (this.visible === visible) {
+            if (!visible && !keepFrame && (this.gpu || this.loadingGPU)) this.releaseGPU();
+            return;
+        }
         this.visible = visible;
-        if (!visible) this.stopMovement();
+        if (!visible) {
+            this.stopMovement();
+            if (!keepFrame || !this.gpu) this.releaseGPU();
+            this.frames.reset();
+        }
         this.invalidate();
     }
     setLayoutPaused(paused) {
@@ -149,12 +173,61 @@ export class PointCloudCanvas {
     }
     resize(width, height) {
         if (this.disposed || !Number.isFinite(width + height) || width <= 0 || height <= 0 || width > 8192 || height > 8192) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 4096 / Math.max(width, height));
+        const dpr = this.effectiveDpr(width, height);
         if (width === this.width && height === this.height && dpr === this.dpr) return;
         this.width = width; this.height = height; this.dpr = dpr;
         this.canvas.width = Math.max(1, Math.round(width * dpr));
         this.canvas.height = Math.max(1, Math.round(height * dpr));
         this.invalidate();
+    }
+    effectiveDpr(width = this.width, height = this.height) {
+        return Math.min(window.devicePixelRatio || 1, pointCloudQuality[this.settings.quality], 4096 / Math.max(width, height));
+    }
+
+    get activeRenderer() { return this.gpu ? "three" : "canvas"; }
+    releaseGPU() {
+        this.backendRevision++;
+        this.loadingGPU = false;
+        if (this.gpu) {
+            this.gpu.dispose();
+            this.gpu.canvas.remove();
+            this.gpu = null;
+        }
+        this.canvas.style.opacity = "";
+    }
+    handleGPUFailure(error) {
+        this.releaseGPU();
+        this.backendError = error?.message || "WebGL 2 unavailable.";
+        this.frames.reset();
+        this.invalidate();
+    }
+    ensureGPU() {
+        if (this.settings.rendererMode === "canvas" || this.loadingGPU || this.gpu || this.backendError || !this.model.length) return;
+        const revision = this.backendRevision;
+        this.loadingGPU = true;
+        this.loadGPU().then(({ ThreePointCloudRenderer }) => {
+            if (this.disposed || revision !== this.backendRevision) return;
+            this.loadingGPU = false;
+            if (!this.canDraw) return;
+            const canvas = document.createElement("canvas");
+            canvas.className = "point-cloud-canvas cloud-gpu-layer";
+            canvas.setAttribute("aria-hidden", "true");
+            const gpu = new ThreePointCloudRenderer(canvas, () => this.handleGPUFailure(new Error("WebGL context lost.")),
+                { requireAcceleration: this.settings.rendererMode === "auto" });
+            this.canvas.before(canvas);
+            this.gpu = gpu;
+            canvas.style.visibility = this.presentationHidden ? "hidden" : "";
+            this.frames.reset();
+            this.invalidate();
+        }).catch(error => {
+            if (!this.disposed && revision === this.backendRevision) this.handleGPUFailure(error);
+        });
+    }
+    setPresentationHidden(hidden) {
+        this.presentationHidden = hidden;
+        const value = hidden ? "hidden" : "";
+        this.canvas.style.visibility = value;
+        if (this.gpu) this.gpu.canvas.style.visibility = value;
     }
     screenToLocal(x, y, out = {}) { return containedCanvasPoint(this.canvas, this.width, this.height, x, y, out); }
     beginDrag(event) {
@@ -206,7 +279,7 @@ export class PointCloudCanvas {
                 const { width, height } = this.pendingSize;
                 this.pendingSize = null;
                 this.resize(width, height);
-            } else if (this.width && this.dpr !== Math.min(window.devicePixelRatio || 1, 4096 / Math.max(this.width, this.height))) {
+            } else if (this.width && this.dpr !== this.effectiveDpr()) {
                 this.resize(this.width, this.height);
             }
         }
@@ -225,21 +298,38 @@ export class PointCloudCanvas {
         }
         this.dirty = true;
     }
-    project() {
+    renderOrientation() {
         this.projectedRotation ??= {};
         this.projectedRotation.x = this.orientation.x + this.follow.x;
         this.projectedRotation.y = this.orientation.y + this.follow.y;
         this.projectedRotation.z = this.orientation.z;
-        return projectCloud(this.model, this.projectedRotation, this.settings, this.width, this.height,
+        return this.projectedRotation;
+    }
+    project() {
+        return projectCloud(this.model, this.renderOrientation(), this.settings, this.width, this.height,
             this.settings.opacity > 0 && this.settings.brightness > 0 ? this.settings.count : 0, this.buffer, this.settings);
     }
     snapshot() { return projectedShape(this.project(), this.width, this.height); }
     render() {
         if (!this.canDraw || !this.width || !this.dirty) return false;
-        const visible = this.project();
-        if (this.settings.depthSort) sortPointDepth(visible);
-        const drawn = this.renderer.draw(visible, this.settings, this.width, this.height, this.dpr);
+        this.ensureGPU();
+        let drawn;
+        if (this.gpu) {
+            try {
+                drawn = this.gpu.draw(this.model, this.renderOrientation(), this.settings, this.width, this.height, this.dpr);
+                this.canvas.style.opacity = "0";
+            } catch (error) {
+                this.handleGPUFailure(error);
+            }
+        }
+        if (drawn === undefined) {
+            const visible = this.project();
+            if (this.settings.depthSort) sortPointDepth(visible);
+            drawn = this.renderer.draw(visible, this.settings, this.width, this.height, this.dpr);
+        }
         this.dirty = false;
+        if (this.needsFrame || this.drag) this.frames.record(performance.now());
+        else this.frames.reset();
         this.onRender?.(drawn, this);
         return true;
     }
@@ -252,6 +342,7 @@ export class PointCloudCanvas {
         this.events.abort();
         this.resizeObserver.disconnect(); this.intersectionObserver.disconnect();
         if (!this.external) localParticleScheduler.remove(this);
+        this.releaseGPU();
         this.renderer.dispose();
         this.model = [];
         this.buffer.records.length = this.buffer.visible.length = 0;

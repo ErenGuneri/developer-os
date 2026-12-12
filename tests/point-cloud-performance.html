@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point cloud renderer benchmark</title>
+<link rel="stylesheet" href="../css/application-ui.css">
+<link rel="stylesheet" href="../css/point-cloud.css">
+<body class="point-cloud-page">
+<main class="application-ui cloud-lab">
+    <header class="cloud-header">
+        <a href="../point-cloud-playground.html">Point Cloud Playground</a>
+        <h1>Renderer benchmark</h1>
+    </header>
+    <section class="cloud-card">
+        <div class="cloud-actions"><button class="ui-button" id="run" type="button">Run comparison</button>
+            <label class="ui-check"><input type="checkbox" id="glow" checked> Glow</label>
+            <label class="ui-check"><input type="checkbox" id="sort" checked> Depth sorting</label>
+        </div>
+        <p>Keep this page visible. The benchmark replays one model and rotation path at 1,000, 3,000 and 8,000 points.</p>
+        <div id="benchmark-stage"></div>
+        <pre id="result" style="white-space:pre-wrap">Ready</pre>
+    </section>
+</main>
+<script type="module" src="./point-cloud-performance.js"></script>
+</body>
+</html>

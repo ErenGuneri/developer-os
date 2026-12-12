@@ -28,7 +28,7 @@ export class PointCloudHandoff {
         this.elapsed = 0;
         this.width = cloud.width; this.height = cloud.height;
         cloud.motionPaused = true;
-        cloud.canvas.style.visibility = "hidden";
+        cloud.setPresentationHidden(true);
         this.view.form(proceduralShape("diamond", Math.max(8, shape.points.length)));
         localParticleScheduler.add(this);
         return true;
@@ -49,7 +49,7 @@ export class PointCloudHandoff {
         } else if (this.phase === "morph") {
             this.phase = "blend";
             this.elapsed = 0;
-            this.cloud.canvas.style.visibility = "";
+            this.cloud.setPresentationHidden(false);
         } else if (this.phase === "blend") {
             const mix = view.motion.matches ? 1 : Math.min(1, this.elapsed / 0.14);
             view.canvas.style.opacity = 1 - mix;
@@ -63,7 +63,7 @@ export class PointCloudHandoff {
         this.view.dispose();
         this.view.canvas.remove();
         this.view = this.shape = null;
-        this.cloud.canvas.style.visibility = "";
+        this.cloud.setPresentationHidden(false);
         this.cloud.motionPaused = false;
         this.cloud.invalidate();
     }

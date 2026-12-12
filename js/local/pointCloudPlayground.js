@@ -17,18 +17,37 @@ const appearanceFields = [
     ["depthSort", "Far-to-near sorting", "checkbox"], ["lighting", "Normal lighting", "checkbox"],
     ["frontOnly", "Front-facing normals only", "checkbox"]
 ];
-const optionLabels = { perspective: "Perspective", orthographic: "Orthographic", manual: "Manual", auto: "Auto-rotate", follow: "Pointer follow" };
+const performanceFields = [
+    ["rendererMode", "Renderer", ["auto", "three", "canvas"]],
+    ["quality", "Quality", ["native", "balanced", "economy"]]
+];
+const optionLabels = { perspective: "Perspective", orthographic: "Orthographic", manual: "Manual", auto: "Auto", follow: "Pointer follow",
+    three: "Three.js", canvas: "Canvas 2D", native: "Native DPR", balanced: "Balanced · DPR ≤ 1.5", economy: "Economy · DPR ≤ 1" };
 const angles = ["x", "y", "z"];
 const get = id => document.getElementById(id);
 const form = get("cloud-controls"), object = get("cloud-object"), seed = get("cloud-seed");
 const status = get("cloud-status"), stat = get("cloud-stat");
 const fields = new Map(), events = new AbortController();
 let file = null, revision = 0;
+const performanceStatus = Object.fromEntries(["renderer", "fps", "percentiles", "budget", "resolution", "draw-calls", "backend-status"].map(key => [key, get(`cloud-${key}`)]));
+function report(key, text) {
+    const element = performanceStatus[key];
+    if (element.textContent !== text) element.textContent = text;
+}
 const view = new PointCloudCanvas(get("cloud-canvas"), { onRender: (count, cloud) => {
     const { width, height, settings } = cloud;
     const total = Math.min(settings.count, cloud.model.length);
-    const text = `${count.toLocaleString()} / ${total.toLocaleString()} visible · ${Math.round(width)} × ${Math.round(height)} CSS px · ${settings.projection}`;
+    const text = `${count.toLocaleString()} / ${total.toLocaleString()} ${cloud.gpu ? "submitted" : "visible"} · ${Math.round(width)} × ${Math.round(height)} CSS px · ${settings.projection}`;
     if (stat.textContent !== text) stat.textContent = text;
+    const backing = cloud.gpu?.canvas ?? cloud.canvas;
+    const frames = cloud.frames.summary;
+    report("renderer", cloud.gpu ? "Three.js" : "Canvas 2D");
+    report("resolution", `${backing.width} × ${backing.height} px`);
+    report("budget", `${settings.count.toLocaleString()} / ${total.toLocaleString()}`);
+    report("draw-calls", cloud.gpu ? String(cloud.gpu.drawCalls) : "—");
+    report("fps", frames ? `${(1000 / frames.mean).toFixed(1)} FPS · ${frames.mean.toFixed(1)} ms` : cloud.needsFrame || cloud.drag ? "Measuring…" : "Idle");
+    report("percentiles", frames ? `${frames.median.toFixed(1)} / ${frames.p95.toFixed(1)} ms` : "—");
+    report("backend-status", cloud.backendError ? `Canvas fallback · ${cloud.backendError}` : cloud.loadingGPU ? "Loading Three.js…" : "");
     sync(["x", "y", "z", "zoom"]);
 } });
 const handoff = new PointCloudHandoff(view);
@@ -43,7 +62,7 @@ function addFields(section, definitions) {
         const output = document.createElement("output");
         if (Array.isArray(type)) {
             input.className = "ui-input";
-            for (const value of type) input.add(new Option(optionLabels[value], value));
+            for (const value of type) input.add(new Option(key === "motionMode" && value === "auto" ? "Auto-rotate" : optionLabels[value], value));
         } else if (typeof type === "number") {
             input.type = "range";
             input.min = type; input.max = max; input.step = step;
@@ -96,6 +115,7 @@ async function load(asset) {
 
 addFields(get("cloud-camera-fields"), cameraFields);
 addFields(get("cloud-appearance-fields"), appearanceFields);
+addFields(get("cloud-performance-fields"), performanceFields);
 sync();
 generate();
 listen(form, "input", event => {
