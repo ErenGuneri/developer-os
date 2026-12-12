@@ -17,9 +17,25 @@ export async function runMorphChecks(check) {
     const a = fixture(), b = fixture(), circle = proceduralShape("circle"), diamond = proceduralShape("diamond");
     const originalMotion = a.motion;
     try {
+        check(a.morphSettings.mode === "orbit" && a.morphSettings.orbitDuration === 1.4 && a.morphSettings.orbitRotation === 180 && a.morphSettings.orbitStrength === 0.7 && a.morphSettings.stagger === 0.15 && a.morphSettings.flareIntensity === 1 && a.morphSettings.direction === 1, "application defaults select the exact approved Orbit preset");
+        a.form(circle); a.morph(diamond);
+        check(a.choreography.transition?.mode === "orbit", "ordinary application morph requests default to Orbit");
+        a.configureMorph({ stagger: 0.11, flareIntensity: 0.8, direction: -1, orbitDuration: 1.8 });
+        a.configureMorph({ mode: "relay" });
+        check(a.morphSettings.dispersionDuration === 0.25 && a.morphSettings.rotationDuration === 0.4 && a.morphSettings.formationDuration === 0.4 && a.morphSettings.relayRotation === 60 && a.morphSettings.stagger === 0.04 && a.morphSettings.flareIntensity === 0.35 && a.morphSettings.direction === 1, "Relay selects its exact independent approved preset");
+        a.configureMorph({ stagger: 0.02, flareIntensity: 0.2, direction: -1, rotationDuration: 0.8 });
+        a.configureMorph({ mode: "direct" }); a.configureMorph({ mode: "orbit" });
+        check(a.morphSettings.stagger === 0.11 && a.morphSettings.flareIntensity === 0.8 && a.morphSettings.direction === -1 && a.morphSettings.orbitDuration === 1.8, "Orbit session edits survive switching through Direct and Relay");
+        a.morph(circle, { mode: "relay", stagger: 0, flareIntensity: 0, direction: 1 });
+        check(a.choreography.transition.settings.rotationDuration === 0.8 && a.choreography.transition.settings.stagger === 0 && a.morphSettings.mode === "orbit" && a.morphPresets.relay.stagger === 0.02, "per-request alternate-mode overrides use that preset without mutating saved edits or selection");
+        check(b.morphSettings.orbitDuration === 1.4 && b.morphPresets.relay.rotationDuration === 0.4, "preset edits are isolated between canvas instances");
+        const art = a.shape, snapshot = a.choreography.transition;
+        a.resetMorphSettings();
+        check(a.shape === art && a.choreography.transition === snapshot && a.morphSettings.mode === "orbit" && a.morphSettings.stagger === 0.15 && a.morphSettings.flareIntensity === 1 && a.morphSettings.direction === 1 && a.morphSettings.orbitDuration === 1.4 && a.morphPresets.relay.stagger === 0.04 && a.morphPresets.relay.flareIntensity === 0.35 && a.morphPresets.relay.direction === 1 && a.morphPresets.relay.rotationDuration === 0.4, "reset restores both approved presets selects Orbit and retains artwork and in-flight snapshot");
+        a.configureMorph({ mode: "direct" }); b.configureMorph({ mode: "direct" });
         a.form(circle); b.form(circle); advance(a, 2); advance(b, 2);
         a.morph(diamond); b.form(diamond);
-        check(a.morphSettings.mode === "direct" && !a.choreography.transition && a.particles.every((p, i) => p.targetX === b.particles[i].targetX && p.targetY === b.particles[i].targetY), "Direct default preserves the original form assignment exactly");
+        check(a.morphSettings.mode === "direct" && !a.choreography.transition && a.particles.every((p, i) => p.targetX === b.particles[i].targetX && p.targetY === b.particles[i].targetY), "explicit Direct preserves the original form assignment exactly");
         advance(a, 0.2); advance(b, 0.2);
         check(unchanged(a, physical(b)), "Direct retains identical original spring trajectories");
         b.configureMorph({ mode: "relay" }); b.resize(0, 0); b.morph(circle);
@@ -30,20 +46,20 @@ export async function runMorphChecks(check) {
         a.morph(diamond);
         check(unchanged(a, start) && a.particles.every((p, i) => p === identities[i]), "Relay starts continuously with stable identity position and velocity");
         check(a.choreography.transition.phase === "dispersion" && a.shape.points.length === diamond.points.length, "Relay stores destination independently of its intermediate formation");
-        a.choreography.update(0.55);
+        a.choreography.update(0.25);
         const point = {};
         check(a.choreography.transition.phase === "rotation" && a.particles.every((p, i) => {
             annularTarget(i, a.width, a.height, point); return close(p.targetX, point.x) && close(p.targetY, point.y);
         }), "Relay reaches the exact original manual Disperse annular distribution");
         const record = a.choreography.transition.records[0], radial = Math.hypot(record.ringX, record.ringY);
-        a.choreography.update(0.325);
+        a.choreography.update(0.2);
         check(close(Math.hypot(record.p.targetX - 160, record.p.targetY - 160), radial) && !close(record.p.targetY, 160 + record.ringY), "relay rotation changes actual targets while retaining the recognizable annular radius");
-        a.choreography.update(0.325 - 1e-6); const beforeAngle = Math.atan2(record.p.targetY - 160, record.p.targetX - 160);
+        a.choreography.update(0.2 - 1e-6); const beforeAngle = Math.atan2(record.p.targetY - 160, record.p.targetX - 160);
         a.choreography.update(2e-6); const afterAngle = Math.atan2(record.p.targetY - 160, record.p.targetX - 160);
         check(a.choreography.transition.phase === "formation" && Math.abs(afterAngle - beforeAngle) < 1e-4, "relay angular flow blends continuously across rotation/formation boundary");
         advance(a, 3);
         check(!a.choreography.transition && a.choreography.flare === 0 && exact(a) && !a.moving.size && !a.visuals.active.size, "Relay ends at exact destination then settles without temporary effects or clock work");
-        for (const [time, phase] of [[0.2, "dispersion"], [0.8, "rotation"], [1.45, "formation"]]) {
+        for (const [time, phase] of [[0.1, "dispersion"], [0.45, "rotation"], [0.85, "formation"]]) {
             a.form(circle); advance(a, 2); a.morph(sampleSilhouette("rocket")); advance(a, time);
             check(a.choreography.transition.phase === phase, `interruption fixture reaches relay ${phase}`);
             const state = physical(a); a.morph(sampleSilhouette("fish"));

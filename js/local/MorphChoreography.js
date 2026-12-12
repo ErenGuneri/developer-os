@@ -1,8 +1,16 @@
-export const morphSettings = {
-    mode: "direct", dispersionDuration: 0.55, rotationDuration: 0.65,
-    formationDuration: 0.65, relayRotation: 60, orbitDuration: 1.4,
-    orbitStrength: 0.65, orbitRotation: 90, direction: 1, stagger: 0.04, flareIntensity: 0.35
-};
+export const defaultMorphMode = "orbit";
+export const morphPresets = Object.freeze({
+    relay: Object.freeze({ dispersionDuration: 0.25, rotationDuration: 0.4,
+        formationDuration: 0.4, relayRotation: 60, direction: 1, stagger: 0.04, flareIntensity: 0.35 }),
+    orbit: Object.freeze({ orbitDuration: 1.4, orbitStrength: 0.7,
+        orbitRotation: 180, direction: 1, stagger: 0.15, flareIntensity: 1 })
+});
+// Retain the flat settings interface for callers and per-request overrides.
+export const morphSettings = Object.freeze({ ...morphPresets.relay, ...morphPresets.orbit, mode: defaultMorphMode });
+export function createMorphPresets() {
+    return Object.fromEntries(["direct", "relay", "orbit"].map(mode =>
+        [mode, { ...morphSettings, ...morphPresets[mode], mode }]));
+}
 
 export function validateMorphSettings(settings) {
     const ranges = { dispersionDuration: [0, 5], rotationDuration: [0, 5], formationDuration: [0, 5],

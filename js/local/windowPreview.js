@@ -7,7 +7,7 @@ export const localPreviewApplications = ["Particle Lab", "Particle Study"].map((
     icon: new URL("../../assets/icons/projects.svg", import.meta.url).href,
     createContent() {
         const root = document.createElement("section"); root.className = "application-ui local-particle-window";
-        root.innerHTML = `<div class="particle-actions"><button class="ui-button" data-symbol="circle">Circle</button><button class="ui-button" data-symbol="diamond">Diamond</button><button class="ui-button" data-symbol="rocket">Rocket</button><button class="ui-button" data-symbol="luminance">Luminance</button><label>Morph <select class="ui-input" data-morph-mode aria-label="Morph mode"><option value="direct">Direct</option><option value="relay" selected>Relay</option><option value="orbit">Orbit</option></select></label></div>
+        root.innerHTML = `<div class="particle-actions"><button class="ui-button" data-symbol="circle">Circle</button><button class="ui-button" data-symbol="diamond">Diamond</button><button class="ui-button" data-symbol="rocket">Rocket</button><button class="ui-button" data-symbol="luminance">Luminance</button><label>Morph <select class="ui-input" data-morph-mode aria-label="Morph mode"><option value="direct">Direct</option><option value="relay">Relay</option><option value="orbit">Orbit</option></select></label></div>
             <div class="particle-stage"><canvas class="local-particle-canvas" role="img" aria-label="Independent local particle study"></canvas></div>
             <div class="particle-actions"><button class="ui-button" data-effect="disperse">Disperse</button><button class="ui-button" data-effect="reform">Reform</button><button class="ui-button" data-effect="pulse">Pulse</button><label class="ui-check"><input type="checkbox" data-pointer>Pointer</label></div>`;
         return root;
@@ -25,7 +25,7 @@ export function attach(entry, app) {
     if (!localPreviewApplications.includes(app)) return;
     const root = entry.preview.panel.querySelector(".local-particle-window");
     const view = new LocalParticleCanvas(root.querySelector("canvas"), { external: true, count: 900 });
-    view.configureMorph({ mode: "relay" });
+    root.querySelector("[data-morph-mode]").value = view.morphSettings.mode;
     view.setVisible(false); view.form(sampleSilhouette(app === localPreviewApplications[0] ? "rocket" : "fish"));
     root.addEventListener("click", event => {
         const name = event.target.dataset.symbol, effect = event.target.dataset.effect;

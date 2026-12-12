@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Latest handoff: the owner manually tested and approved Stage 14B local particles, image sampling and visual quality at e75d381, including detailed Dr. Manhattan and Mordecai image tests. Stage 14B.1 morph choreography is implemented; its owner visual approval is pending. Developer OS remains the working name.
+Latest handoff: the owner manually tested and approved Stage 14B local particles, image sampling and visual quality at e75d381, including detailed Dr. Manhattan and Mordecai image tests. Stage 14B.1 morph choreography was visually tested and owner-approved at a05256f. The approved presets below make Orbit the application-facing default. Developer OS remains the working name.
 
 1. [x] Responsive dot grid — tested by owner.
 2. [x] Particle data structure — completed; subsequent stages built on it.
@@ -85,7 +85,7 @@ Latest handoff: the owner manually tested and approved Stage 14B local particles
 14. Application Development
    - [x] Stage 14A — Application Design System and UI Playground. Manually tested and visually owner-approved at 948f2ef.
    - [x] Stage 14B — Independent local particle canvases and symbol morphing. Manually tested and owner-approved at e75d381.
-   - [x] Stage 14B.1 — Direct/Relay/Orbit morph choreography. Implementation complete; owner visual approval pending.
+   - [x] Stage 14B.1 — Direct/Relay/Orbit morph choreography. Visually tested and owner-approved at a05256f; approved Orbit-default presets applied in the follow-up below.
    - [ ] Stage 14C — Experimental 3D point cloud renderer using Canvas 2D projection.
    - [ ] Stage 14D — Projects with Network View, Explorer View and a shared Project Detail presentation.
    - [ ] Stage 14E — About Me and particle portrait.
@@ -454,3 +454,26 @@ These notes describe the original Stage 11 implementation. Stage 11.1 below supe
 | 8000 | Orbit | 15.40 | 2.386 | 34.370 |
 
 - Known limitations: existing approximate Morton matching can produce crossing paths; springs settle after target choreography rather than guaranteeing a hard visual deadline. The exact pre-existing Disperse annulus can extend beyond the Canvas and is intentionally not redesigned. Heavy counts/glow, particularly 8000, remain experimental CPU tuning. Frame dt limits/hidden-tab pausing can lengthen wall-clock completion; no offscreen catch-up is forced. No production artwork or 3D point cloud was added. The next proposed stage remains **14C — Experimental 3D Point Cloud Renderer**, only after owner approval of this refinement and a new request.
+
+## Stage 14B.1 follow-up — Owner-approved morph presets
+
+- The owner visually tested and approved Stage 14B.1 at `a05256f`. This follow-up applies their exact approved presets; the earlier handoff's Direct API default, Relay preview default and tuning values are historical and superseded here. Preflight: clean `main` at `a05256f`, successful fresh `git fetch origin`, verified upstream ahead/behind `0/0`. No choreography algorithm, spring physics, image sampling, glow rendering, desktop or camera behavior was changed.
+
+| Setting | Orbit (default) | Relay (alternative) |
+| --- | ---: | ---: |
+| orbitDuration | 1.4s | — |
+| orbitRotation | 180 degrees | — |
+| orbitStrength | 0.7 | — |
+| dispersionDuration | — | 0.25s |
+| rotationDuration | — | 0.4s |
+| formationDuration | — | 0.4s |
+| relayRotation | — | 60 degrees |
+| stagger | 0.15s | 0.04s |
+| flareIntensity | 1.0 | 0.35 |
+| direction | clockwise (1) | clockwise (1) |
+
+- `MorphChoreography.js` centralizes immutable approved defaults and constructs independent mutable preset copies per canvas. `LocalParticleCanvas.morphSettings` retains its flat selected-settings interface; `morphPresets` stores each mode's current session settings. `configureMorph({mode,...patch})` validates before committing, selects the saved preset and applies edits only to it. Shared-name fields (stagger, flare, direction) never spill into another mode. No persistent browser storage was introduced; edits last for the canvas/session lifetime.
+- Application-facing `morph()` and successful image loads default to Orbit. The primary standalone study and development ParticleWindows inherit the centralized default instead of duplicating it. The independent secondary comparison explicitly selects Direct. `form`, initial formation, reform and internal configuration remain direct. Explicit `morph(shape,{mode:"direct"})` retains old direct behavior; per-request alternate-mode options merge over that mode's saved preset without changing selected mode or session presets. Callers needing legacy automatic Direct should explicitly select it.
+- Mode changes affect subsequent requests; in-flight transitions retain their existing settings snapshots. A live flare edit applies only when editing the same mode as the active transition. Reset Morph Settings restores both approved presets, selects Orbit and synchronizes controls/outputs while preserving artwork, unrelated visual settings and the active transition snapshot. Full visualization reset still cancels choreography and restores the original Circle/visual settings. The playground shows relevant parameters and each mode's values on every switch; ParticleWindow mode selection starts synchronized with the central default.
+- Validation: **329 desktop**, **29 application UI** and **122 local/morph** checks passed at both **DPR 1 and DPR 2** in headless Chrome with `--disable-gpu`. Focused additions check exact approved defaults, application/preview Orbit selection, separate session edits and instance isolation, shared-name field independence, alternate-mode per-request overrides, both-preset reset and synchronized control values/outputs/visibility. Existing explicit Direct trajectory, Relay phase/geometry/interruption, Orbit curvature, image race, visual channel, reduced-motion, resize/fullscreen and scheduler cleanup coverage remains intact; phase sampling was updated for the new Relay timings. `git diff --check` passed. Test browser/profile artifacts were kept outside the repository and cleaned.
+- Existing matching, annulus clipping, count/glow CPU costs and browser/device limitations still apply. The previous CPU table measured the old choreography defaults, not these new presets; it is retained as historical measurement, not a new performance claim. No new subjective animation review, physical touch or other-browser test was performed for this preset-only change. Implementation of this follow-up is separate from the recorded visual approval of `a05256f`. Do not start **Stage 14C — Experimental 3D Point Cloud Renderer** without a new owner request.

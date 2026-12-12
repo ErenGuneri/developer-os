@@ -2,7 +2,7 @@ import { Particle, ParticleState } from "../engine/Particle.js";
 import { ParticleVisuals, parseVisualColor } from "../engine/ParticleVisuals.js";
 import { validateShape, loadLocalShape, proceduralShape } from "./ShapeSources.js";
 import { localParticleScheduler } from "./LocalParticleScheduler.js";
-import { MorphChoreography, morphSettings, validateMorphSettings, annularTarget } from "./MorphChoreography.js";
+import { MorphChoreography, defaultMorphMode, createMorphPresets, validateMorphSettings, annularTarget } from "./MorphChoreography.js";
 
 export const localParticleSettings = {
     count: 1200, density: 0.75, radius: 1.15, baseColor: "#eeeeee", accentColor: "#2585ff",
@@ -23,7 +23,8 @@ export class LocalParticleCanvas {
         this.canvas = canvas; this.ctx = canvas.getContext("2d"); this.external = external;
         this.settings = this.validate({ ...localParticleSettings, ...settings });
         this.particles = []; this.moving = new Set(); this.visible = true; this.intersecting = true;
-        this.morphSettings = { ...morphSettings }; this.choreography = new MorphChoreography(this);
+        this.morphPresets = createMorphPresets(); this.morphSettings = this.morphPresets[defaultMorphMode];
+        this.choreography = new MorphChoreography(this);
         this.width = this.height = 0; this.pointer = { x: 0, y: 0, active: false }; this.dirty = true;
         // Minimal visual-timeline adapter; no desktop shape/ownership subsystem.
         const self = this;
@@ -124,8 +125,10 @@ export class LocalParticleCanvas {
     }
     configureMorph(patch) {
         if (this.disposed) return;
-        this.morphSettings = validateMorphSettings({ ...this.morphSettings, ...patch });
-        if (patch.flareIntensity !== undefined && this.choreography.transition) {
+        const mode = patch.mode ?? this.morphSettings.mode;
+        const next = validateMorphSettings({ ...this.morphPresets[mode], ...patch, mode });
+        this.morphPresets[mode] = next; this.morphSettings = next;
+        if (patch.flareIntensity !== undefined && this.choreography.transition?.mode === mode) {
             this.choreography.transition.settings.flareIntensity = this.morphSettings.flareIntensity;
             if (this.morphSettings.flareIntensity === 0) {
                 this.choreography.flare = 0; this.choreography.transition.initialFlare = 0;
@@ -133,10 +136,14 @@ export class LocalParticleCanvas {
             this.invalidate();
         }
     }
-    resetMorphSettings() { this.configureMorph({ ...morphSettings }); }
+    resetMorphSettings() {
+        if (this.disposed) return;
+        this.morphPresets = createMorphPresets(); this.morphSettings = this.morphPresets[defaultMorphMode];
+    }
     morph(shape, options = {}) {
         if (this.disposed) return false;
-        const settings = validateMorphSettings({ ...this.morphSettings, ...options });
+        const mode = options.mode ?? this.morphSettings.mode;
+        const settings = validateMorphSettings({ ...this.morphPresets[mode], ...options, mode });
         const decorative = settings.mode !== "direct" && this.shape?.points.length && this.width > 0 && this.height > 0 && !this.motion.matches;
         const flare = this.choreography.flare;
         if (!this.form(shape)) return false;

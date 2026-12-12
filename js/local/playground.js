@@ -4,6 +4,7 @@ import { bindMorphControls } from "./morphControls.js";
 
 export const primary = new LocalParticleCanvas(document.getElementById("local-primary"));
 export const secondary = new LocalParticleCanvas(document.getElementById("local-secondary"), { count: 600, density: 1 });
+secondary.configureMorph({ mode: "direct" });
 const morphControls = bindMorphControls(primary, document.getElementById("morph-settings"));
 primary.form(proceduralShape("circle")); secondary.form(sampleSilhouette("fish"));
 const status = document.getElementById("local-status"), form = document.getElementById("local-settings");

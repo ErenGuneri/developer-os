@@ -1,6 +1,6 @@
 // Playground controls only. Changing timing edits the next command, not the
 // clock of an in-flight transition; resetting this panel never replaces art.
-export function bindMorphControls(view, root, defaultMode = "relay") {
+export function bindMorphControls(view, root) {
     root.classList.add("particle-tuning");
     root.innerHTML = '<h3>Morph choreography</h3><label>Morph mode<select class="ui-input" data-morph-mode><option value="direct">Direct</option><option value="relay">Relay</option><option value="orbit">Orbit</option></select></label>';
     const details = document.createElement("details"); details.dataset.modes = "relay orbit";
@@ -35,7 +35,7 @@ export function bindMorphControls(view, root, defaultMode = "relay") {
         }
         for (const element of root.querySelectorAll("[data-modes]")) element.hidden = !element.dataset.modes.split(" ").includes(view.morphSettings.mode);
     }
-    function reset() { view.resetMorphSettings(); view.configureMorph({ mode: defaultMode }); sync(); }
+    function reset() { view.resetMorphSettings(); sync(); }
     root.addEventListener("input", event => {
         if (event.target.dataset.morph) view.configureMorph({ [event.target.dataset.morph]: Number(event.target.value) });
         if (event.target.matches("[data-morph-mode]")) view.configureMorph({ mode: event.target.value });
