@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Particle Playground · Developer OS</title>
+    <link rel="stylesheet" href="./css/application-ui.css">
+    <link rel="stylesheet" href="./css/particle-playground.css">
+    <script type="module" src="./js/local/playground.js"></script>
+</head>
+<body class="particle-page">
+<main class="application-ui particle-lab">
+    <header>
+        <nav aria-label="Playgrounds"><a href="./index.html?boot=off">Developer OS</a><a href="./ui-playground.html">UI Playground</a><a href="./index.html?boot=off&particles=preview">Window preview</a></nav>
+        <h1>Particle Playground</h1>
+        <p class="ui-muted">Independent canvases. Persistent particles. Continuous shapes.</p>
+    </header>
+    <div class="particle-layout">
+        <div class="particle-studies">
+            <section class="particle-card" aria-labelledby="main-study">
+                <h2 id="main-study">Symbol study</h2>
+                <div class="particle-actions" id="shape-controls">
+                    <button class="ui-button ui-button-primary" data-shape="circle">Circle</button>
+                    <button class="ui-button" data-shape="diamond">Diamond</button>
+                    <button class="ui-button" data-shape="hexagon">Hexagon</button>
+                    <button class="ui-button" data-shape="rocket">Rocket</button>
+                    <button class="ui-button" data-shape="fish">Fish</button>
+                    <button class="ui-button" data-shape="tree">Tree</button>
+                    <button class="ui-button" data-shape="luminance">Luminance study</button>
+                </div>
+                <div class="particle-stage"><canvas id="local-primary" class="local-particle-canvas" role="img" aria-label="Morphing particle symbol"></canvas></div>
+                <div class="particle-actions">
+                    <button class="ui-button" id="disperse">Disperse</button><button class="ui-button" id="reform">Reform</button>
+                    <button class="ui-button" id="pulse">Brightness / radius pulse</button>
+                    <label class="ui-button">Load image<input class="ui-visually-hidden" type="file" id="local-file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+                </div>
+                <label class="ui-field">Image sampling<select class="ui-input" id="sample-mode"><option value="silhouette">Alpha silhouette</option><option value="ink">Dark ink on light</option><option value="luminance">Luminance detail</option></select></label>
+                <p class="ui-muted particle-note" id="local-status" role="status">Circle</p>
+            </section>
+            <section class="particle-card" aria-labelledby="second-study">
+                <h2 id="second-study">Independent study</h2>
+                <div class="particle-stage particle-stage-small"><canvas id="local-secondary" class="local-particle-canvas" role="img" aria-label="Independent particle silhouette"></canvas></div>
+                <div class="particle-actions"><button class="ui-button" id="secondary-morph">Morph second canvas</button><span class="ui-muted">Its own pool, targets and animation.</span></div>
+            </section>
+        </div>
+        <aside class="particle-card" aria-labelledby="local-tuning">
+            <h2 id="local-tuning">Visual tuning</h2>
+            <form class="particle-tuning" id="local-settings">
+                <label><span>Particle budget <output></output></span><input type="range" data-setting="count" min="100" max="8000" step="100" value="1200"></label>
+                <label><span>Density <output></output></span><input type="range" data-setting="density" min="0.1" max="1" step="0.05" value="0.75"></label>
+                <label><span>Radius <output></output></span><input type="range" data-setting="radius" min="0.4" max="3" step="0.05" value="1.15"></label>
+                <label><span>Glow intensity <output></output></span><input type="range" data-setting="glowIntensity" min="0" max="1" step="0.01" value="0.22"></label>
+                <label><span>Glow radius <output></output></span><input type="range" data-setting="glowRadius" min="0" max="24" step="1" value="7"></label>
+                <label><span>Spring stiffness <output></output></span><input type="range" data-setting="stiffness" min="40" max="400" step="10" value="180"></label>
+                <label><span>Spring damping <output></output></span><input type="range" data-setting="damping" min="8" max="50" step="1" value="24"></label>
+                <label>Accent color<input class="ui-color" type="color" id="local-accent" value="#2585ff"></label>
+                <label>Background<select class="ui-input" id="local-background"><option value="dark">Dark</option><option value="transparent">Transparent</option></select></label>
+                <label class="ui-check"><input type="checkbox" id="local-pointer">Pointer interaction</label>
+                <label class="ui-check"><input type="checkbox" id="local-grid">Background grid</label>
+                <button class="ui-button" type="reset">Reset to defaults</button>
+            </form>
+        </aside>
+    </div>
+</main>
+</body>
+</html>

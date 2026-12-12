@@ -28,6 +28,9 @@ const localPreview = ["localhost", "127.0.0.1", "[::1]"].includes(window.locatio
     && options.get("ui") === "preview";
 const uiPreview = localPreview ? await import("./ui/windowPreview.js") : null;
 uiPreview?.prepareWindowPreview();
+const particlePreview = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname) && options.get("particles") === "preview"
+    ? await import("./local/windowPreview.js") : null;
+particlePreview?.prepare();
 let outlines;
 let connections;
 export let boot;
@@ -63,6 +66,7 @@ const { engine, windows, camera, start, setPointerEnabled } = createWorkspace(ca
         outlines.update(deltaTime);
         connections.update(deltaTime);
         connections.render();
+        particlePreview?.update(deltaTime, windows);
     }
 });
 outlines = new LauncherOutlines(engine, launcher, windows.shapeLayers);
@@ -72,7 +76,7 @@ connections.setRenderMode(options.get("connectionRender"));
 new FullscreenController({ engine, camera, manager: windows, launcher,
     branding: document.querySelector(".desktop-branding"), connections, outlines, setPointerEnabled });
 
-const launcherApps = uiPreview ? [...applications, uiPreview.uiPreviewApplication] : applications;
+const launcherApps = [...applications, ...(uiPreview ? [uiPreview.uiPreviewApplication] : []), ...(particlePreview?.localPreviewApplications ?? [])];
 for (const app of launcherApps) {
     const id = `app-${app.id}`;
     const button = document.createElement("button");
@@ -104,6 +108,7 @@ for (const app of launcherApps) {
     });
     outlines.register(button, `launcher-${app.id}`);
     connections.register(entry, anchor);
+    particlePreview?.attach(entry, app);
 }
 
 const bootOption = options.get("boot");
