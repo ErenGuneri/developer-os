@@ -1,9 +1,15 @@
 const svgNamespace = "http://www.w3.org/2000/svg";
 const patterns = {
-    index: ["..X..", ".XXX.", "XXXXX", ".XXX.", "..X.."],
-    orbit: ["..XXX..", ".X...X.", "X...X.X", "X..X..X", "X.X...X", ".X...X.", "..XXX.."],
-    pair: ["XX...XX", "X.X.X.X", ".X.X.X.", "..X.X..", ".X.X.X.", "X.X.X.X", "XX...XX"],
-    lattice: ["X..X..X", ".X.X.X.", "..XXX..", "XXXXXXX", "..XXX..", ".X.X.X.", "X..X..X"]
+    index: (x, y, r) => Math.abs(r - 9) < 0.64 || Math.abs(x) + Math.abs(y) === 5
+        || (Math.abs(x) < 2 && Math.abs(y) < 2),
+    orbit: (x, y, r) => Math.abs(r - 8.6) < 0.72 || Math.abs(r - 4.1) < 0.52
+        || (Math.abs(y - x * 0.75) < 0.7 && r < 10),
+    pair: (x, y) => Math.min(
+        Math.abs(Math.abs(x + 4) + Math.abs(y) * 0.8 - 5),
+        Math.abs(Math.abs(x - 4) + Math.abs(y) * 0.8 - 5)
+    ) < 0.55 || (Math.abs(y) < 1.2 && Math.abs(x) < 4),
+    lattice: (x, y) => Math.abs(Math.abs(x) + Math.abs(y) - 9) < 0.6
+        || (Math.abs(x) + Math.abs(y) < 9 && (x % 3 === 0 || y % 3 === 0) && (x + y) % 2 === 0)
 };
 
 export function svgElement(name, attributes) {
@@ -12,18 +18,29 @@ export function svgElement(name, attributes) {
     return element;
 }
 
-// Mount boundary for a later local visualization. Current symbols are static and decorative.
+// The standalone artwork can move between hosts without changing particle identities.
 export function mountProjectVisual(host, project, kind) {
     const pattern = patterns[project.symbol] ?? patterns.index;
-    const artwork = svgElement("svg", { viewBox: "0 0 42 42", "aria-hidden": "true" });
-    const offset = (pattern.length - 1) * 2.5;
-    pattern.forEach((row, y) => Array.from(row).forEach((cell, x) => {
-        if (cell === "X") artwork.append(svgElement("circle", {
-            cx: 21 - offset + x * 5, cy: 21 - offset + y * 5, r: kind === "hero" ? 0.65 : 0.95
-        }));
-    }));
+    const artwork = svgElement("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+    artwork.classList.add("projects-artwork");
+    for (let y = -10; y <= 10; y++) {
+        for (let x = -10; x <= 10; x++) {
+            const radius = Math.hypot(x, y);
+            if (pattern(x, y, radius)) artwork.append(svgElement("circle", {
+                cx: x + 12, cy: y + 12, r: (x + y) % 3 === 0 ? 0.35 : 0.29,
+                opacity: (x - y) % 4 === 0 ? 0.65 : 0.96
+            }));
+        }
+    }
     host.dataset.visual = kind;
     host.replaceChildren(artwork);
+    return artwork;
+}
+
+export function applyArtworkPose(artwork, { angle, scale, brightness }) {
+    artwork.style.rotate = `${angle}deg`;
+    artwork.style.scale = scale;
+    artwork.style.filter = brightness === 1 ? "" : `brightness(${brightness})`;
 }
 
 export function createViewIcon(mode) {

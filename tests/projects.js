@@ -6,8 +6,8 @@ function check(condition, label) {
     checks.push(label);
 }
 const tick = () => new Promise(resolve => requestAnimationFrame(resolve));
-async function waitFor(condition, label) {
-    for (let attempt = 0; attempt < 300; attempt++) {
+async function waitFor(condition, label, frames = 300) {
+    for (let attempt = 0; attempt < frames; attempt++) {
         if (condition()) return;
         await tick();
     }
@@ -28,6 +28,16 @@ const key = (element, name) => element.dispatchEvent(new frame.contentWindow.Key
     key: name, bubbles: true, cancelable: true
 }));
 const overflowFree = element => element.scrollWidth <= element.clientWidth + 1;
+const transit = () => get(".projects-flight");
+const settled = () => transit().hidden;
+const closeTo = (a, b, tolerance = 1) => Math.abs(a - b) < tolerance;
+const sameBox = (a, b) => ["x", "y", "width", "height"].every(key => closeTo(a[key], b[key]));
+function linkMeets(index, box) {
+    const line = all(".projects-connections line")[index];
+    const endpoint = new frame.contentWindow.DOMPoint(line.x2.baseVal.value, line.y2.baseVal.value)
+        .matrixTransform(line.getScreenCTM());
+    return closeTo(endpoint.x, box.x + box.width / 2) && closeTo(endpoint.y, box.y + box.height / 2);
+}
 
 function separate(buttons) {
     const boxes = buttons.map(node => node.getBoundingClientRect());
@@ -48,6 +58,7 @@ try {
     const [networkButton, explorerButton] = all(".projects-view");
     const [overview, development, gallery] = all(".projects-detail [role=tab]");
     const back = get(".projects-back");
+    const reduced = frame.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     check(all(".desktop-app").length === 9 && all(".application-placeholder").length === 8
         && all(".application-placeholder").every(el => el.textContent === "Application placeholder")
@@ -60,11 +71,46 @@ try {
         "Network is the normal initial view");
     check(nodes.length === 3 && nodes.every(node => node.type === "button") && separate([...nodes, get(".projects-hub")])
         && overflowFree(network) && network.scrollHeight === network.clientHeight, "Normal network has readable, separate targets without scroll");
+    const nodeRect = nodes[1].getBoundingClientRect();
+    const anchor = nodes[1].querySelector(".projects-symbol");
+    const sourceArt = anchor.firstElementChild;
+    const anchorRect = anchor.getBoundingClientRect();
+    if (reduced) {
+        await tick();
+        check(sameBox(anchorRect, anchor.getBoundingClientRect()) && get(".projects-signal").getAttribute("opacity") === "0",
+            "Reduced motion holds network anchors and signals still");
+    } else {
+        await waitFor(() => !sameBox(anchorRect, anchor.getBoundingClientRect()), "Node floats");
+        check(sameBox(nodeRect, nodes[1].getBoundingClientRect()) && linkMeets(1, anchor.getBoundingClientRect()),
+            "The moving symbol tracks its connection without moving the button hit area");
+    }
     nodes[1].focus();
     check(frame.contentDocument.activeElement === nodes[1], "Project nodes accept keyboard focus");
+    const original = sourceArt.getBoundingClientRect();
+    const workspaceTop = get(".projects-workspace").getBoundingClientRect().top;
     nodes[1].click();
+    let lastFlightBox;
+    if (!reduced) {
+        check(transit().contains(sourceArt) && sameBox(original, sourceArt.getBoundingClientRect()) && transit().inert
+            && closeTo(workspaceTop, get(".projects-workspace").getBoundingClientRect().top),
+            "Flight uses the original symbol at its exact source box and does not shift the header");
+        await waitFor(() => sourceArt.getBoundingClientRect().width > original.width + 12, "Symbol grows in flight");
+        check(!settled(), "Symbol grows between the two anchors before detail settles");
+        check(linkMeets(1, sourceArt.getBoundingClientRect()), "The selected connection follows the traveling symbol while fading");
+        for (let i = 0; i < 300 && !settled(); i++) {
+            lastFlightBox = sourceArt.getBoundingClientRect();
+            await tick();
+        }
+    }
+    await waitFor(settled, "Forward flight settles");
     check(heading() === "Two Man Job" && network.hidden && !detail.hidden && !back.hidden
         && frame.contentDocument.activeElement === get(".projects-intro h3"), "Node opens detail and moves focus to its heading");
+    const hero = get(".projects-hero").getBoundingClientRect();
+    const art = sourceArt.getBoundingClientRect();
+    check(get(".projects-hero svg") === sourceArt && art.top >= hero.top - 1 && art.bottom <= hero.bottom + 1
+        && closeTo(art.width, art.height) && closeTo(art.x + art.width / 2, hero.x + hero.width / 2),
+        "The hero receives the original square SVG, centered within its visual area");
+    if (!reduced) check(sameBox(lastFlightBox, art), "The overlay and hero meet without a last-frame jump");
     check(get(".projects-metadata").hidden && get(".projects-actions").hidden && get(".projects-hero svg"),
         "Missing optional data is omitted and visual slot is present");
     overview.focus();
@@ -74,9 +120,14 @@ try {
     key(development, "End");
     check(frame.contentDocument.activeElement === gallery && get("#projects-panel-2").textContent.includes("No project media"),
         "End opens the empty gallery and focuses its tab");
+    const heroBox = sourceArt.getBoundingClientRect();
     back.click();
+    if (!reduced) check(transit().contains(sourceArt) && sameBox(heroBox, sourceArt.getBoundingClientRect()),
+        "Return starts in-place from the same hero artwork");
+    await waitFor(settled, "Reverse flight settles");
     check(!network.hidden && nodes[1].hasAttribute("aria-current") && frame.contentDocument.activeElement === nodes[1],
         "Back restores the network, selected node and keyboard focus");
+    check(anchor.firstElementChild === sourceArt, "The same SVG returns to its original node");
     explorerButton.click();
     check(view() === "explorer" && !explorer.hidden && !detail.hidden && rows[1].hasAttribute("aria-current")
         && heading() === "Two Man Job" && gallery.getAttribute("aria-selected") === "true", "Explorer shares selection and the active tab");
@@ -130,27 +181,79 @@ try {
         "Narrow layout stacks Explorer without losing the chosen view or selection");
     networkButton.click();
     back.click();
-    check(css(get(".projects-compact-line")).display !== "none" && separate([...nodes, get(".projects-hub")])
+    await waitFor(settled, "Narrow Back settles");
+    check(nodes[0].getBoundingClientRect().left > get(".projects-hub").getBoundingClientRect().right
+        && separate([...nodes, get(".projects-hub")])
         && overflowFree(network), "Network is still available and separates targets at narrow widths");
     frame.style.width = "1200px";
     await tick();
     await tick();
     action("maximize");
-    await waitFor(() => panel.dataset.fullscreen === "full" && css(get(".projects-compact-line")).display === "none",
+    await waitFor(() => panel.dataset.fullscreen === "full"
+        && nodes[0].getBoundingClientRect().right < get(".projects-hub").getBoundingClientRect().left,
         "Wider fullscreen content restores wide network layout");
     check(view() === "network" && nodes[2].hasAttribute("aria-current"), "Resize respects explicit choice and selection");
     action("maximize");
     await waitFor(() => !panel.hasAttribute("data-fullscreen"), "Restore after resizing");
 
+    if (!reduced) {
+        const symbol = nodes[0].querySelector("svg");
+        const signal = get(".projects-signal");
+        await waitFor(() => Number(signal.getAttribute("opacity")) > 0.2, "Restrained signal becomes visible", 1000);
+        const signalX = signal.getAttribute("cx");
+        await tick();
+        await tick();
+        check(signal.getAttribute("cx") !== signalX, "A single signal travels along a graph connection");
+        nodes[0].click();
+        await waitFor(() => !sameBox(symbol.getBoundingClientRect(), nodes[0].querySelector(".projects-symbol").getBoundingClientRect(), 5),
+            "The forward flight advances before interruption");
+        const reversal = symbol.getBoundingClientRect();
+        back.click();
+        check(!settled() && sameBox(reversal, symbol.getBoundingClientRect()), "Early Back reverses in place without replacing the symbol");
+        await waitFor(settled, "Interrupted flight returns to Network");
+        check(nodes[0].querySelector("svg") === symbol, "Rapid reversal releases the overlay and restores the selected node");
+        nodes[0].click();
+        action("minimize");
+        const held = transit().firstElementChild.style.transform;
+        await waitFor(() => panel.hidden, "In-flight minimize hides Projects");
+        check(!settled() && transit().firstElementChild.style.transform === held, "Minimizing pauses the in-flight pose");
+        launcher.click();
+        await waitFor(settled, "Restore resumes the flight");
+        check(get(".projects-hero svg") === symbol, "Restoring hands off the original symbol");
+        back.click();
+        await waitFor(settled, "Returns after restore");
+        nodes[2].click();
+        action("maximize");
+        await waitFor(() => settled() && panel.dataset.fullscreen === "full", "Flight and fullscreen finish");
+        check(heading() === "HANG OUT" && get(".projects-hero svg") && !panel.inert,
+            "A fullscreen resize retargets the in-flight symbol and presents the right project");
+        action("maximize");
+        await waitFor(() => !panel.hasAttribute("data-fullscreen"), "Fullscreen restores");
+        back.click();
+        frame.style.width = "440px";
+        await waitFor(() => settled() && panel.offsetWidth < 440, "Viewport resize during reverse completes");
+        check(nodes[2].querySelector("svg") && transit().querySelector("svg") === null, "Resize during Back restores the artwork without leaving a duplicate");
+
+        nodes[2].focus();
+        nodes[2].dispatchEvent(new frame.contentWindow.MouseEvent("click", { detail: 1, bubbles: true }));
+        await waitFor(settled, "Pointer forward settles");
+        const title = get(".projects-intro h3");
+        check(frame.contentDocument.activeElement === title && css(title).outlineStyle === "none",
+            "Pointer navigation focuses the heading without an outline");
+        back.click();
+        await tick();
+    }
+
     action("close");
     await waitFor(() => panel.hidden, "Projects closes");
     launcher.click();
     await waitFor(() => !panel.inert, "Projects reopens");
+    await waitFor(settled, "Any paused return settles after reopening");
     check(get(".projects-detail") === detail && nodes[2].hasAttribute("aria-current"),
         "Close and reopen retain session navigation");
     check(!panel.querySelector("canvas") && !frame.contentWindow.performance.getEntriesByType("resource")
         .some(entry => /\/vendor\/three\/|ThreePointCloudRenderer|PointCloudCanvas/.test(entry.name)),
-        "Projects uses static visuals without launching a point-cloud renderer");
+        "Projects uses lightweight SVGs without launching a point-cloud renderer");
 
     frame.style.width = "390px";
     await load();

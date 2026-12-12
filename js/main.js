@@ -36,6 +36,7 @@ const cloudPreview = ["localhost", "127.0.0.1", "[::1]"].includes(window.locatio
 cloudPreview?.prepare();
 let outlines;
 let connections;
+const applicationUpdates = [];
 export let boot;
 
 function getDesktopWorkspace(engine) {
@@ -71,6 +72,11 @@ const { engine, windows, camera, start, setPointerEnabled } = createWorkspace(ca
         connections.render();
         particlePreview?.update(deltaTime, windows);
         cloudPreview?.update(deltaTime, windows);
+        if (!document.hidden) {
+            for (const { entry, content, update } of applicationUpdates) {
+                if (entry.preview.isOpen && !entry.preview.panel.inert) update(content, deltaTime);
+            }
+        }
     }
 });
 outlines = new LauncherOutlines(engine, launcher, windows.shapeLayers);
@@ -104,13 +110,15 @@ for (const app of launcherApps) {
     button.append(tile, label, anchor);
     appGrid.append(button);
 
-    const panel = createWindowElement(windowContainer, { id, title: app.title, content: app.createContent() });
+    const content = app.createContent();
+    const panel = createWindowElement(windowContainer, { id, title: app.title, content });
     if (app === uiPreview?.uiPreviewApplication) uiPreview.enableWindowPreview(panel);
     const entry = windows.register(new ParticleWindow(engine, panel), {
         launcher: button,
         label: app.title,
         size: { width: app.width, height: app.height }
     });
+    if (app.updateContent) applicationUpdates.push({ entry, content, update: app.updateContent });
     outlines.register(button, `launcher-${app.id}`);
     connections.register(entry, anchor);
     particlePreview?.attach(entry, app);

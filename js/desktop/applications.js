@@ -1,4 +1,4 @@
-import { createProjectsApplication } from "../apps/projects/ProjectsApplication.js";
+import { createProjectsApplication, updateProjectsApplication } from "../apps/projects/ProjectsApplication.js";
 
 function createPlaceholder() {
     const content = document.createElement("div");
@@ -10,7 +10,10 @@ function createPlaceholder() {
 }
 
 export const applications = [
-    { id: "projects", title: "Projects", width: 640, height: 410, createContent: createProjectsApplication },
+    {
+        id: "projects", title: "Projects", width: 640, height: 410,
+        createContent: createProjectsApplication, updateContent: updateProjectsApplication
+    },
     { id: "about", title: "About Me", width: 470, height: 330 },
     { id: "resume", title: "Resume", width: 520, height: 460 },
     { id: "terminal", title: "Terminal", width: 580, height: 350 },

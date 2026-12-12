@@ -1,5 +1,4 @@
 import { bindTabs } from "../../ui/tabs.js";
-import { mountProjectVisual } from "./projectVisuals.js";
 
 const tabs = ["Overview", "Development", "Gallery"];
 
@@ -45,7 +44,7 @@ export function createProjectDetail(beforeTabChange, onTabChange) {
     element.className = "projects-detail ui-scroll";
     element.setAttribute("aria-labelledby", "projects-detail-title");
     element.innerHTML = `
-        <div class="projects-hero"></div>
+        <div class="projects-hero"><div class="projects-hero-visual" data-visual="hero"></div></div>
         <div class="projects-detail-body">
             <header class="projects-intro">
                 <h3 id="projects-detail-title" tabindex="-1"></h3>
@@ -64,8 +63,9 @@ export function createProjectDetail(beforeTabChange, onTabChange) {
     bindTabs(element.querySelector('[role="tablist"]'), {
         root: element, beforeSelect: beforeTabChange, onSelect: onTabChange
     });
-    const hero = element.querySelector(".projects-hero");
+    const hero = element.querySelector(".projects-hero-visual");
     const title = element.querySelector("h3");
+    title.addEventListener("blur", () => title.classList.remove("projects-pointer-focus"));
     const description = element.querySelector(".projects-intro p");
     const metadata = element.querySelector(".projects-metadata");
     const actions = element.querySelector(".projects-actions");
@@ -73,11 +73,14 @@ export function createProjectDetail(beforeTabChange, onTabChange) {
 
     return {
         element,
-        focus() { title.focus({ preventScroll: true }); },
+        hero,
+        focus(keyboard) {
+            title.classList.toggle("projects-pointer-focus", !keyboard);
+            title.focus({ preventScroll: true });
+        },
         show(project) {
             title.textContent = project.title;
             description.textContent = project.description;
-            mountProjectVisual(hero, project, "hero");
 
             metadata.replaceChildren();
             const fields = [

@@ -47,10 +47,19 @@
     color: var(--app-accent-text);
 }
 .projects-view svg { inline-size: 1rem; block-size: 1rem; flex: none; }
-.projects-back { gap: 0.35rem; order: 1; }
+.projects-back-slot { inline-size: 8.6rem; block-size: var(--app-control-size); flex: none; }
+.projects-app .projects-back {
+    gap: 0.35rem;
+    inline-size: 100%;
+    block-size: 100%;
+    padding-inline: 0.4rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+}
 
 .projects-workspace {
     display: grid;
+    position: relative;
     flex: 1 1 auto;
     min-block-size: 0;
     grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -59,10 +68,30 @@
     grid-template-columns: clamp(10rem, 28%, 15rem) minmax(0, 1fr);
 }
 .projects-network, .projects-explorer, .projects-detail { min-inline-size: 0; min-block-size: 0; }
-.projects-workspace > :not([hidden]) {
-    animation: projects-reveal var(--app-duration) var(--app-easing);
+.projects-workspace.is-flying > :is(.projects-network, .projects-detail) { grid-area: 1 / 1; }
+.projects-workspace.is-flying .projects-network { opacity: var(--projects-network-alpha, 1); }
+.projects-workspace.is-flying .projects-detail { z-index: 1; }
+.projects-workspace.is-flying .projects-detail-body { opacity: var(--projects-detail-alpha, 0); }
+.projects-workspace.is-flying .projects-hero {
+    background: transparent;
+    border-block-end-color: transparent;
 }
-@keyframes projects-reveal { from { opacity: 0.72; } }
+.projects-workspace.is-flying .projects-hero::before { opacity: var(--projects-detail-alpha, 0); }
+.projects-flight {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--app-accent-text);
+}
+.projects-flight > div {
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: 1px;
+    block-size: 1px;
+    transform-origin: top left;
+}
 .projects-network {
     display: grid;
     align-items: safe center;
@@ -77,9 +106,13 @@
     block-size: 100%;
     pointer-events: none;
 }
-.projects-connections line { stroke: var(--app-divider); vector-effect: non-scaling-stroke; }
+.projects-connections line {
+    stroke: var(--app-divider);
+    vector-effect: non-scaling-stroke;
+    transition: stroke var(--app-duration) var(--app-easing);
+}
 .projects-connections :is(.is-selected, .is-highlighted) { stroke: var(--app-accent); }
-.projects-compact-line { display: none; }
+.projects-signal { fill: var(--app-accent-text); }
 .projects-hub, .projects-node {
     position: absolute;
     display: grid;
@@ -91,7 +124,6 @@
     padding: 0.25rem 0.55rem;
     text-align: center;
     transform: translate(-50%, -50%);
-    background: var(--app-background);
 }
 .projects-hub {
     inset: 50% auto auto 50%;
@@ -102,19 +134,24 @@
     inset: var(--node-y) auto auto var(--node-x);
     min-inline-size: 6.75rem;
     min-block-size: 44px;
-    border: 1px solid var(--app-divider);
+    border: 0;
     border-radius: var(--app-radius);
+    background: transparent;
     font-weight: var(--app-weight-medium);
     cursor: pointer;
 }
-.projects-symbol { display: block; inline-size: 2.25rem; block-size: 2.25rem; }
+.projects-symbol { display: block; inline-size: 3.875rem; block-size: 3.875rem; }
 .projects-app [data-visual] svg { display: block; inline-size: 100%; block-size: 100%; fill: currentColor; }
-.projects-hub .projects-symbol { inline-size: 3rem; block-size: 3rem; color: var(--app-muted); }
-.projects-node[aria-current], .projects-node:is(:hover, :focus-visible) {
+.projects-app .projects-artwork { display: block; inline-size: 100%; block-size: 100%; fill: currentColor; }
+.projects-hub .projects-symbol { inline-size: 4.3rem; block-size: 4.3rem; color: var(--app-secondary); }
+.projects-node .projects-symbol { color: var(--app-text); transition: color var(--app-duration) var(--app-easing); }
+.projects-node[aria-current] .projects-symbol, .projects-node:is(:hover, :focus-visible) .projects-symbol {
     color: var(--app-accent-text);
-    border-color: var(--app-accent);
 }
-.projects-node:hover { background: var(--app-surface); }
+.projects-node > span:last-child, .projects-hub > span:last-child {
+    background: var(--app-background);
+    padding-inline: 0.25rem;
+}
 
 .projects-explorer {
     overflow: auto;
@@ -148,17 +185,31 @@
 
 .projects-detail { overflow: auto; }
 .projects-hero {
-    display: grid;
-    place-items: center;
+    position: relative;
     block-size: clamp(76px, min(20cqw, 29cqh), 220px);
     background: var(--app-surface);
     border-block-end: 1px solid var(--app-divider);
     color: var(--app-accent-text);
 }
-.projects-app .projects-hero svg { block-size: 100%; inline-size: auto; }
+.projects-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--app-surface);
+    opacity: 0;
+}
+.projects-hero-visual {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    block-size: 100%;
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+}
 .projects-detail-body { max-inline-size: 56rem; margin-inline: auto; padding: 0.7rem 1rem; }
 .projects-intro { display: grid; gap: 0.45rem; margin-block-end: 0.4rem; }
 .projects-intro h3 { inline-size: fit-content; font-size: clamp(1.25rem, 4cqw, 1.85rem); }
+.projects-intro h3.projects-pointer-focus:focus { outline: none; }
 .projects-intro p, .projects-tab-content, .projects-gallery figcaption { color: var(--app-secondary); }
 .projects-metadata { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.9rem; }
 .projects-metadata dt { color: var(--app-muted); }
@@ -172,15 +223,20 @@
 .projects-tab-content :is(img, video) { display: block; inline-size: 100%; }
 
 @container projects (max-width: 460px) {
-    .projects-header { gap: 0.25rem 0.4rem; padding: 0.45rem 0.65rem; }
+    .projects-header {
+        position: relative;
+        gap: 0.25rem 0.4rem;
+        padding: 0.45rem 0.65rem 0.45rem 2.75rem;
+    }
     .projects-heading p { font-size: 0.67rem; letter-spacing: 0.045em; }
     .projects-app .projects-view { gap: 0.25rem; padding-inline: 0.3rem; font-size: 0.8125rem; }
-    .projects-back { margin-inline-start: -0.5rem; }
+    .projects-back-slot { position: absolute; inset-block-start: 0.45rem; inset-inline-start: 0.25rem; inline-size: 2.25rem; }
+    .projects-app .projects-back { font-size: 1.45rem; line-height: 1; }
+    .projects-back > span:last-child { display: none; }
     .projects-map { block-size: var(--projects-compact-height); }
-    .projects-wide-line { display: none; }
-    .projects-compact-line { display: initial; }
     .projects-hub { inset-inline-start: 22%; max-inline-size: 36%; }
     .projects-node { inset: var(--node-compact-y) auto auto 70%; max-inline-size: 51%; }
+    .projects-network .projects-symbol { inline-size: 2.8rem; block-size: 2.8rem; }
     .projects-app[data-projects-view="explorer"] .projects-workspace {
         grid-template: fit-content(48%) minmax(0, 1fr) / minmax(0, 1fr);
     }
@@ -211,7 +267,7 @@
     .projects-view-selector { flex: 1 1 auto; flex-wrap: wrap; }
     .projects-app .projects-view { flex: 1 1 auto; padding-inline: 0.3rem; }
     .projects-node { min-inline-size: 0; gap: 0; padding-inline: 0.25rem; font-size: 0.75rem; }
-    .projects-node .projects-symbol { inline-size: 1.5rem; block-size: 1.5rem; }
+    .projects-node .projects-symbol { inline-size: 2rem; block-size: 2rem; }
     .projects-explorer ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
