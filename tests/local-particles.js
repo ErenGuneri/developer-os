@@ -2,6 +2,7 @@ import { LocalParticleCanvas } from "../js/local/LocalParticleCanvas.js";
 import { proceduralShape, sampleSilhouette, sampleLocalImage, loadLocalShape } from "../js/local/ShapeSources.js";
 import { localParticleScheduler } from "../js/local/LocalParticleScheduler.js";
 import { DotMatrixEngine } from "../js/engine/DotMatrixEngine.js";
+import { runMorphChecks } from "./morph-choreography.js";
 
 const checks = [];
 function check(value, name) { if (!value) throw Error(name); checks.push(name); }
@@ -130,6 +131,9 @@ async function productionChecks() {
     const particles = [...view.particles];
     entry.preview.panel.querySelector('[data-symbol="diamond"]').click();
     check(view.particles.every((p, i) => p === particles[i]), "window control morphs retain the same particle identities");
+    const modeControl = entry.preview.panel.querySelector("[data-morph-mode]"); modeControl.value = "orbit";
+    modeControl.dispatchEvent(new Event("change", { bubbles: true })); entry.preview.panel.querySelector('[data-symbol="circle"]').click();
+    check(view.choreography.transition?.mode === "orbit", "real window preview selector independently launches Orbit choreography");
     entry.preview.moveTo(entry.preview.geometry.x + 10, entry.preview.geometry.y + 10); entry.preview.resizeTo(500, 360);
     await waitFor(() => view.width > 100 && Math.abs(view.width - view.canvas.clientWidth) < 1 && !view.pendingSize);
     check(view.particles[0] === particles[0] && Math.abs(view.width - view.canvas.clientWidth) < 1, "window movement and resize use local untransformed content dimensions");
@@ -137,8 +141,8 @@ async function productionChecks() {
     check(contentRect.bottom <= panelRect.bottom && contentRect.top >= entry.preview.panel.querySelector(".window-titlebar").getBoundingClientRect().bottom,
         "local application scroller fits below titlebar without clipping behind window chrome");
     entry.preview.panel.querySelector('[data-window-action="minimize"]').click(); await waitFor(() => !view.visible);
-    const paused = snapshot(view); for (let i = 0; i < 10; i++) await tick();
-    check(snapshot(view) === paused, "minimized ParticleWindow pauses its local simulation");
+    const paused = snapshot(view), pausedTime = view.choreography.transition?.elapsed; for (let i = 0; i < 10; i++) await tick();
+    check(snapshot(view) === paused && view.choreography.transition?.elapsed === pausedTime, "minimized ParticleWindow pauses its local simulation and choreography clock");
     entry.launcher.click(); await waitFor(() => view.visible && entry.preview.opacity === 1);
     check(view.particles[0] === particles[0], "launcher restore resumes the existing local pool");
     entry.preview.panel.querySelector('[data-window-action="maximize"]').click(); await tick();
@@ -160,6 +164,14 @@ async function productionChecks() {
     standaloneScript.textContent = 'import {primary,secondary} from "./js/local/playground.js"; import {localParticleScheduler} from "./js/local/LocalParticleScheduler.js";window.dispatchEvent(new CustomEvent("test-standalone-ready",{detail:{primary,secondary,scheduler:localParticleScheduler}}));'; localDoc.head.append(standaloneScript);
     const standalone = await standaloneReady; standaloneScript.remove();
     check(standalone.scheduler.views.size === 2 && !standalone.primary.external && standalone.primary.particles !== standalone.secondary.particles, "standalone instances share one scheduler with independent pools");
+    const morphMode = localDoc.querySelector("[data-morph-mode]"), morphPanel = localDoc.getElementById("morph-settings");
+    check(morphMode.value === "relay" && standalone.primary.morphSettings.mode === "relay", "playground initially selects Relay while reusable callers still default to Direct");
+    morphMode.value = "direct"; morphMode.dispatchEvent(new Event("input", { bubbles: true }));
+    check(morphPanel.querySelector("details").hidden, "Direct hides decorative choreography parameters");
+    morphMode.value = "orbit"; morphMode.dispatchEvent(new Event("input", { bubbles: true }));
+    const art = standalone.primary.shape, configuredRadius = standalone.primary.settings.radius;
+    morphPanel.querySelector("[data-reset-morph]").click();
+    check(standalone.primary.shape === art && standalone.primary.settings.radius === configuredRadius && morphMode.value === "relay", "Reset Morph Settings preserves artwork and unrelated visual tuning");
     const secondaryShape = standalone.secondary.shape;
     localDoc.querySelector('[data-shape="tree"]').click();
     check(standalone.secondary.shape === secondaryShape && standalone.primary.shape.points.length > 0, "playground shape buttons change only their own visualization");
@@ -169,6 +181,10 @@ async function productionChecks() {
     check(standalone.primary.settings.count === 1200, "playground reset restores reusable local defaults");
     await waitFor(() => !standalone.primary.needsFrame && standalone.scheduler.frameId === null);
     check(standalone.scheduler.frameId === null, "shared standalone scheduler stops requesting frames after visible studies settle");
+    standalone.primary.configureMorph({ mode: "relay" }); localDoc.querySelector('[data-shape="rocket"]').click();
+    check(standalone.primary.choreography.transition?.mode === "relay", "playground defaults and selector can launch Relay from settled artwork");
+    await waitFor(() => !standalone.primary.needsFrame && standalone.scheduler.frameId === null);
+    check(!standalone.primary.choreography.transition && standalone.primary.choreography.flare === 0, "shared scheduler shuts down after choreography and natural spring settling");
     standalone.primary.dispose(); standalone.secondary.dispose();
     check(standalone.scheduler.views.size === 0 && standalone.scheduler.frameId === null, "disposing all standalone instances tears down the shared scheduler");
 }
@@ -192,5 +208,5 @@ export function benchmarkLocalParticles() {
     return report;
 }
 
-try { await runLocalChecks(); await productionChecks(); document.getElementById("result").textContent = `PASS (${checks.length})\n${checks.join("\n")}`; }
+try { await runMorphChecks(check); await runLocalChecks(); await productionChecks(); document.getElementById("result").textContent = `PASS (${checks.length})\n${checks.join("\n")}`; }
 catch (error) { document.getElementById("result").textContent = `FAIL: ${error.stack}\nPassed: ${checks.join(", ")}`; }

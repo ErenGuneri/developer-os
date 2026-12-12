@@ -2,6 +2,7 @@ import { Particle, ParticleState } from "../engine/Particle.js";
 import { ParticleVisuals, parseVisualColor } from "../engine/ParticleVisuals.js";
 import { validateShape, loadLocalShape, proceduralShape } from "./ShapeSources.js";
 import { localParticleScheduler } from "./LocalParticleScheduler.js";
+import { MorphChoreography, morphSettings, validateMorphSettings, annularTarget } from "./MorphChoreography.js";
 
 export const localParticleSettings = {
     count: 1200, density: 0.75, radius: 1.15, baseColor: "#eeeeee", accentColor: "#2585ff",
@@ -22,6 +23,7 @@ export class LocalParticleCanvas {
         this.canvas = canvas; this.ctx = canvas.getContext("2d"); this.external = external;
         this.settings = this.validate({ ...localParticleSettings, ...settings });
         this.particles = []; this.moving = new Set(); this.visible = true; this.intersecting = true;
+        this.morphSettings = { ...morphSettings }; this.choreography = new MorphChoreography(this);
         this.width = this.height = 0; this.pointer = { x: 0, y: 0, active: false }; this.dirty = true;
         // Minimal visual-timeline adapter; no desktop shape/ownership subsystem.
         const self = this;
@@ -63,7 +65,7 @@ export class LocalParticleCanvas {
         return s;
     }
 
-    get needsFrame() { return !this.disposed && this.visible && this.intersecting && (this.dirty || this.moving.size > 0 || this.visuals.active.size > 0 || this.pendingSize && !this.layoutPaused); }
+    get needsFrame() { return !this.disposed && this.visible && this.intersecting && (this.dirty || this.choreography.transition || this.moving.size > 0 || this.visuals.active.size > 0 || this.pendingSize && !this.layoutPaused); }
     invalidate() { if (this.disposed) return; this.dirty = true; if (!this.external) localParticleScheduler.wake(); }
     grow() {
         if (this.particles.length >= this.settings.count) return;
@@ -72,6 +74,7 @@ export class LocalParticleCanvas {
                 const i = this.particles.length;
                 const p = new Particle(((i * 0.61803398875) % 1) * this.width, ((i * 0.41421356237) % 1) * this.height, this.settings.radius, this.settings.baseColor);
                 p.active = false; this.particles.push(p);
+                p.localRGB = parseVisualColor(p.color);
                 // Extend membership without clearing existing timelines. Batch
                 // newborn fades so growth during a morph stays linear in size.
                 this.visuals.members.add(p);
@@ -101,7 +104,7 @@ export class LocalParticleCanvas {
 
     form(shape) {
         if (this.disposed) return false;
-        validateShape(shape); this.loadController?.abort(); this.loadController = null;
+        validateShape(shape); this.choreography.cancel(); this.loadController?.abort(); this.loadController = null;
         this.shape = { aspect: shape.aspect, points: shape.points.map(p => ({ ...p })) }; this.dispersed = false;
         const count = Math.min(this.shape.points.length, Math.floor(this.settings.count * this.settings.density));
         const candidates = this.particles.slice(0, this.settings.count).sort((a, b) => Number(b.active) - Number(a.active)).slice(0, count);
@@ -119,13 +122,33 @@ export class LocalParticleCanvas {
         });
         this.pointerDirty = true; this.invalidate(); return true;
     }
-    morph(shape) { return this.form(shape); }
+    configureMorph(patch) {
+        if (this.disposed) return;
+        this.morphSettings = validateMorphSettings({ ...this.morphSettings, ...patch });
+        if (patch.flareIntensity !== undefined && this.choreography.transition) {
+            this.choreography.transition.settings.flareIntensity = this.morphSettings.flareIntensity;
+            if (this.morphSettings.flareIntensity === 0) {
+                this.choreography.flare = 0; this.choreography.transition.initialFlare = 0;
+            }
+            this.invalidate();
+        }
+    }
+    resetMorphSettings() { this.configureMorph({ ...morphSettings }); }
+    morph(shape, options = {}) {
+        if (this.disposed) return false;
+        const settings = validateMorphSettings({ ...this.morphSettings, ...options });
+        const decorative = settings.mode !== "direct" && this.shape?.points.length && this.width > 0 && this.height > 0 && !this.motion.matches;
+        const flare = this.choreography.flare;
+        if (!this.form(shape)) return false;
+        if (decorative) this.choreography.start(settings, settings.flareIntensity ? flare : 0);
+        return true;
+    }
     async load(source, options) {
         if (this.disposed) return false;
         this.loadController?.abort(); const controller = new AbortController(); this.loadController = controller;
         const shape = await loadLocalShape(source, options, controller.signal);
         if (this.disposed || controller.signal.aborted || this.loadController !== controller) return false;
-        return this.form(shape);
+        return this.morph(shape);
     }
     fit() {
         const padding = Math.min(this.settings.padding, this.width / 2, this.height / 2);
@@ -144,17 +167,19 @@ export class LocalParticleCanvas {
     retarget() { if (this.dispersed) return; const fit = this.fit(); for (const p of this.particles) if (p.active) this.place(p, fit); }
     disperse() {
         if (this.disposed) return;
+        this.choreography.cancel();
         this.dispersed = true; this.pointer.active = false;
+        const point = {};
         for (let i = 0; i < this.particles.length; i++) {
             const p = this.particles[i]; if (!p.active) continue;
-            const angle = i * 2.39996323, r = Math.min(this.width, this.height) * (0.3 + (i % 17) / 28);
-            p.anchorX = this.width / 2 + Math.cos(angle) * r; p.anchorY = this.height / 2 + Math.sin(angle) * r;
+            annularTarget(i, this.width, this.height, point);
+            p.anchorX = point.x; p.anchorY = point.y;
             p.setTarget(p.anchorX, p.anchorY); this.moving.add(p);
         }
         this.invalidate();
     }
     reform() { if (this.shape) this.form(this.shape); }
-    reset() { this.configure({ ...localParticleSettings }); this.form(proceduralShape("circle")); }
+    reset() { this.choreography.cancel(); this.resetMorphSettings(); this.configure({ ...localParticleSettings }); this.form(proceduralShape("circle")); }
 
     resize(width, height) {
         if (this.disposed || ![width, height].every(v => Number.isFinite(v) && v >= 0 && v <= 8192)) return;
@@ -173,6 +198,7 @@ export class LocalParticleCanvas {
             // reflow. Uniform scaling preserves aspect and velocity continuity.
             const scale = Math.min(width / this.width, height / this.height);
             const offsetX = (width - this.width * scale) / 2, offsetY = (height - this.height * scale) / 2;
+            this.choreography.remap(scale, offsetX, offsetY);
             for (const p of this.particles) {
                 p.x = p.x * scale + offsetX; p.y = p.y * scale + offsetY;
                 p.velocityX *= scale; p.velocityY *= scale;
@@ -226,6 +252,7 @@ export class LocalParticleCanvas {
             this.pointerDirty = false;
         }
         this.visuals.update(dt);
+        this.choreography.update(dt);
         for (const p of this.moving) {
             if (this.motion.matches) { p.x = p.targetX; p.y = p.targetY; p.velocityX = p.velocityY = 0; p.state = ParticleState.IDLE; }
             else p.update(dt, this.settings.stiffness, this.settings.damping);
@@ -249,13 +276,25 @@ export class LocalParticleCanvas {
         for (const p of this.particles) {
             const v = p.visual, opacity = v?.opacity ?? p.opacity; if (opacity < 0.001) continue;
             const radius = v?.radius ?? p.radius;
-            if (s.glowIntensity && s.glowRadius) { const glow = s.glowRadius + radius; ctx.globalAlpha = opacity * s.glowIntensity; ctx.drawImage(this.glow, p.x - glow, p.y - glow, glow * 2, glow * 2); }
-            ctx.globalAlpha = opacity; ctx.fillStyle = v?.color ?? p.color; ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, Math.PI * 2); ctx.fill();
+            const flare = p.accent ? this.choreography.flare : 0;
+            if (s.glowIntensity && s.glowRadius) { const glow = s.glowRadius + radius; ctx.globalAlpha = opacity * Math.min(1, s.glowIntensity * (1 + flare * 1.5)); ctx.drawImage(this.glow, p.x - glow, p.y - glow, glow * 2, glow * 2); }
+            let color = v?.color ?? p.color;
+            if (flare) {
+                const r = Math.min(255, Math.round((v?.red ?? p.localRGB[0]) * (1 + flare)));
+                const g = Math.min(255, Math.round((v?.green ?? p.localRGB[1]) * (1 + flare)));
+                const b = Math.min(255, Math.round((v?.blue ?? p.localRGB[2]) * (1 + flare)));
+                if (!p.flareColor || p.flareRed !== r || p.flareGreen !== g || p.flareBlue !== b) {
+                    p.flareRed = r; p.flareGreen = g; p.flareBlue = b; p.flareColor = `rgb(${r}, ${g}, ${b})`;
+                }
+                color = p.flareColor;
+            }
+            ctx.globalAlpha = opacity; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p.x, p.y, radius, 0, Math.PI * 2); ctx.fill();
         }
         ctx.globalAlpha = 1; this.dirty = false; return true;
     }
     dispose() {
         if (this.disposed) return;
+        this.choreography.cancel();
         this.disposed = true; this.loadController?.abort(); localParticleScheduler.remove(this);
         this.resizeObserver.disconnect(); this.intersectionObserver.disconnect(); this.motion.removeEventListener("change", this.onMotion);
         this.canvas.removeEventListener("pointermove", this.onPointer); this.canvas.removeEventListener("pointerleave", this.onLeave); this.canvas.removeEventListener("pointercancel", this.onLeave);

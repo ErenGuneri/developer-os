@@ -1,8 +1,10 @@
 import { LocalParticleCanvas, localParticleSettings } from "./LocalParticleCanvas.js";
 import { proceduralShape, sampleSilhouette } from "./ShapeSources.js";
+import { bindMorphControls } from "./morphControls.js";
 
 export const primary = new LocalParticleCanvas(document.getElementById("local-primary"));
 export const secondary = new LocalParticleCanvas(document.getElementById("local-secondary"), { count: 600, density: 1 });
+const morphControls = bindMorphControls(primary, document.getElementById("morph-settings"));
 primary.form(proceduralShape("circle")); secondary.form(sampleSilhouette("fish"));
 const status = document.getElementById("local-status"), form = document.getElementById("local-settings");
 const report = name => { status.textContent = `${name} · ${primary.particles.filter(p => p.active).length} visible / ${primary.settings.count} budget`; };
@@ -33,6 +35,7 @@ document.getElementById("local-file").addEventListener("change", event => { file
 document.getElementById("sample-mode").addEventListener("change", loadFile);
 form.addEventListener("reset", () => {
     primary.reset(); file = null;
+    morphControls.reset();
     document.getElementById("sample-mode").value = "silhouette";
     for (const input of form.querySelectorAll("[data-setting]")) {
         input.value = localParticleSettings[input.dataset.setting]; input.closest("label").querySelector("output").value = input.value;
