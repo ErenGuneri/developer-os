@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Latest handoff: the owner tested Stage 14D.1 at `116bca9` and confirmed its structure and navigation. They requested a more animated Network and a continuous entry into project details. Stage 14D.2A implements that refinement and awaits owner visual approval. Network remains the approved default Projects view on desktop. Orbit remains the application-facing morph default.
+Latest handoff: the owner tested the living Network at `36436ce` and requested a camera that moves through the entire scene, with a larger visualization beside the project details. Stage 14D.2A.1 implements this direction and awaits owner visual approval. Network remains the approved desktop default, and Orbit remains the application-facing morph default.
 
 1. [x] Responsive dot grid — tested by owner.
 2. [x] Particle data structure — completed; subsequent stages built on it.
@@ -90,7 +90,8 @@ Latest handoff: the owner tested Stage 14D.1 at `116bca9` and confirmed its stru
    - [x] Stage 14C.1 — Three.js Rendering Integration & Performance Optimization. Owner visually approved the result and tested performance on their secondary laptop at `d4945ea`.
    - Stage 14D — Projects
      - [x] Stage 14D.1 — Structure, UI and navigation. Tested by the owner at `116bca9`.
-     - [x] Stage 14D.2A — Living Network and seamless navigation. Owner visual approval pending.
+     - [x] Stage 14D.2A — Living Network and seamless navigation. Owner tested the Network and requested a camera-centered transition.
+     - [x] Stage 14D.2A.1 — Local Network camera and Project Detail redesign. Owner visual approval pending.
      - [ ] Stage 14D.2 — Project-specific particle visuals, 3D assets and Orbit transitions.
      - [ ] Stage 14D.3 — Project descriptions, technical details and media.
    - [ ] Stage 14E — About Me and particle portrait.
@@ -571,3 +572,13 @@ To compare on a laptop, open `point-cloud-playground.html` in Live Preview. Keep
 - Chrome 158 passed 43 Projects checks at both DPRs, plus 31 checks with reduced motion at DPR 1. Foreground software Chrome passed the unchanged 329 desktop checks at both DPRs. Hardware Chrome passed 29 UI, 122 local/morph, 54 point cloud and 28 WebGL checks at both DPRs. The first hardware DPR 2 WebGL run timed out while reopening a point-cloud window; the isolated repeat passed 28/28. WebGL reduced motion passed 27 and disabled-WebGL fallback passed 4. The historical hardware exact-pixel desktop limitation is recorded in Stage 14C.1.
 - Browser inspection covered the desktop and 390px touch-emulated Projects layouts, including intermediate forward and reverse frames. Native pointer input left the focused heading without an outline; Tab and Enter retained the heading's keyboard focus outline. No Three.js was requested. Physical touch devices, other browsers and this stage's runtime performance on the owner's laptop remain unverified.
 - Final project models, particle morphs and the Lumiraptor asset remain pending. Wait for owner visual approval before continuing to project-specific 2D/3D integration. The minimized-launcher outline and pure-camera content scaling remain deferred.
+
+## Stage 14D.2A.1 — Local Network camera and Project Detail redesign
+
+- Git preflight verified clean `main` and freshly fetched `origin/main` at `36436ce`, ahead/behind `0/0`. The owner confirmed the living Network but found the separate SVG travel into a small top hero did not feel like zooming into a node. The requested experience is a camera moving through the Network as project details gradually appear beside the node.
+- `ProjectNetworkCamera.js` transforms one clipped world containing nodes, labels, hub, connections and signal dots. It separately inverts the desktop presentation transform and current Network zoom to measure local anchors. Log zoom and the projected selected-node center follow one reversible progress value, anchored by the actual hero center and square size. Identity is exact at overview. The frozen, phase-shifted node pose settles towards neutral during travel, and the same SVG is reparented at the matching endpoint. Resizing rebases from the current center and apparent size. The workspace loop retains ownership of updates and stops on hidden/minimized/closed windows.
+- The shared Project Detail uses a 42% visualization pane with an independently scrollable right-hand pane. At 460px or less of actual detail width, including the space available beside the Explorer sidebar, it stacks the visual above the same content. The visualization stays in place while the content scrolls. Reduced motion goes directly to the same layout and focus targets. The desktop camera and particle presets retain their existing behavior.
+- `projectMotionSettings.js` exposes a 1.1s duration, smootherstep on logarithmic zoom, smoothstep on the selected center, and a 120ms velocity turn on early reverse. Background detail fades over 46–93% of travel. The selected label fades separately over 32–60%, while content fades over 48–96% and slides 14px. A 0.42 compensation exponent limits dot growth in-flight and the matched hero endpoint uses a 0.66 radius factor.
+- Chrome 158 passed 46 Projects checks at DPR 1 and 2 and 33 with reduced motion at DPR 1. The unchanged suites passed 329 desktop, 29 UI, 122 local particles/morph, 54 point cloud, and 28 WebGL checks at both DPRs. WebGL passed 27 reduced-motion and 4 disabled-WebGL fallback checks. The desktop suite ran in foreground software Chrome. The previously documented hardware exact-pixel failure remains a separate baseline limitation.
+- Visual inspection used real browser frames from the production Projects window at 0%, 25.8%, 50%, 75.8% and 100% forward and 100%, 74.2%, 48.5%, 24.3% and 0% in reverse. The final 640 × 410 window showed a 206px visualization in Network detail, with no horizontal scroll bar appearing during the reveal. Also inspected the responsive stacked destination at 390px using Chrome touch emulation. Tests verify uniform scaling of nonselected nodes, connection attachment, stationary header, handoff geometry, identity on return, independent scrolling and interrupted navigation. Other browsers, physical touch and laptop motion quality remain unverified.
+- Final project models, Orbit morph integration and confirmed content remain pending. Wait for owner visual approval before project-specific artwork and 3D integration. The minimized-launcher outline and pure-camera desktop content scaling remain deferred.

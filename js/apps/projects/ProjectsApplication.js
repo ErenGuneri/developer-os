@@ -3,7 +3,7 @@ import { createProjectNetwork } from "./ProjectNetwork.js";
 import { createProjectExplorer } from "./ProjectExplorer.js";
 import { createProjectDetail } from "./ProjectDetail.js";
 import { createViewIcon } from "./projectVisuals.js";
-import { ProjectSpatialTransition } from "./ProjectSpatialTransition.js";
+import { ProjectNetworkCamera } from "./ProjectNetworkCamera.js";
 
 const updates = new WeakMap();
 
@@ -43,13 +43,7 @@ export function createProjectsApplication() {
     const network = createProjectNetwork(projects, openProject);
     const explorer = createProjectExplorer(projects, selectProject);
     workspace.append(network.element, explorer.element, detail.element);
-    const flight = new ProjectSpatialTransition(workspace, detail, {
-        trackLink: network.trackLink,
-        onFinish: finishFlight
-    });
-    network.element.addEventListener("scroll", () => {
-        if (flight.active && !state.networkDetail) flight.retarget();
-    }, { passive: true });
+    const camera = new ProjectNetworkCamera(workspace, network, detail, finishNavigation);
 
     const viewButtons = new Map();
     for (const [view, label] of [["network", "Network"], ["explorer", "Explorer"]]) {
@@ -67,16 +61,16 @@ export function createProjectsApplication() {
 
     back.addEventListener("click", () => {
         if (!state.networkDetail) return;
-        if (!flight.active) saveScroll();
+        if (!camera.active) saveScroll();
         state.networkDetail = false;
         navigate(false);
     });
 
     function scrollKey() { return `${state.selected.id}/${state.tab}`; }
     function saveScroll() {
-        if (!flight.active && detail.element.clientHeight) scrollPositions.set(scrollKey(), detail.element.scrollTop);
+        if (!camera.active && detail.scroll.clientHeight) scrollPositions.set(scrollKey(), detail.scroll.scrollTop);
     }
-    function restoreScroll() { detail.element.scrollTop = scrollPositions.get(scrollKey()) ?? 0; }
+    function restoreScroll() { detail.scroll.scrollTop = scrollPositions.get(scrollKey()) ?? 0; }
 
     function setView(view) {
         if (state.view === view) return;
@@ -100,7 +94,7 @@ export function createProjectsApplication() {
     }
 
     function openProject(project, keyboard) {
-        if (flight.active || state.view !== "network" || state.networkDetail) return;
+        if (camera.active || state.view !== "network" || state.networkDetail) return;
         keyboardNavigation = keyboard;
         setProject(project);
         state.networkDetail = true;
@@ -109,10 +103,10 @@ export function createProjectsApplication() {
 
     function navigate(forward) {
         if (reducedMotion.matches) {
-            finishFlight(forward, true);
+            finishNavigation(forward, true);
             return;
         }
-        workspace.classList.add("is-flying");
+        workspace.classList.add("is-camera-moving");
         network.element.hidden = false;
         detail.element.hidden = false;
         back.hidden = false;
@@ -122,13 +116,13 @@ export function createProjectsApplication() {
         if (network.element.contains(active) || detail.element.contains(active)
             || active === element.closest(".window-preview")) back.focus({ preventScroll: true });
         network.element.inert = detail.element.inert = true;
-        if (!flight.active && forward) detail.element.scrollTop = 0;
-        if (!flight.start(network.nodes.get(state.selected.id), forward, scrollPositions.get(scrollKey()) ?? 0)) {
-            finishFlight(forward);
+        if (!camera.active && forward) restoreScroll();
+        if (!camera.start(network.nodes.get(state.selected.id), forward)) {
+            finishNavigation(forward);
         }
     }
 
-    function finishFlight(forward, immediate = false) {
+    function finishNavigation(forward, immediate = false) {
         const active = document.activeElement;
         const keepFocus = immediate || active === back || active === element.closest(".window-preview");
         renderNavigation();
@@ -142,8 +136,8 @@ export function createProjectsApplication() {
     function renderNavigation() {
         const inNetwork = state.view === "network";
         const showDetail = !inNetwork || state.networkDetail;
-        flight.place(network.nodes.get(state.selected.id), showDetail);
-        workspace.classList.remove("is-flying");
+        camera.place(network.nodes.get(state.selected.id), showDetail);
+        workspace.classList.remove("is-camera-moving");
         network.element.inert = detail.element.inert = false;
         element.dataset.projectsView = state.view;
         for (const [view, button] of viewButtons) button.setAttribute("aria-pressed", String(state.view === view));
@@ -158,7 +152,7 @@ export function createProjectsApplication() {
     detail.show(state.selected);
     renderNavigation();
     updates.set(element, dt => {
-        if (flight.active) flight.update(dt, reducedMotion.matches);
+        if (camera.active) camera.update(dt, reducedMotion.matches);
         else if (!network.element.hidden) network.update(dt, reducedMotion.matches);
     });
     // The desktop creates content while its window is hidden. Read only the first usable size.

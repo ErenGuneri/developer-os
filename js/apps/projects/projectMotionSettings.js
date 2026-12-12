@@ -8,8 +8,17 @@ export const projectMotion = {
     highlightSpeed: 9,
     signalInterval: 4.4,
     signalDuration: 1.25,
-    transitionDuration: 0.8,
-    travelEase: progress => progress * progress * (3 - 2 * progress),
-    networkFadeEnd: 0.64,
-    detailRevealStart: 0.49
+    transitionDuration: 1.1,
+    reverseTurnSeconds: 0.12,
+    zoomEase: progress => progress ** 3 * (10 + progress * (-15 + 6 * progress)),
+    panEase: progress => progress * progress * (3 - 2 * progress),
+    networkFadeStart: 0.46,
+    networkFadeEnd: 0.93,
+    labelFadeStart: 0.32,
+    labelFadeEnd: 0.60,
+    detailRevealStart: 0.48,
+    detailRevealEnd: 0.96,
+    detailRevealOffset: 14,
+    dotZoomCompensation: 0.42,
+    detailDotScale: 0.66
 };

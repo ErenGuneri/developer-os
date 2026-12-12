@@ -68,34 +68,30 @@
     grid-template-columns: clamp(10rem, 28%, 15rem) minmax(0, 1fr);
 }
 .projects-network, .projects-explorer, .projects-detail { min-inline-size: 0; min-block-size: 0; }
-.projects-workspace.is-flying > :is(.projects-network, .projects-detail) { grid-area: 1 / 1; }
-.projects-workspace.is-flying .projects-network { opacity: var(--projects-network-alpha, 1); }
-.projects-workspace.is-flying .projects-detail { z-index: 1; }
-.projects-workspace.is-flying .projects-detail-body { opacity: var(--projects-detail-alpha, 0); }
-.projects-workspace.is-flying .projects-hero {
-    background: transparent;
-    border-block-end-color: transparent;
+.projects-workspace.is-camera-moving > :is(.projects-network, .projects-detail) { grid-area: 1 / 1; }
+.projects-workspace.is-camera-moving .projects-network { overflow: hidden; }
+.projects-workspace.is-camera-moving .projects-detail { z-index: 1; pointer-events: none; }
+.projects-workspace.is-camera-moving :is(.projects-hub, .projects-connections, .projects-node:not([aria-current])) {
+    opacity: var(--projects-camera-network-alpha, 1);
 }
-.projects-workspace.is-flying .projects-hero::before { opacity: var(--projects-detail-alpha, 0); }
-.projects-flight {
+.projects-workspace.is-camera-moving .projects-node[aria-current] > span:last-child {
+    opacity: var(--projects-camera-label-alpha, 1);
+}
+.projects-workspace.is-camera-moving .projects-detail-scroll { opacity: var(--projects-camera-detail-alpha, 0); }
+.projects-workspace.is-camera-moving .projects-detail-body {
+    transform: translateX(var(--projects-camera-detail-offset, 0px));
+}
+.projects-workspace.is-camera-moving .projects-hero { background: transparent; }
+.projects-world {
     position: absolute;
     inset: 0;
-    z-index: 2;
-    overflow: hidden;
-    pointer-events: none;
-    color: var(--app-accent-text);
-}
-.projects-flight > div {
-    position: absolute;
-    inset: 0 auto auto 0;
-    inline-size: 1px;
-    block-size: 1px;
     transform-origin: top left;
 }
 .projects-network {
     display: grid;
     align-items: safe center;
     overflow: auto;
+    scrollbar-gutter: stable both-edges;
     padding: 0.35rem 0;
 }
 .projects-map { position: relative; block-size: max(var(--projects-map-height), min(44cqw, 320px)); }
@@ -143,6 +139,7 @@
 .projects-symbol { display: block; inline-size: 3.875rem; block-size: 3.875rem; }
 .projects-app [data-visual] svg { display: block; inline-size: 100%; block-size: 100%; fill: currentColor; }
 .projects-app .projects-artwork { display: block; inline-size: 100%; block-size: 100%; fill: currentColor; }
+.projects-artwork circle { r: calc(var(--project-dot-radius) * var(--project-dot-compensation, 1)); }
 .projects-hub .projects-symbol { inline-size: 4.3rem; block-size: 4.3rem; color: var(--app-secondary); }
 .projects-node .projects-symbol { color: var(--app-text); transition: color var(--app-duration) var(--app-easing); }
 .projects-node[aria-current] .projects-symbol, .projects-node:is(:hover, :focus-visible) .projects-symbol {
@@ -183,32 +180,30 @@
 .projects-row .projects-symbol { flex: none; inline-size: 1.8rem; block-size: 1.8rem; }
 .projects-row small { display: block; color: var(--app-secondary); }
 
-.projects-detail { overflow: auto; }
+.projects-detail { container: project-detail / inline-size; overflow: hidden; }
+.projects-detail-layout {
+    display: grid;
+    grid-template: minmax(0, 1fr) / 42% minmax(0, 1fr);
+    block-size: 100%;
+}
 .projects-hero {
-    position: relative;
-    block-size: clamp(76px, min(20cqw, 29cqh), 220px);
-    background: var(--app-surface);
-    border-block-end: 1px solid var(--app-divider);
+    container: project-hero / size;
+    display: grid;
+    place-items: center;
+    background: var(--app-background);
     color: var(--app-accent-text);
 }
-.projects-hero::before {
-    content: "";
-    position: absolute;
-    inset: 0;
+.projects-hero-visual { inline-size: min(78cqw, 78cqh, 330px); aspect-ratio: 1; }
+.projects-detail .projects-detail-scroll {
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: hidden auto;
+    border-inline-start: 1px solid var(--app-divider);
     background: var(--app-surface);
-    opacity: 0;
 }
-.projects-hero-visual {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 50%;
-    block-size: 100%;
-    aspect-ratio: 1;
-    transform: translateX(-50%);
-}
-.projects-detail-body { max-inline-size: 56rem; margin-inline: auto; padding: 0.7rem 1rem; }
+.projects-detail-body { max-inline-size: 50rem; margin-inline: auto; padding: clamp(1rem, 4cqw, 2.5rem); }
 .projects-intro { display: grid; gap: 0.45rem; margin-block-end: 0.4rem; }
-.projects-intro h3 { inline-size: fit-content; font-size: clamp(1.25rem, 4cqw, 1.85rem); }
+.projects-intro h3 { inline-size: fit-content; font-size: clamp(1.25rem, 4cqw, 2.25rem); }
 .projects-intro h3.projects-pointer-focus:focus { outline: none; }
 .projects-intro p, .projects-tab-content, .projects-gallery figcaption { color: var(--app-secondary); }
 .projects-metadata { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.9rem; }
@@ -221,6 +216,14 @@
 .projects-tab-content h4 { margin: 0 0 0.35rem; color: var(--app-text); }
 .projects-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem; }
 .projects-tab-content :is(img, video) { display: block; inline-size: 100%; }
+
+@container project-detail (max-width: 460px) {
+    .projects-detail-layout {
+        grid-template: clamp(82px, 35cqh, 160px) minmax(0, 1fr) / minmax(0, 1fr);
+    }
+    .projects-detail-scroll { border-inline-start: 0; border-block-start: 1px solid var(--app-divider); }
+    .projects-detail-body { padding: 0.8rem; }
+}
 
 @container projects (max-width: 460px) {
     .projects-header {

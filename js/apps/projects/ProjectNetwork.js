@@ -6,6 +6,8 @@ export function createProjectNetwork(projects, openProject) {
     element.className = "projects-network";
     const map = document.createElement("div");
     map.className = "projects-map";
+    const world = document.createElement("div");
+    world.className = "projects-world";
     const lines = svgElement("svg", { preserveAspectRatio: "none", "aria-hidden": "true" });
     lines.classList.add("projects-connections");
     const hub = document.createElement("div");
@@ -15,7 +17,8 @@ export function createProjectNetwork(projects, openProject) {
     mountProjectVisual(hubSymbol, { symbol: "index" }, "hub");
     const signal = svgElement("circle", { r: 1.7, opacity: 0 });
     signal.classList.add("projects-signal");
-    map.append(lines, hub);
+    world.append(lines, hub);
+    map.append(world);
     element.append(map);
 
     const nodes = new Map();
@@ -48,7 +51,7 @@ export function createProjectNetwork(projects, openProject) {
             baseX: 0, baseY: 0, dx: 0, dy: 0, x: 0, y: 0,
             angle: 0, scale: 1, brightness: 1, highlight: 0
         });
-        map.append(button);
+        world.append(button);
     });
     lines.append(signal);
 
@@ -66,7 +69,7 @@ export function createProjectNetwork(projects, openProject) {
 
     function measure() {
         if (!map.offsetWidth || !map.offsetHeight) return;
-        const bounds = map.getBoundingClientRect();
+        const bounds = world.getBoundingClientRect();
         const sx = map.offsetWidth / bounds.width;
         const sy = map.offsetHeight / bounds.height;
         const hubRect = hubSymbol.getBoundingClientRect();
@@ -129,21 +132,7 @@ export function createProjectNetwork(projects, openProject) {
     }
 
     return {
-        element, nodes, update,
-        trackLink(node, workspace, bounds) {
-            const mapRect = map.getBoundingClientRect();
-            if (!mapRect.width || !mapRect.height) return null;
-            const sx = workspace.offsetWidth / bounds.width;
-            const sy = workspace.offsetHeight / bounds.height;
-            const left = (mapRect.left - bounds.left) * sx;
-            const top = (mapRect.top - bounds.top) * sy;
-            const toMapX = map.offsetWidth / (mapRect.width * sx);
-            const toMapY = map.offsetHeight / (mapRect.height * sy);
-            return (x, y) => {
-                node.line.setAttribute("x2", (x - left) * toMapX);
-                node.line.setAttribute("y2", (y - top) * toMapY);
-            };
-        },
+        element, map, world, nodes, update,
         select(id) {
             for (const [key, { button, line }] of nodes) {
                 if (key === id) button.setAttribute("aria-current", "true");

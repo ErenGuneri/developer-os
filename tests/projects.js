@@ -28,8 +28,13 @@ const key = (element, name) => element.dispatchEvent(new frame.contentWindow.Key
     key: name, bubbles: true, cancelable: true
 }));
 const overflowFree = element => element.scrollWidth <= element.clientWidth + 1;
-const transit = () => get(".projects-flight");
-const settled = () => transit().hidden;
+const heroPosition = () => get(".projects-hero").getBoundingClientRect();
+const world = () => get(".projects-world");
+const settled = () => !get(".projects-workspace").classList.contains("is-camera-moving");
+function cameraMatrix() {
+    const transform = css(world()).transform;
+    return new frame.contentWindow.DOMMatrix(transform === "none" ? undefined : transform);
+}
 const closeTo = (a, b, tolerance = 1) => Math.abs(a - b) < tolerance;
 const sameBox = (a, b) => ["x", "y", "width", "height"].every(key => closeTo(a[key], b[key]));
 function linkMeets(index, box) {
@@ -51,6 +56,7 @@ try {
     const launcher = get('[aria-controls="app-projects"]');
     const panel = get("#app-projects");
     const detail = get(".projects-detail");
+    const scroller = get(".projects-detail-scroll");
     const network = get(".projects-network");
     const explorer = get(".projects-explorer");
     const nodes = all(".projects-node");
@@ -87,16 +93,32 @@ try {
     nodes[1].focus();
     check(frame.contentDocument.activeElement === nodes[1], "Project nodes accept keyboard focus");
     const original = sourceArt.getBoundingClientRect();
+    const neighbor = nodes[0].getBoundingClientRect();
+    const hub = get(".projects-hub").getBoundingClientRect();
+    const gap = Math.abs(hub.x - neighbor.x);
     const workspaceTop = get(".projects-workspace").getBoundingClientRect().top;
     nodes[1].click();
     let lastFlightBox;
     if (!reduced) {
-        check(transit().contains(sourceArt) && sameBox(original, sourceArt.getBoundingClientRect()) && transit().inert
+        check(world().contains(sourceArt) && cameraMatrix().isIdentity
+            && sameBox(original, sourceArt.getBoundingClientRect()) && network.inert && detail.inert
             && closeTo(workspaceTop, get(".projects-workspace").getBoundingClientRect().top),
-            "Flight uses the original symbol at its exact source box and does not shift the header");
+            "The whole scene starts at exact identity, preserving the artwork box and header");
         await waitFor(() => sourceArt.getBoundingClientRect().width > original.width + 12, "Symbol grows in flight");
-        check(!settled(), "Symbol grows between the two anchors before detail settles");
-        check(linkMeets(1, sourceArt.getBoundingClientRect()), "The selected connection follows the traveling symbol while fading");
+        const moved = nodes[0].getBoundingClientRect();
+        const movedHub = get(".projects-hub").getBoundingClientRect();
+        const matrix = cameraMatrix();
+        check(!settled() && matrix.a > 1.1 && matrix.a === matrix.d
+            && !sameBox(neighbor, moved) && closeTo(Math.abs(movedHub.x - moved.x), gap * matrix.a, 2),
+            "Uniform zoom moves nonselected nodes and increases their distance from the hub");
+        check(linkMeets(1, sourceArt.getBoundingClientRect())
+            && linkMeets(0, nodes[0].querySelector(".projects-symbol").getBoundingClientRect()),
+            "Connections stay attached to both transformed nodes");
+        const preparedHero = heroPosition();
+        await waitFor(() => Number(css(scroller).opacity) > 0.15 && Number(css(scroller).opacity) < 0.85,
+            "The right pane emerges in mid-zoom");
+        check(!settled() && sameBox(heroPosition(), preparedHero) && css(scroller).overflowX === "hidden",
+            "Detail reveal keeps its measured destination and clips horizontal motion");
         for (let i = 0; i < 300 && !settled(); i++) {
             lastFlightBox = sourceArt.getBoundingClientRect();
             await tick();
@@ -108,9 +130,13 @@ try {
     const hero = get(".projects-hero").getBoundingClientRect();
     const art = sourceArt.getBoundingClientRect();
     check(get(".projects-hero svg") === sourceArt && art.top >= hero.top - 1 && art.bottom <= hero.bottom + 1
-        && closeTo(art.width, art.height) && closeTo(art.x + art.width / 2, hero.x + hero.width / 2),
+        && closeTo(art.width, art.height) && closeTo(art.x + art.width / 2, hero.x + hero.width / 2)
+        && closeTo(art.y + art.height / 2, hero.y + hero.height / 2),
         "The hero receives the original square SVG, centered within its visual area");
-    if (!reduced) check(sameBox(lastFlightBox, art), "The overlay and hero meet without a last-frame jump");
+    const right = scroller.getBoundingClientRect();
+    check(closeTo(hero.width / detail.clientWidth, 0.42, 0.01) && closeTo(hero.right, right.left)
+        && closeTo(hero.top, right.top), "Network detail uses a 42% left pane and a separate right pane");
+    if (!reduced) check(sameBox(lastFlightBox, art), "The network camera and hero meet without a last-frame jump");
     check(get(".projects-metadata").hidden && get(".projects-actions").hidden && get(".projects-hero svg"),
         "Missing optional data is omitted and visual slot is present");
     overview.focus();
@@ -122,17 +148,23 @@ try {
         "End opens the empty gallery and focuses its tab");
     const heroBox = sourceArt.getBoundingClientRect();
     back.click();
-    if (!reduced) check(transit().contains(sourceArt) && sameBox(heroBox, sourceArt.getBoundingClientRect()),
-        "Return starts in-place from the same hero artwork");
+    if (!reduced) {
+        check(world().contains(sourceArt) && cameraMatrix().a > 1 && sameBox(heroBox, sourceArt.getBoundingClientRect()),
+            "Reverse begins at the matching zoomed-in view of the same artwork");
+        await waitFor(() => cameraMatrix().a > 1.02 && cameraMatrix().a < 1.4, "Camera retreats towards the original graph");
+    }
     await waitFor(settled, "Reverse flight settles");
     check(!network.hidden && nodes[1].hasAttribute("aria-current") && frame.contentDocument.activeElement === nodes[1],
         "Back restores the network, selected node and keyboard focus");
-    check(anchor.firstElementChild === sourceArt, "The same SVG returns to its original node");
+    check(anchor.firstElementChild === sourceArt && cameraMatrix().isIdentity
+        && sameBox(neighbor, nodes[0].getBoundingClientRect()), "The same SVG and world return to exact identity");
     explorerButton.click();
     check(view() === "explorer" && !explorer.hidden && !detail.hidden && rows[1].hasAttribute("aria-current")
         && heading() === "Two Man Job" && gallery.getAttribute("aria-selected") === "true", "Explorer shares selection and the active tab");
     check(overflowFree(explorer) && overflowFree(detail) && css(get(".projects-workspace")).gridTemplateColumns.split(" ").length === 2,
         "Explorer fits the normal window in two columns");
+    check(heroPosition().bottom <= scroller.getBoundingClientRect().top + 1,
+        "Explorer reflows the narrower shared detail beside its sidebar");
     rows[2].focus();
     rows[2].click();
     check(heading() === "HANG OUT" && get(".projects-detail") === detail && rows[2].hasAttribute("aria-current"),
@@ -150,34 +182,36 @@ try {
     const scrollFixture = frame.contentDocument.createElement("div");
     scrollFixture.style.minHeight = "550px";
     get("#projects-panel-2").append(scrollFixture);
-    detail.scrollTop = 10_000;
-    const scroll = detail.scrollTop;
-    check(scroll > 0, "Application detail scrolls within its window");
+    const pinned = heroPosition();
+    scroller.scrollTop = 10_000;
+    const scroll = scroller.scrollTop;
+    check(scroll > 0 && detail.scrollTop === 0 && sameBox(heroPosition(), pinned), "Content scrolls independently of the project visualization");
     rows[2].click();
     development.click();
     gallery.click();
-    check(detail.scrollTop === scroll, "Current project and returning to a tab preserve its scroll position");
+    check(scroller.scrollTop === scroll, "Current project and returning to a tab preserve its scroll position");
     networkButton.click();
     explorerButton.click();
-    check(detail.scrollTop === scroll, "Changing modes preserves detail scroll");
+    check(scroller.scrollTop === scroll, "Changing modes preserves detail scroll");
     action("minimize");
     await waitFor(() => panel.hidden, "Projects minimizes");
     launcher.click();
     await waitFor(() => !panel.inert, "Projects restores from launcher");
-    check(get(".projects-detail") === detail && heading() === "HANG OUT" && detail.scrollTop === scroll,
+    check(get(".projects-detail") === detail && heading() === "HANG OUT" && scroller.scrollTop === scroll,
         "Minimize and restore retain the detail and scroll");
     action("maximize");
     await waitFor(() => panel.dataset.fullscreen === "full", "Projects enters camera fullscreen");
     check(heading() === "HANG OUT" && !explorer.hidden && panel.clientWidth > 1000, "Fullscreen uses the same Projects state");
     action("maximize");
     await waitFor(() => !panel.hasAttribute("data-fullscreen"), "Projects exits fullscreen");
-    check(detail.scrollTop === scroll && panel.offsetWidth === 640, "Fullscreen restore returns to the original detail scroll and size");
+    check(scroller.scrollTop === scroll && panel.offsetWidth === 640, "Fullscreen restore returns to the original detail scroll and size");
 
     frame.style.width = "390px";
     frame.style.height = "750px";
     await waitFor(() => panel.offsetWidth < 390, "Window resizes to narrow available width");
     check(view() === "explorer" && heading() === "HANG OUT" && overflowFree(detail) && overflowFree(explorer)
-        && css(get(".projects-workspace")).gridTemplateColumns.split(" ").length === 1,
+        && css(get(".projects-workspace")).gridTemplateColumns.split(" ").length === 1
+        && heroPosition().bottom <= scroller.getBoundingClientRect().top + 1,
         "Narrow layout stacks Explorer without losing the chosen view or selection");
     networkButton.click();
     back.click();
@@ -205,18 +239,18 @@ try {
         await tick();
         check(signal.getAttribute("cx") !== signalX, "A single signal travels along a graph connection");
         nodes[0].click();
-        await waitFor(() => !sameBox(symbol.getBoundingClientRect(), nodes[0].querySelector(".projects-symbol").getBoundingClientRect(), 5),
+        await waitFor(() => cameraMatrix().a > 1.1,
             "The forward flight advances before interruption");
         const reversal = symbol.getBoundingClientRect();
         back.click();
         check(!settled() && sameBox(reversal, symbol.getBoundingClientRect()), "Early Back reverses in place without replacing the symbol");
         await waitFor(settled, "Interrupted flight returns to Network");
-        check(nodes[0].querySelector("svg") === symbol, "Rapid reversal releases the overlay and restores the selected node");
+        check(nodes[0].querySelector("svg") === symbol && cameraMatrix().isIdentity, "Rapid reversal restores the selected node and identity");
         nodes[0].click();
         action("minimize");
-        const held = transit().firstElementChild.style.transform;
+        const held = world().style.transform;
         await waitFor(() => panel.hidden, "In-flight minimize hides Projects");
-        check(!settled() && transit().firstElementChild.style.transform === held, "Minimizing pauses the in-flight pose");
+        check(!settled() && world().style.transform === held, "Minimizing pauses the camera pose");
         launcher.click();
         await waitFor(settled, "Restore resumes the flight");
         check(get(".projects-hero svg") === symbol, "Restoring hands off the original symbol");
@@ -232,7 +266,8 @@ try {
         back.click();
         frame.style.width = "440px";
         await waitFor(() => settled() && panel.offsetWidth < 440, "Viewport resize during reverse completes");
-        check(nodes[2].querySelector("svg") && transit().querySelector("svg") === null, "Resize during Back restores the artwork without leaving a duplicate");
+        check(nodes[2].querySelector("svg") && !get(".projects-hero svg") && cameraMatrix().isIdentity,
+            "Resize during Back restores the artwork without leaving a duplicate");
 
         nodes[2].focus();
         nodes[2].dispatchEvent(new frame.contentWindow.MouseEvent("click", { detail: 1, bubbles: true }));

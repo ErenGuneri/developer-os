@@ -26,10 +26,14 @@ export function mountProjectVisual(host, project, kind) {
     for (let y = -10; y <= 10; y++) {
         for (let x = -10; x <= 10; x++) {
             const radius = Math.hypot(x, y);
-            if (pattern(x, y, radius)) artwork.append(svgElement("circle", {
-                cx: x + 12, cy: y + 12, r: (x + y) % 3 === 0 ? 0.35 : 0.29,
-                opacity: (x - y) % 4 === 0 ? 0.65 : 0.96
-            }));
+            if (pattern(x, y, radius)) {
+                const size = (x + y) % 3 === 0 ? 0.35 : 0.29;
+                const dot = svgElement("circle", {
+                    cx: x + 12, cy: y + 12, r: size, opacity: (x - y) % 4 === 0 ? 0.65 : 0.96
+                });
+                dot.style.setProperty("--project-dot-radius", `${size}px`);
+                artwork.append(dot);
+            }
         }
     }
     host.dataset.visual = kind;

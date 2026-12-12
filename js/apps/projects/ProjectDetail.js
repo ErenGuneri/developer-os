@@ -41,10 +41,12 @@ function createMedia(entry) {
 
 export function createProjectDetail(beforeTabChange, onTabChange) {
     const element = document.createElement("article");
-    element.className = "projects-detail ui-scroll";
+    element.className = "projects-detail";
     element.setAttribute("aria-labelledby", "projects-detail-title");
     element.innerHTML = `
+        <div class="projects-detail-layout">
         <div class="projects-hero"><div class="projects-hero-visual" data-visual="hero"></div></div>
+        <div class="projects-detail-scroll ui-scroll">
         <div class="projects-detail-body">
             <header class="projects-intro">
                 <h3 id="projects-detail-title" tabindex="-1"></h3>
@@ -59,11 +61,12 @@ export function createProjectDetail(beforeTabChange, onTabChange) {
             </div>
             ${tabs.map((_, index) => `<div class="projects-tab-content" role="tabpanel" tabindex="0"
                 id="projects-panel-${index}" aria-labelledby="projects-tab-${index}" ${index ? "hidden" : ""}></div>`).join("")}
-        </div>`;
+        </div></div></div>`;
     bindTabs(element.querySelector('[role="tablist"]'), {
         root: element, beforeSelect: beforeTabChange, onSelect: onTabChange
     });
     const hero = element.querySelector(".projects-hero-visual");
+    const scroll = element.querySelector(".projects-detail-scroll");
     const title = element.querySelector("h3");
     title.addEventListener("blur", () => title.classList.remove("projects-pointer-focus"));
     const description = element.querySelector(".projects-intro p");
@@ -73,7 +76,7 @@ export function createProjectDetail(beforeTabChange, onTabChange) {
 
     return {
         element,
-        hero,
+        hero, scroll,
         focus(keyboard) {
             title.classList.toggle("projects-pointer-focus", !keyboard);
             title.focus({ preventScroll: true });
