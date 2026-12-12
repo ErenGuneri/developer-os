@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Point Cloud Playground · Developer OS</title>
+    <link rel="stylesheet" href="./css/application-ui.css">
+    <link rel="stylesheet" href="./css/point-cloud.css">
+    <script type="module" src="./js/local/pointCloudPlayground.js"></script>
+</head>
+<body class="point-cloud-page">
+<main class="application-ui cloud-lab">
+    <header class="cloud-header">
+        <nav aria-label="Playgrounds"><a href="./index.html?boot=off">Developer OS</a><a href="./particle-playground.html">Particle Playground</a><a href="./index.html?boot=off&amp;cloud=preview">Window preview</a></nav>
+        <h1>Point Cloud Playground</h1>
+    </header>
+    <div class="cloud-layout">
+        <section class="cloud-card" aria-label="Rendered point cloud">
+            <div class="cloud-actions">
+                <label>Object <select id="cloud-object" class="ui-input">
+                    <option value="" hidden disabled>Imported model</option>
+                    <option value="sphere">Sphere</option><option value="cube">Cube</option>
+                    <option value="torus" selected>Torus</option><option value="cylinder">Cylinder</option><option value="helix">Helix Beacon</option>
+                </select></label>
+                <label class="ui-button">Load OBJ or JSON<input class="ui-visually-hidden" type="file" id="cloud-file" accept=".obj,.json"></label>
+                <label>Seed <input id="cloud-seed" class="ui-input cloud-seed" type="number" min="0" max="4294967295" step="1" value="14"></label>
+            </div>
+            <div class="cloud-stage"><canvas id="cloud-canvas" class="point-cloud-canvas" role="img" aria-label="Interactive 3D particle model"></canvas></div>
+            <div class="cloud-actions">
+                <button type="button" class="ui-button" id="cloud-reset-view">Reset View</button>
+                <button type="button" class="ui-button" id="cloud-handoff">Morph symbol to 3D</button>
+            </div>
+            <p class="cloud-stat" id="cloud-stat">0 visible</p>
+            <p id="cloud-status" role="status">Torus</p>
+            <p class="cloud-shortcut">Drag to rotate. Ctrl + wheel or Zoom adjusts framing.</p>
+        </section>
+        <form class="cloud-card cloud-controls" id="cloud-controls" aria-label="Point cloud settings">
+            <details open><summary>Camera &amp; motion</summary><div class="cloud-fields" id="cloud-camera-fields"></div></details>
+            <details open><summary>Particles &amp; lighting</summary><div class="cloud-fields" id="cloud-appearance-fields"></div></details>
+            <button type="reset" class="ui-button">Reset Settings</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

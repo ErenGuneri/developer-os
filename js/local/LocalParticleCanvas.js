@@ -2,6 +2,7 @@ import { Particle, ParticleState } from "../engine/Particle.js";
 import { ParticleVisuals, parseVisualColor } from "../engine/ParticleVisuals.js";
 import { validateShape, loadLocalShape, proceduralShape } from "./ShapeSources.js";
 import { localParticleScheduler } from "./LocalParticleScheduler.js";
+import { buildGlowSprite, containedCanvasPoint } from "./LocalCanvasDrawing.js";
 import { MorphChoreography, defaultMorphMode, createMorphPresets, validateMorphSettings, annularTarget } from "./MorphChoreography.js";
 
 export const localParticleSettings = {
@@ -230,10 +231,7 @@ export class LocalParticleCanvas {
         this.layoutPaused = paused; this.invalidate();
     }
     screenToLocal(x, y, out = {}) {
-        const rect = this.canvas.getBoundingClientRect();
-        const scale = Math.min(rect.width / Math.max(1, this.width), rect.height / Math.max(1, this.height));
-        out.x = (x - rect.left - (rect.width - this.width * scale) / 2) / (scale || 1);
-        out.y = (y - rect.top - (rect.height - this.height * scale) / 2) / (scale || 1); return out;
+        return containedCanvasPoint(this.canvas, this.width, this.height, x, y, out);
     }
     update(dt) {
         if (this.disposed || !this.visible || document.hidden) return false;
@@ -268,11 +266,7 @@ export class LocalParticleCanvas {
         this.dirty = true; return true;
     }
     buildGlow() {
-        this.glow ??= document.createElement("canvas"); this.glow.width = this.glow.height = 64;
-        const ctx = this.glow.getContext("2d"), [r, g, b] = parseVisualColor(this.settings.accentColor);
-        const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-        gradient.addColorStop(0, `rgba(${r},${g},${b},0.45)`); gradient.addColorStop(0.3, `rgba(${r},${g},${b},0.15)`); gradient.addColorStop(1, `rgba(${r},${g},${b},0)`);
-        ctx.fillStyle = gradient; ctx.fillRect(0, 0, 64, 64);
+        this.glow = buildGlowSprite(this.settings.accentColor, this.glow);
     }
     render() {
         if (this.disposed || !this.visible || !this.intersecting || document.hidden || !this.dirty) return false;

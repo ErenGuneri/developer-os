@@ -86,7 +86,7 @@ Latest handoff: the owner manually tested and approved Stage 14B local particles
    - [x] Stage 14A — Application Design System and UI Playground. Manually tested and visually owner-approved at 948f2ef.
    - [x] Stage 14B — Independent local particle canvases and symbol morphing. Manually tested and owner-approved at e75d381.
    - [x] Stage 14B.1 — Direct/Relay/Orbit morph choreography. Visually tested and owner-approved at a05256f; approved Orbit-default presets applied in the follow-up below.
-   - [ ] Stage 14C — Experimental 3D point cloud renderer using Canvas 2D projection.
+   - [x] Stage 14C — Experimental 3D point cloud renderer using Canvas 2D projection. Implementation complete, owner visual approval pending.
    - [ ] Stage 14D — Projects with Network View, Explorer View and a shared Project Detail presentation.
    - [ ] Stage 14E — About Me and particle portrait.
    - [ ] Stage 14F — Resume and Certificates.
@@ -477,3 +477,42 @@ These notes describe the original Stage 11 implementation. Stage 11.1 below supe
 - Mode changes affect subsequent requests; in-flight transitions retain their existing settings snapshots. A live flare edit applies only when editing the same mode as the active transition. Reset Morph Settings restores both approved presets, selects Orbit and synchronizes controls/outputs while preserving artwork, unrelated visual settings and the active transition snapshot. Full visualization reset still cancels choreography and restores the original Circle/visual settings. The playground shows relevant parameters and each mode's values on every switch; ParticleWindow mode selection starts synchronized with the central default.
 - Validation: **329 desktop**, **29 application UI** and **122 local/morph** checks passed at both **DPR 1 and DPR 2** in headless Chrome with `--disable-gpu`. Focused additions check exact approved defaults, application/preview Orbit selection, separate session edits and instance isolation, shared-name field independence, alternate-mode per-request overrides, both-preset reset and synchronized control values/outputs/visibility. Existing explicit Direct trajectory, Relay phase/geometry/interruption, Orbit curvature, image race, visual channel, reduced-motion, resize/fullscreen and scheduler cleanup coverage remains intact; phase sampling was updated for the new Relay timings. `git diff --check` passed. Test browser/profile artifacts were kept outside the repository and cleaned.
 - Existing matching, annulus clipping, count/glow CPU costs and browser/device limitations still apply. The previous CPU table measured the old choreography defaults, not these new presets; it is retained as historical measurement, not a new performance claim. No new subjective animation review, physical touch or other-browser test was performed for this preset-only change. Implementation of this follow-up is separate from the recorded visual approval of `a05256f`. Do not start **Stage 14C — Experimental 3D Point Cloud Renderer** without a new owner request.
+
+## Stage 14C — Experimental 3D Point Cloud Renderer
+
+- The owner authorized Stage 14C after approving Stage 14B.1 and its morph tuning. A fresh fetch verified clean `main` at `f568257`, ahead/behind `0/0`. Stage 14C implementation is complete. Owner visual approval is pending, and **Stage 14D — Projects** requires a new owner request after that review.
+- `PointCloudSources.js` produces deterministic surface samples for Sphere, Cube, Torus, Cylinder and the original Helix Beacon. `PointCloudProjection.js` centers the bounds, normalizes by a uniform radius and freezes numbered XYZ records. Right-handed X/Y/Z rotation, perspective, orthographic, zoom, near-plane clipping and lighting produce reusable CSS-pixel records with stable IDs. The fitter uses the smaller viewport dimension for both axes. Rotation never invokes 2D target assignment. The local camera is independent of the desktop camera.
+- `PointCloudRenderer.js` draws and optionally sorts translucent Canvas 2D dots from far to near. Near dots gain size and brightness in perspective. Depth, opacity, lighting and glow are adjustable. Front-facing normals can be isolated experimentally. Point sorting orders the existing samples and normal culling discards backward-facing samples. Mesh occlusion and visibility through other parts of an object remain outside this renderer.
+- Standalone defaults are Torus, seed 14, 3,000 points, radius 0.9px, base `#eeeeee`, accent `#2585ff`, opacity 0.83, brightness 1.0 and glow 0.16 / 4px. Perspective defaults to distance 3.5, FOV 42 degrees, zoom 1 and near plane 0.12, with depth sorting, shading, perspective sizes and normal lighting enabled. Manual rotation is the default. Auto and pointer follow share a speed control, initially 0.45 rad/s for auto. Reset View restores XYZ orientation and framing. Reset Settings restores controls while keeping the active model and seed.
+- `PointCloudCanvas.js` uses one shared demand-driven local RAF for standalone scenes. Development ParticleWindows use the workspace update loop. Close/minimize/occlusion by another fullscreen window pause motion without discarding the model. Offscreen or hidden tabs pause and stationary scenes go idle. Fullscreen freezes the backing buffer during the camera transition and commits the final CSS/DPR size on reflow. Backing dimensions are capped at 4096 pixels per axis. Disposal signals listeners and file reads, disconnects observers, unregisters scheduling and releases backing/glow resources. The two local renderers share the existing 64×64 glow construction and inverse object-fit pointer mapping. The approved Orbit/Relay values and 2D/desktop motion paths are unchanged.
+- Preview URLs over local HTTP are `point-cloud-playground.html` and `index.html?boot=off&cloud=preview`. The latter adds two independent entries, Point Cloud Lab and Point Cloud Study, only on loopback. It can be combined with `&particles=preview`. Production keeps the nine application placeholders. The standalone **Morph symbol to 3D** proof of concept morphs a Diamond through the existing Orbit controller into one frozen projected pose, then crossfades to live 3D. The one-shot bridge uses a temporarily separate 2D pool and releases it on completion, cancellation or viewport changes. It preserves model IDs and applies no live 2D assignment to projection frames. It is a positional handoff, with depth shading/size applied by the live renderer.
+
+### Local import and Blender export
+
+Select a mesh in Blender and choose **File → Export → Wavefront (.obj)**. Export **Selected Only** with **Y Up** and **−Z Forward**. Enable **Normals** for smooth shading and **Triangulated Mesh** if the Blender mesh contains complex faces. UVs and materials are optional in the exporter and unused in the renderer. Then choose **Load OBJ or JSON** in the playground. The renderer uses right-handed X-right, Y-up, with the camera on +Z looking toward the origin. Adjust Y rotation to frame the preferred side of an imported object. The original test asset is `tests/fixtures/beacon.obj`. [Blender Wavefront OBJ manual](https://docs.blender.org/manual/en/4.1/files/import_export/obj.html)
+
+OBJ accepts `v`, polygon `f`, positive and negative indices, and optional `vn`. Common texture-index syntax can be present; texture/material data is ignored. Simple concave polygons are triangulated. Surface sampling uses triangle areas and square-root barycentric sampling with an unsigned 32-bit seed. Local file reads use no upload. Limits are 4 MiB per file, 60,000 vertices and 60,000 normals, 50,000 faces, 100,000 triangles, 48 corners per face and 8,000 displayed points. OBJ parsing and sampling run synchronously after the bounded file read.
+
+JSON accepts a `points` array of 1–8,000 objects with numeric `x`, `y`, `z` and optional nonzero `normal`, `color` as `#RRGGBB`, `accent` as a boolean and `opacity` from 0 to 1. Omitting an appearance property uses the view defaults. For example:
+
+```json
+{"points":[{"x":-1,"y":0,"z":0},{"x":1,"y":0.5,"z":0.35,"normal":[0,0,1],"color":"#2585ff","accent":true,"opacity":0.9}]}
+```
+
+### Validation and performance
+
+- All existing suites passed at DPR 1 and 2 in Headless Chrome 158: **329 desktop**, **29 application UI** and **122 local particle/morph** checks. `tests/point-cloud.html` passed **54** at each DPR and **53** at DPR 1 with emulated reduced motion. Reduced motion bypasses the in-flight fullscreen buffer assertion because fullscreen commits immediately. The 3D suite covers axis math, clipping, stable identities, aspect and depth cues, sampling, OBJ/JSON validation, pointer mapping, no extra RAF, lifecycle, cleanup and the one-shot Orbit handoff. `git diff --check` passed.
+- Headless Chrome inspection covered the actual five procedural surfaces and the original Beacon loaded using the file input. Native browser mouse rotation and browser-emulated touch rotation were exercised. A real ParticleWindow title-bar drag moved the panel 38×36 CSS px, and a native resize updated the local Canvas from 616px to 606px wide. Physical touch hardware, other browsers, real-device frame rates and final artistic approval remain unverified.
+
+The benchmark used foreground Headless Chrome 158 on Windows with `--disable-gpu`, one 480×320 Canvas, DPR 1, perspective Helix Beacon samples and lighting/sorting enabled. Each count/glow pair replayed the same poses, with 20 warmup and 72 measured frames. Render includes synchronous 1px readback from software Canvas 2D. Values are **median / p95 ms**. These are CPU measurements under the stated conditions.
+
+| Points | Glow | Projection | Depth sort | Canvas + readback |
+| ---: | :--- | ---: | ---: | ---: |
+| 1,000 | Off | 0.095 / 0.180 | 0.180 / 0.210 | 1.585 / 1.680 |
+| 1,000 | On | 0.085 / 0.115 | 0.170 / 0.205 | 5.240 / 5.485 |
+| 3,000 | Off | 0.220 / 0.280 | 0.530 / 0.635 | 4.510 / 4.990 |
+| 3,000 | On | 0.255 / 0.365 | 0.550 / 0.670 | 16.220 / 18.450 |
+| 8,000 | Off | 0.515 / 0.660 | 1.710 / 2.005 | 12.840 / 14.395 |
+| 8,000 | On | 0.500 / 0.780 | 1.705 / 2.330 | 43.625 / 49.975 |
+
+Rerun at `tests/point-cloud.html?benchmark=1`. Glow sprite draws dominate the high-count software run. The scene is idle while stationary. Full mesh occlusion, broad browser/device profiling and production application visuals remain future work.

@@ -1,0 +1,261 @@
+import { asNormalizedCloud, createProjectionBuffer, pointCameraDefaults, pointLimit, projectCloud, projectedShape, sortPointDepth } from "./PointCloudProjection.js";
+import { parseOBJ, parsePointJSON, readPointFile, sampleSurface } from "./PointCloudSources.js";
+import { PointCloudRenderer } from "./PointCloudRenderer.js";
+import { containedCanvasPoint } from "./LocalCanvasDrawing.js";
+import { localParticleScheduler } from "./LocalParticleScheduler.js";
+
+export const defaultOrientation = Object.freeze({ x: 0.54, y: -0.56, z: 0 });
+export const pointCloudSettings = Object.freeze({
+    ...pointCameraDefaults, count: 3000, radius: 0.9, baseColor: "#eeeeee", accentColor: "#2585ff",
+    brightness: 1, opacity: 0.83, glowIntensity: 0.16, glowRadius: 4, sizeByDepth: true,
+    depthShading: true, depthSort: true, lighting: true, frontOnly: false, motionMode: "manual", speed: 0.45
+});
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const tau = Math.PI * 2;
+const ranges = { distance: [0.2, 12], fov: [15, 95], zoom: [0.2, 4], near: [0.01, 1], count: [1, pointLimit],
+    radius: [0.2, 4], brightness: [0, 2], opacity: [0, 1], glowIntensity: [0, 1], glowRadius: [0, 16], speed: [0, 3] };
+function validated(settings) {
+    for (const [key, [min, max]] of Object.entries(ranges)) {
+        if (!Number.isFinite(settings[key]) || settings[key] < min || settings[key] > max) throw new RangeError(`Invalid ${key}.`);
+    }
+    if (!Number.isInteger(settings.count) || !["perspective", "orthographic"].includes(settings.projection) ||
+        !["manual", "auto", "follow"].includes(settings.motionMode) ||
+        ![settings.baseColor, settings.accentColor].every(c => typeof c === "string" && /^#[\da-f]{6}$/i.test(c)) ||
+        !["sizeByDepth", "depthShading", "depthSort", "lighting", "frontOnly"].every(k => typeof settings[k] === "boolean")) {
+        throw new TypeError("Invalid point cloud settings.");
+    }
+    return settings;
+}
+
+export class PointCloudCanvas {
+    constructor(canvas, { external = false, onRender, ...settings } = {}) {
+        this.canvas = canvas;
+        this.external = external;
+        this.onRender = onRender;
+        this.settings = validated({ ...pointCloudSettings, ...settings });
+        this.renderer = new PointCloudRenderer(canvas);
+        this.buffer = createProjectionBuffer();
+        this.model = [];
+        this.orientation = { ...defaultOrientation };
+        this.follow = { x: 0, y: 0 };
+        this.pointer = { x: 0, y: 0 };
+        this.velocity = { x: 0, y: 0 };
+        this.width = this.height = 0;
+        this.visible = this.intersecting = this.dirty = true;
+        this.events = new AbortController();
+        this.motion = matchMedia("(prefers-reduced-motion: reduce)");
+        this.motion.addEventListener("change", () => { this.stopMovement(); this.invalidate(); }, { signal: this.events.signal });
+        const listen = (name, callback, options) => canvas.addEventListener(name, callback, { ...options, signal: this.events.signal });
+        listen("pointerdown", event => this.beginDrag(event));
+        listen("pointermove", event => this.movePointer(event));
+        listen("pointerleave", () => { this.hovering = false; this.invalidate(); });
+        listen("pointerup", event => this.endDrag(event));
+        listen("pointercancel", event => this.endDrag(event, true));
+        listen("lostpointercapture", event => this.endDrag(event, true));
+        listen("wheel", event => {
+            if (!event.ctrlKey || !this.canDraw) return;
+            event.preventDefault();
+            this.configure({ zoom: clamp(this.settings.zoom * Math.exp(-event.deltaY * 0.002), 0.2, 4) });
+        }, { passive: false });
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) this.stopMovement();
+            this.invalidate();
+        }, { signal: this.events.signal });
+        window.addEventListener("blur", () => { this.stopMovement(); this.invalidate(); }, { signal: this.events.signal });
+        this.resizeObserver = new ResizeObserver(([entry]) => {
+            this.pendingSize = entry.contentRect;
+            this.invalidate();
+        });
+        this.intersectionObserver = new IntersectionObserver(([entry]) => {
+            this.intersecting = entry.isIntersecting;
+            if (!this.intersecting) this.stopMovement();
+            this.invalidate();
+        });
+        this.resizeObserver.observe(canvas);
+        this.intersectionObserver.observe(canvas);
+        this.resize(canvas.clientWidth, canvas.clientHeight);
+        if (!external) localParticleScheduler.add(this);
+    }
+
+    get canDraw() { return !this.disposed && this.visible && this.intersecting && !document.hidden; }
+    get needsFrame() {
+        if (!this.canDraw) return false;
+        if (this.dirty || this.pendingSize && !this.layoutPaused) return true;
+        if (!this.model.length || !this.width || !this.height || this.motion.matches || this.motionPaused || this.drag) return false;
+        const { motionMode, speed } = this.settings;
+        return Boolean(this.velocity.x || this.velocity.y || motionMode === "auto" && speed ||
+            motionMode === "follow" && (this.follow.x !== this.followTargetX || this.follow.y !== this.followTargetY));
+    }
+    get followTargetX() { return this.hovering ? (this.pointer.y / this.height - 0.5) * 0.28 * this.settings.speed : 0; }
+    get followTargetY() { return this.hovering ? (this.pointer.x / this.width - 0.5) * 0.38 * this.settings.speed : 0; }
+    invalidate() {
+        if (this.disposed) return;
+        this.dirty = true;
+        if (!this.external) localParticleScheduler.wake();
+    }
+    configure(patch) {
+        const next = validated({ ...this.settings, ...patch });
+        if (next.motionMode !== this.settings.motionMode) this.stopMovement();
+        this.settings = next;
+        this.invalidate();
+    }
+    setModel(model) {
+        if (this.disposed) return;
+        const next = asNormalizedCloud(model);
+        this.loadController?.abort();
+        this.loadController = null;
+        this.model = next;
+        this.buffer.records.length = this.buffer.visible.length = 0;
+        this.invalidate();
+    }
+    async load(file, { seed = 14 } = {}) {
+        if (this.disposed) return false;
+        this.loadController?.abort();
+        const controller = this.loadController = new AbortController();
+        try {
+            const text = await readPointFile(file, controller.signal);
+            if (controller.signal.aborted) return false;
+            const model = /\.obj$/i.test(file.name) ? sampleSurface(parseOBJ(text), pointLimit, seed) : parsePointJSON(text);
+            this.setModel(model);
+            return true;
+        } catch (error) {
+            if (controller.signal.aborted) return false;
+            throw error;
+        } finally {
+            if (this.loadController === controller) this.loadController = null;
+        }
+    }
+    setOrientation(x, y, z) {
+        if (![x, y, z].every(Number.isFinite)) throw new TypeError("Invalid orientation.");
+        this.stopMovement();
+        this.orientation.x = x % tau; this.orientation.y = y % tau; this.orientation.z = z % tau;
+        this.invalidate();
+    }
+    resetView() {
+        this.configure({ distance: pointCameraDefaults.distance, zoom: 1, fov: pointCameraDefaults.fov });
+        this.setOrientation(defaultOrientation.x, defaultOrientation.y, defaultOrientation.z);
+    }
+    setVisible(visible) {
+        if (this.visible === visible || this.disposed) return;
+        this.visible = visible;
+        if (!visible) this.stopMovement();
+        this.invalidate();
+    }
+    setLayoutPaused(paused) {
+        if (this.layoutPaused === paused || this.disposed) return;
+        this.layoutPaused = paused;
+        if (!paused) this.pendingSize = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
+        this.invalidate();
+    }
+    resize(width, height) {
+        if (this.disposed || !Number.isFinite(width + height) || width <= 0 || height <= 0 || width > 8192 || height > 8192) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 4096 / Math.max(width, height));
+        if (width === this.width && height === this.height && dpr === this.dpr) return;
+        this.width = width; this.height = height; this.dpr = dpr;
+        this.canvas.width = Math.max(1, Math.round(width * dpr));
+        this.canvas.height = Math.max(1, Math.round(height * dpr));
+        this.invalidate();
+    }
+    screenToLocal(x, y, out = {}) { return containedCanvasPoint(this.canvas, this.width, this.height, x, y, out); }
+    beginDrag(event) {
+        if (!this.canDraw || this.motionPaused || event.button !== 0 || this.drag) return;
+        this.screenToLocal(event.clientX, event.clientY, this.pointer);
+        if (this.pointer.x < 0 || this.pointer.y < 0 || this.pointer.x > this.width || this.pointer.y > this.height) return;
+        try { this.canvas.setPointerCapture(event.pointerId); } catch { return; }
+        this.drag = { id: event.pointerId, x: this.pointer.x, y: this.pointer.y, time: event.timeStamp };
+        this.velocity.x = this.velocity.y = 0;
+        this.hovering = false;
+        this.invalidate();
+    }
+    movePointer(event) {
+        if (!this.canDraw || this.motionPaused || this.drag && event.pointerId !== this.drag.id) return;
+        this.screenToLocal(event.clientX, event.clientY, this.pointer);
+        if (!this.drag) {
+            if (event.pointerType === "mouse" && this.settings.motionMode === "follow" && !this.motion.matches) {
+                this.hovering = this.pointer.x >= 0 && this.pointer.y >= 0 && this.pointer.x <= this.width && this.pointer.y <= this.height;
+                this.invalidate();
+            }
+            return;
+        }
+        const drag = this.drag, gain = 3.1 / Math.min(this.width, this.height);
+        const dx = (this.pointer.y - drag.y) * gain, dy = (this.pointer.x - drag.x) * gain;
+        this.orientation.x = (this.orientation.x + dx) % tau;
+        this.orientation.y = (this.orientation.y + dy) % tau;
+        const dt = Math.max(0.008, (event.timeStamp - drag.time) / 1000);
+        this.velocity.x = clamp(dx / dt, -7, 7); this.velocity.y = clamp(dy / dt, -7, 7);
+        drag.x = this.pointer.x; drag.y = this.pointer.y; drag.time = event.timeStamp;
+        this.invalidate();
+    }
+    endDrag(event, cancel = false) {
+        if (!this.drag || event && event.pointerId !== this.drag.id) return;
+        const { id, time } = this.drag;
+        this.drag = null;
+        if (this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
+        if (cancel || this.motion.matches || event?.timeStamp - time > 110) this.velocity.x = this.velocity.y = 0;
+        this.invalidate();
+    }
+    stopMovement() {
+        this.endDrag(null, true);
+        this.velocity.x = this.velocity.y = this.follow.x = this.follow.y = 0;
+        this.hovering = false;
+    }
+    update(dt) {
+        if (!this.canDraw || !Number.isFinite(dt) || dt < 0) return;
+        if (!this.layoutPaused) {
+            if (this.pendingSize) {
+                const { width, height } = this.pendingSize;
+                this.pendingSize = null;
+                this.resize(width, height);
+            } else if (this.width && this.dpr !== Math.min(window.devicePixelRatio || 1, 4096 / Math.max(this.width, this.height))) {
+                this.resize(this.width, this.height);
+            }
+        }
+        if (!this.needsFrame || this.motion.matches || this.motionPaused || this.drag || !dt) return;
+        dt = Math.min(dt, 0.05);
+        const { motionMode, speed } = this.settings;
+        const velocity = this.velocity, decay = Math.exp(-8 * dt), turn = (1 - decay) / 8;
+        this.orientation.x = (this.orientation.x + velocity.x * turn) % tau;
+        this.orientation.y = (this.orientation.y + velocity.y * turn + (motionMode === "auto" ? speed * dt : 0)) % tau;
+        velocity.x = Math.abs(velocity.x * decay) < 0.005 ? 0 : velocity.x * decay;
+        velocity.y = Math.abs(velocity.y * decay) < 0.005 ? 0 : velocity.y * decay;
+        if (motionMode === "follow") {
+            const x = this.followTargetX, y = this.followTargetY;
+            this.follow.x = Math.abs(x - this.follow.x) < 0.0005 ? x : x + (this.follow.x - x) * decay;
+            this.follow.y = Math.abs(y - this.follow.y) < 0.0005 ? y : y + (this.follow.y - y) * decay;
+        }
+        this.dirty = true;
+    }
+    project() {
+        this.projectedRotation ??= {};
+        this.projectedRotation.x = this.orientation.x + this.follow.x;
+        this.projectedRotation.y = this.orientation.y + this.follow.y;
+        this.projectedRotation.z = this.orientation.z;
+        return projectCloud(this.model, this.projectedRotation, this.settings, this.width, this.height,
+            this.settings.opacity > 0 && this.settings.brightness > 0 ? this.settings.count : 0, this.buffer, this.settings);
+    }
+    snapshot() { return projectedShape(this.project(), this.width, this.height); }
+    render() {
+        if (!this.canDraw || !this.width || !this.dirty) return false;
+        const visible = this.project();
+        if (this.settings.depthSort) sortPointDepth(visible);
+        const drawn = this.renderer.draw(visible, this.settings, this.width, this.height, this.dpr);
+        this.dirty = false;
+        this.onRender?.(drawn, this);
+        return true;
+    }
+    dispose() {
+        if (this.disposed) return;
+        this.disposed = true;
+        this.stopMovement();
+        this.loadController?.abort();
+        this.loadController = null;
+        this.events.abort();
+        this.resizeObserver.disconnect(); this.intersectionObserver.disconnect();
+        if (!this.external) localParticleScheduler.remove(this);
+        this.renderer.dispose();
+        this.model = [];
+        this.buffer.records.length = this.buffer.visible.length = 0;
+        this.pendingSize = this.onRender = null;
+        this.canvas.width = this.canvas.height = 0;
+    }
+}
