@@ -119,6 +119,20 @@ export function createProjectDetail(beforeTabChange, onTabChange) {
                 development.append(section);
             }
             if (!development.childElementCount) development.append(textElement("p", "Development notes coming later."));
+            if(project.credits?.length) {
+                const section=document.createElement("section");section.className="projects-credits";
+                section.append(textElement("h4","Creature credits"));
+                for(const credit of project.credits) {
+                    const paragraph=textElement("p",credit.text);
+                    for(const entry of credit.links??[]) {
+                        const href=webUrl(entry.url);if(!href)continue;
+                        const link=textElement("a",entry.label);link.href=href;link.target="_blank";link.rel="noopener noreferrer";
+                        paragraph.append(document.createTextNode(" · "),link);
+                    }
+                    section.append(paragraph);
+                }
+                development.append(section);
+            }
 
             const collection = document.createElement("div");
             collection.className = "projects-gallery";

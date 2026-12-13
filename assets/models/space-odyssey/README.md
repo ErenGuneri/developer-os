@@ -1,6 +1,14 @@
 # Space Odyssey animated source assets
 
-Original owner-provided Blender GLB exports; preserved byte-for-byte. Loaded only on explicit selection in the animated point cloud development playground. Production Projects does not load these files.
+Owner-supplied Blender GLB exports, preserved byte-for-byte. The production Space Odyssey detail lazily loads these files and reuses two prepared sources for its animated creature cycle. Desktop/Network overview and unrelated projects do not load them. The development playground retains explicit inspection controls.
+
+## Authorship and attribution
+
+**Lumiraptor** is an original model created by **Eren Güneri**. Its blue body/orange LumiOrgans point-cloud presentation and a baked Network rest-pose projection are used in Developer OS.
+
+**Skywhale** is based on **[whale 3d model](https://sketchfab.com/3d-models/whale-3d-model-e2353562fcfb42948941287f475c3afe)** by **JUDE_ARTZZ_STUDIO**, under **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)** ([legal code](https://creativecommons.org/licenses/by/4.0/legalcode)). The [original Sketchfab API record](https://api.sketchfab.com/v3/models/e2353562fcfb42948941287f475c3afe) linked this exact license version when checked on 13 December 2026.
+
+The supplied Skywhale is a textureless rigged/animated GLB adaptation. Developer OS samples its animated surface and adds a neon-purple palette, glow, rotation and Orbit transitions. Intermediate modeling/rigging edits are not documented sufficiently to credit a specific person for them; the original model remains credited above. Preserving the supplied export does not imply that it is unchanged from the Sketchfab download. See [THIRD_PARTY_ASSETS.md](../../../THIRD_PARTY_ASSETS.md) for the complete notice and original-work licensing scope.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |

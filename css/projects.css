@@ -219,6 +219,8 @@
 .projects-tab-content { padding: 0.55rem 0; }
 .projects-tab-content section + section { margin-block-start: 1rem; }
 .projects-tab-content h4 { margin: 0 0 0.35rem; color: var(--app-text); }
+.projects-credits { margin-block-start: 1rem; }
+.projects-credits p + p { margin-block-start: 0.65rem; }
 .projects-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem; }
 .projects-tab-content :is(img, video) { display: block; inline-size: 100%; }
 
