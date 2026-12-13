@@ -55,6 +55,7 @@ export class CreatureShowcase {
             this.view.cycleInteraction="temporary";
             this.view.cycle=new cycle.AnimatedModelCycle(key=>this.change(key),()=>this.cancelPending());
             this.view.cycle.select("lumiraptor");this.view.cycle.configure({enabled:!this.view.motion.matches});
+            this.reduced=this.view.motion.matches;
             this.view.setPresentationHidden(true);this.phase="symbol";this.visibility();
             this.error=null;
         } catch(error){this.error=error.message;}
@@ -79,13 +80,12 @@ export class CreatureShowcase {
         const request=++this.requestId;
         try {
             const source=await this.prepared(key);
-            if(this.disposed||request!==this.requestId)return false;
+            if(this.disposed||request!==this.requestId)return null;
             return await new Promise(resolve=>{this.pending={key,source,resolve,request};});
         }catch(error){this.error=error.message;return false;}
     }
     cancelPending() {
-        if(this.view?.cycle?.pending&&!this.view.cycle.paused)this.cancelledCycle=true;
-        if(this.pending){this.pending.resolve(false);this.pending=null;}
+        if(this.pending){this.pending.resolve(null);this.pending=null;}
         // A pending cache read may finish, but never attach stale content.
         if(!this.loading)this.requestId++;
     }
@@ -110,10 +110,9 @@ export class CreatureShowcase {
     update(dt) {
         if(this.visible&&!this.view&&!this.loading&&!this.error)this.initialize();
         const v=this.view;if(!v||!this.visible)return;
-        if(this.cancelledCycle&&!v.cycle.pending) {
-            v.cycle.elapsed=v.cycle.hold[v.cycle.current];v.cycle.configure({paused:false});this.cancelledCycle=false;
-        }
-        v.setVisible(true);v.update(0);
+        if(this.reduced!==v.motion.matches){this.reduced=v.motion.matches;v.cycle.configure({enabled:!this.reduced});}
+        v.setVisible(true);v.setLayoutPaused(["entering","restoring"].includes(this.panel?.dataset.fullscreen));
+        if(this.phase!=="model")v.update(0);
         if(!v.canDraw||!v.width){if(!v.intersecting&&(v.gpu||v.loadingGPU))v.releaseGPU();return;}
         if(this.phase==="symbol") {
             if(v.motion.matches){this.phase="model";this.artwork.style.visibility="hidden";v.setPresentationHidden(false);}

@@ -62,6 +62,9 @@ try {
         const pose=JSON.stringify(v.orientation),time=source.time;step(30);
         check(!v.cycle.enabled&&!v.presentation.transition&&JSON.stringify(v.orientation)===pose&&source.time===time,"reduced motion uses a static pose without decorative camera/rotation/cycling");
     } else {
+        const preference=v.motion,preferenceTime=v.animated.time;v.motion={matches:true};step(0.1);
+        const held=v.animated.time===preferenceTime&&!v.cycle.enabled;v.motion=preference;step(0.05);
+        check(held&&v.cycle.enabled,"live reduced-motion changes hold a static pose and resume production cycling when disabled");
         v.cycle.elapsed=3.1;v.orientation.x=1;v.orientation.z=0.4;v.orientationRecovery.interact(true);v.drag={id:7,time:0};
         const time=source.time,yaw=v.orientation.y;step(1);
         check(near(v.cycle.elapsed,3.1)&&!v.cycle.paused&&source.time!==time&&v.orientation.y===yaw,"drag preserves exact accumulated dwell, continues skeletal playback and suspends automatic yaw");
@@ -90,8 +93,15 @@ try {
         check(v.cycle.elapsed>0&&v.model.slice(0,3000).every(p=>near(p.rgb[0],176/255)&&near(p.glowRGB[2],1)),"Skywhale settles to its purple palette and dwell resumes during recovery");
         v.cycle.elapsed=7.99;step(0.02);await wait(()=>sc.pending);step(0.01);await frame();step(2.4);
         check(v.animated===source&&sc.sources.size===2&&v.model===pool&&(!geometry||v.gpu.points.geometry===geometry),"reverse cycle reuses both prepared sources, one persistent pool and one GPU geometry");
+        v.cycle.elapsed=7.99;step(0.02);await wait(()=>sc.pending);v.cycle.configure({paused:true});await wait(()=>!v.cycle.pending);
+        v.inspectOrientation();step(4);
+        check(v.cycle.paused&&v.animated===source&&!sc.pending&&v.cycle.elapsed>=8,"neutral cancellation retains elapsed dwell and recovery never overrides an explicit pending-cycle pause");
+        v.cycle.configure({paused:false});v.cycle.elapsed=0;
     }
     const saved={time:v.animated.time,dwell:v.cycle.elapsed,progress:v.presentation.progress};
+    Object.defineProperty(doc,"hidden",{configurable:true,value:true});doc.dispatchEvent(new iframe.contentWindow.Event("visibilitychange"));step(2);
+    check(v.animated.time===saved.time&&v.cycle.elapsed===saved.dwell&&v.presentation.progress===saved.progress&&!v.visible&&!v.gpu,"browser visibility notification releases GPU and suspends all clocks");
+    delete doc.hidden;doc.dispatchEvent(new iframe.contentWindow.Event("visibilitychange"));
     button("minimize").click();await wait(()=>!v.visible);
     check(!v.gpu,"minimize releases GPU through lifecycle notification even with stopped app callbacks");step(2);
     check(v.animated.time===saved.time&&v.cycle.elapsed===saved.dwell&&v.presentation.progress===saved.progress,"minimized skeleton, dwell and morph clocks preserve elapsed progress");

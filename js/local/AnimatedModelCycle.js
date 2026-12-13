@@ -17,9 +17,10 @@ export class AnimatedModelCycle {
         this.elapsed+=dt;
         if(this.elapsed-(this.reported??0)>=0.25){this.reported=this.elapsed;this.onReport?.();}
         if(this.elapsed+1e-8<this.hold[this.current])return;
-        this.elapsed=0;this.pending=true;
+        const elapsed=this.elapsed;this.elapsed=0;this.pending=true;
         const next=this.current==="lumiraptor"?"skywhale":"lumiraptor";
-        Promise.resolve().then(()=>this.request(next)).then(ok=>{if(!this.disposed){if(ok)this.select(next);else this.paused=true;}})
+        // null is an opt-in neutral cancellation: retain dwell and explicit pause.
+        Promise.resolve().then(()=>this.request(next)).then(ok=>{if(!this.disposed){if(ok)this.select(next);else if(ok===null)this.elapsed=elapsed;else this.paused=true;}})
             .catch(()=>{this.paused=true;}).finally(()=>{this.pending=false;});
     }
     dispose(){if(this.pending)this.cancel();this.disposed=true;this.enabled=false;this.request=this.cancel=this.onReport=null;}
