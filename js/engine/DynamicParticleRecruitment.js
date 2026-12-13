@@ -11,6 +11,7 @@ export const dynamicRecruitmentDefaults = Object.freeze({
     fadeInSeconds: 0.075
 });
 export const recruitmentSettings = { ...dynamicRecruitmentDefaults };
+export let recruitmentSettingsRevision = 0;
 // Limits bound the existing per-pass search and handoff work, including live edits.
 export const dynamicRecruitmentRanges = Object.freeze({
     intervalSeconds: [0.015, 0.25], movementThreshold: [0, 40], minimumHomeDistance: [0, 160],
@@ -26,6 +27,7 @@ export function configureDynamicRecruitment(patch) {
         }
     }
     Object.assign(recruitmentSettings, patch);
+    recruitmentSettingsRevision++;
     return { ...recruitmentSettings };
 }
 
@@ -86,10 +88,15 @@ export function cancelRecruitment(engine, shape, handoff) {
     engine.returnShapeParticle(shape, handoff.particle, handoff.glow);
 }
 
-export function updateRecruitment(engine, shape, deltaTime) {
+export function updateRecruitmentHandoffs(engine, shape, deltaTime, unwind = false) {
     const state = shape.recruitment;
     const settings = recruitmentSettings;
     for (const handoff of state.incoming.values()) {
+        if (unwind) {
+            handoff.glow = Math.max(0, handoff.glow - deltaTime / settings.fadeInSeconds);
+            if (handoff.glow === 0) cancelRecruitment(engine, shape, handoff);
+            continue;
+        }
         const { particle, previous, index } = handoff;
         // The previous dot stays on the border until the newcomer can cover its slot.
         if (handoff.glow > 0 ||
@@ -104,12 +111,17 @@ export function updateRecruitment(engine, shape, deltaTime) {
             }
         }
     }
+}
 
+export function updateRecruitment(engine, shape, deltaTime) {
+    const state = shape.recruitment;
+    const settings = recruitmentSettings;
+    updateRecruitmentHandoffs(engine, shape, deltaTime);
     state.elapsed = Math.min(settings.intervalSeconds, state.elapsed + deltaTime);
     if (state.elapsed < settings.intervalSeconds) {
         return;
     }
-    if (Math.hypot(state.offsetX, state.offsetY) >= settings.movementThreshold) {
+    if (!shape.settledRecruitment && Math.hypot(state.offsetX, state.offsetY) >= settings.movementThreshold) {
         state.offsetX = 0;
         state.offsetY = 0;
         state.remaining = shape.members.length;
@@ -129,7 +141,7 @@ export function updateRecruitment(engine, shape, deltaTime) {
             }
         }
     }
-    if (state.remaining === 0 && state.waitingForParticles && state.availabilityVersion !== engine.particleAvailabilityVersion) {
+    if (!shape.settledRecruitment && state.remaining === 0 && state.waitingForParticles && state.availabilityVersion !== engine.particleAvailabilityVersion) {
         state.remaining = shape.members.length;
         state.waitingForParticles = false;
     }
@@ -160,6 +172,8 @@ export function updateRecruitment(engine, shape, deltaTime) {
 
         const particle = findNearbyParticle(engine, x, y, radius);
         if (particle) {
+            // A zero improvement slider must not keep Settled swapping equal-distance dots.
+            if (shape.settledRecruitment && distance - Math.hypot(particle.homeX - x, particle.homeY - y) <= 1e-6) continue;
             const handoff = { index, previous: current, particle, glow: 0 };
             state.incoming.set(particle, handoff);
             state.outgoing.set(current, handoff);
@@ -170,4 +184,5 @@ export function updateRecruitment(engine, shape, deltaTime) {
             state.waitingForParticles = true;
         }
     }
+    return replaced;
 }

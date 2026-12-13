@@ -43,8 +43,9 @@
             Window particles
             <select id="window-particle-mode">
                 <option value="persistent">Persistent</option>
-                <option value="dynamic" selected>Dynamic Recruitment</option>
+                <option value="dynamic">Dynamic Recruitment</option>
                 <option value="real-time">Real-Time Recruitment</option>
+                <option value="settled" selected>Settled Recruitment</option>
             </select>
         </label>
         <input type="file" id="image-file" accept="image/*" hidden>
@@ -69,8 +70,8 @@
     </div>
 
     <details id="dynamic-recruitment-controls" class="dynamic-controls">
-        <summary>Dynamic Recruitment tuning</summary>
-        <p>Live settings for Dynamic windows. Distances use CSS pixels. Existing handoffs finish normally when budgets are lowered.</p>
+        <summary>Recruitment tuning</summary>
+        <p>Shared Dynamic/Settled settings. Distances use CSS pixels. Settled keeps the border during dragging and resizing, then recruits after the delay. Movement threshold applies only to Dynamic. Existing handoffs finish normally when budgets are lowered.</p>
         <div id="dynamic-recruitment-fields"></div>
         <div class="dynamic-actions">
             <button type="button" id="dynamic-reset">Reset Defaults</button>

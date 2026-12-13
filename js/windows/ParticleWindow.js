@@ -182,6 +182,7 @@ export class ParticleWindow {
         this.recruitmentMode = mode;
         if (this.isOpen && this.opacity === 1) {
             this.engine.setShapeRecruitment(this.panel.id, mode);
+            this.engine.setShapeRecruitmentInteraction(this.panel.id, Boolean(this.gesture));
         }
     }
 
@@ -232,6 +233,7 @@ export class ParticleWindow {
                 startX: event.clientX, startY: event.clientY,
                 x, y, width: columns * spacing, height: rows * spacing
             };
+            this.engine.setShapeRecruitmentInteraction(this.panel.id, true);
         });
         handle.addEventListener("pointermove", (event) => this.moveGesture(event));
         handle.addEventListener("pointerup", (event) => {
@@ -263,6 +265,7 @@ export class ParticleWindow {
             return;
         }
         this.gesture = null;
+        this.engine.setShapeRecruitmentInteraction(this.panel.id, false);
         if (gesture.handle.hasPointerCapture(gesture.pointerId)) {
             gesture.handle.releasePointerCapture(gesture.pointerId);
         }

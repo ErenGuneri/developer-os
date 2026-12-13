@@ -16,9 +16,10 @@ async function recruitmentChecks(){
     const lab=await module('playground/main.js'),config=await module('engine/DynamicParticleRecruitment.js');
     const {engine,windowManager:manager}=lab,{recruitmentSettings:settings,dynamicRecruitmentDefaults:defaults,configureDynamicRecruitment:configure}=config;
     const mode=doc.getElementById('window-particle-mode');
-    check(mode.value==='dynamic'&&[...mode.options].map(o=>o.value).join()==='persistent,dynamic,real-time','playground starts Dynamic and retains both comparison modes');
+    check(mode.value==='settled'&&[...mode.options].map(o=>o.value).join()==='persistent,dynamic,real-time,settled','playground starts Settled and retains all three original comparison modes');
+    mode.value='dynamic';mode.dispatchEvent(new win.Event('change'));
     check(defaults.intervalSeconds===0.045&&defaults.movementThreshold===7&&defaults.minimumHomeDistance===28&&defaults.minimumImprovement===12&&defaults.searchRadius===42&&defaults.targetsPerPass===64&&defaults.replacementsPerPass===10&&defaults.maxConcurrentReplacements===32&&defaults.joinDistance===14&&defaults.fadeInSeconds===0.075,'all original Dynamic algorithm defaults are unchanged');
-    check(doc.getElementById('dynamic-intervalSeconds').value==='45'&&doc.getElementById('dynamic-fadeInSeconds').value==='75'&&doc.querySelectorAll('#dynamic-recruitment-fields input').length===10,'ten controls initialize from actual defaults with milliseconds displayed');
+    check(doc.getElementById('dynamic-intervalSeconds').value==='45'&&doc.getElementById('dynamic-fadeInSeconds').value==='75'&&doc.querySelectorAll('#dynamic-recruitment-fields input').length===11,'shared controls initialize from actual defaults with milliseconds displayed');
     doc.getElementById('window-a-open').click();doc.getElementById('window-b-open').click();
     await wait(()=>manager.stack.every(e=>e.preview.opacity===1),'playground windows reveal');
     const [a,b]=manager.stack,shape=engine.shapes.get(a.preview.panel.id),pool=engine.particles,ids=pool.slice(),state=shape.recruitment;

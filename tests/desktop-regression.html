@@ -24,7 +24,15 @@ function check(value, name) {
     checks.push(name);
 }
 const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
-const tick = async (count = 120) => { for (let i = 0; i < count; i++) await frame(); };
+// Legacy waits assume 60 Hz; retain that minimum elapsed time on faster displays.
+const tick = async (count = 120) => {
+    const end = performance.now() + count * 1000 / 60;
+    for (let i = 0; i < count || performance.now() < end; i++) await frame();
+};
+const waitFor = async (ready, label) => {
+    const end = performance.now() + 5000;
+    while (!ready()) { if (performance.now() >= end) throw Error(label); await frame(); }
+};
 try {
     runBootChecks(check);
     runBootCenteringChecks(check);
@@ -172,6 +180,8 @@ try {
     buttons[0].click();
     app.querySelector('[data-window-action="maximize"]').click();
     await tick(65);
+    await waitFor(() => app.dataset.fullscreen === "full" &&
+        Number(iframe.contentWindow.getComputedStyle(connectionCanvas).opacity) === 0, "fullscreen reaches stable decoration state");
     check(Math.abs(app.getBoundingClientRect().left) < 1 && Math.abs(app.getBoundingClientRect().width - 1200) < 1,
         "desktop fullscreen fills viewport including launcher workspace");
     const hasConnectionEndpoint = () => {
@@ -185,6 +195,7 @@ try {
         doc.elementFromPoint(brandRect.right - 4, brandRect.bottom - 4).closest(".window-preview") === app, "maximized window covers branding without a deadzone");
     app.querySelector('[data-window-action="maximize"]').click();
     await tick(65);
+    await waitFor(() => !app.dataset.fullscreen && hasConnectionEndpoint(), "fullscreen restore reaches stable connection state");
     check(hasConnectionEndpoint(), "restored connection endpoint follows real panel perimeter");
     app.querySelector('[data-window-action="minimize"]').click();
     await tick(2);
@@ -259,7 +270,7 @@ try {
     playground.getElementById("visual-reset").click();
     await tick(60);
     check(!readVisualPixels().some((v, i, data) => i % 4 === 0 && data[i + 3] > 200 && v > 73), "Pulse Random and Reset controls complete safely");
-    check(playground.getElementById("window-particle-mode").value === "dynamic", "playground defaults to Dynamic for owner tuning");
+    check(playground.getElementById("window-particle-mode").value === "settled", "playground defaults to Settled for owner comparison");
     playground.getElementById("show-symbol").click();
     check(!playground.getElementById("release-shape").disabled, "playground symbol preview");
     playground.getElementById("release-shape").click();

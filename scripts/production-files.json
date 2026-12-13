@@ -38,6 +38,7 @@
   "js/engine/DotMatrixEngine.js",
   "js/engine/DotMatrixPerimeter.js",
   "js/engine/DynamicParticleRecruitment.js",
+  "js/engine/SettledParticleRecruitment.js",
   "js/engine/Particle.js",
   "js/engine/ParticleVisuals.js",
   "js/engine/RadialWave.js",

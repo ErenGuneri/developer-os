@@ -3,6 +3,7 @@ import { ParticleVisuals } from "./ParticleVisuals.js";
 import { RadialWave } from "./RadialWave.js";
 import { cancelRecruitment, createRecruitment, updateRecruitment } from "./DynamicParticleRecruitment.js";
 import { createRealTimeRecruitment, realTimeRecruitmentSettings, updateRealTimeRecruitment } from "./RealTimeParticleRecruitment.js";
+import { createSettledRecruitment, invalidateSettledRecruitment, setSettledInteraction, updateSettledRecruitment } from "./SettledParticleRecruitment.js";
 
 export class DotMatrixEngine {
 
@@ -112,7 +113,8 @@ export class DotMatrixEngine {
                 this.shapes.delete(shape.id);
             }
             if (shape.recruitment && !shape.recruitmentPaused) {
-                updateRecruitment(this, shape, deltaTime);
+                if (shape.settledRecruitment) updateSettledRecruitment(this, shape, deltaTime);
+                else updateRecruitment(this, shape, deltaTime);
             }
         }
     }
@@ -377,6 +379,7 @@ export class DotMatrixEngine {
         shape.active = true;
         if (shape.recruitment) {
             shape.recruitment.remaining = members.length;
+            invalidateSettledRecruitment(shape);
         }
         if (shape.realTimeRecruitment) {
             shape.realTimeRecruitment.remaining = members.length;
@@ -390,8 +393,10 @@ export class DotMatrixEngine {
         if (!shape?.active) {
             return;
         }
-        const dynamic = mode === "dynamic" || mode === true;
+        const settled = mode === "settled";
+        const dynamic = mode === "dynamic" || mode === true || settled;
         const realTime = mode === "real-time";
+        if (!settled) shape.settledRecruitment = null;
         if (!dynamic && shape.recruitment) {
             for (const handoff of shape.recruitment.incoming.values()) {
                 cancelRecruitment(this, shape, handoff);
@@ -406,9 +411,14 @@ export class DotMatrixEngine {
         }
         if (dynamic) {
             shape.recruitment ??= createRecruitment(shape.members.length, this.particleAvailabilityVersion);
+            if (settled) shape.settledRecruitment ??= createSettledRecruitment();
         } else if (realTime) {
             shape.realTimeRecruitment ??= createRealTimeRecruitment(shape.members.length, this.particleAvailabilityVersion);
         }
+    }
+
+    setShapeRecruitmentInteraction(id, interacting) {
+        setSettledInteraction(this.shapes.get(id), interacting);
     }
 
     translateShape(id, dx, dy) {
@@ -417,6 +427,7 @@ export class DotMatrixEngine {
             return false;
         }
         if (dx !== 0 || dy !== 0) {
+            invalidateSettledRecruitment(shape);
             for (const particle of shape.members) {
                 particle.setTarget(particle.targetX + dx, particle.targetY + dy);
             }
