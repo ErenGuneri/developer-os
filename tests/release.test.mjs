@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildRelease, prepareBranch, releaseFiles, validateFiles } from '../scripts/release.mjs';
+import { serveRelease } from '../scripts/serve-release.mjs';
 
 test('reviewed release is complete, immutable, case-sensitive and preserves publishing history', async () => {
     const owned = await fs.mkdtemp(path.join(os.tmpdir(), 'developer-os-release-test-'));
@@ -22,6 +23,13 @@ test('reviewed release is complete, immutable, case-sensitive and preserves publ
         for(const file of [...allowlist,'scripts/production-files.json']){const dest=path.join(repo,file);await fs.mkdir(path.dirname(dest),{recursive:true});await fs.copyFile(path.join(sourceRoot,file),dest);}
         git('add','.');commit();const source=git('rev-parse','HEAD'),out=path.join(owned,'release-1');
         const built=await buildRelease(repo,source,out);assert.equal(built.files,allowlist.length+1);
+        const server=await serveRelease(out),url=`http://127.0.0.1:${server.address().port}`;
+        try {
+            assert.equal((await fetch(url+'/')).status,200);assert.equal((await fetch(url+'/developer-os/index.html')).status,200);
+            assert.equal((await fetch(url+'/assets/models/space-odyssey/skywhale.glb')).status,404);
+            assert.equal((await fetch(url+'/tests/projects.html')).status,404);
+            assert.equal((await fetch(url+'/vendor/three/r187/LICENSE')).status,200);
+        }finally{await new Promise(resolve=>server.close(resolve));}
         const files=releaseFiles(repo,source);assert.equal(files.has('tests/projects.js'),false);assert.equal(files.has('AGENTS.md'),false);
         assert.doesNotMatch(files.get('js/main.js').toString(),/windowPreview\.js|pointCloudWindow\.js|const localPreview/);
         assert.match(await fs.readFile(path.join(repo,'js/main.js'),'utf8'),/const localPreview/);

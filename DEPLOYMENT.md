@@ -4,7 +4,7 @@ One repository: **ErenGuneri/developer-os**. `main` stays the active development
 
 ## First release status
 
-Stage 14D.2D was visually owner-approved at `60ee31a`. Stage 14D.2E prepares the first public release; it does **not** change visibility, enable Pages or modify DNS. Review `PUBLIC_REPOSITORY_AUDIT.md` before administrative changes, especially the existing personal commit email. Final source/publishing commit IDs and actual validation are recorded in `PROJECT_CONTEXT.md`; the publishing branch also includes `RELEASE.json` with the exact source SHA and each file's SHA-256/size.
+Stage 14D.2D was visually owner-approved at `60ee31a`. Stage 14D.2E prepares the first public release; it does **not** change visibility, enable Pages or modify DNS. Review `PUBLIC_REPOSITORY_AUDIT.md` before administrative changes, especially the existing personal commit email. Prepared source is `4f05be6221463fd1d90887b4240d7e653069c978`; publishing root is `3c0ffaf439b236c10f7b0eeec41f941482b5ffe1` (74 files). Final validation and administration status are recorded in `PROJECT_CONTEXT.md`; the publishing branch also includes `RELEASE.json` with the exact source SHA and each file's SHA-256/size.
 
 ## Explicit release procedure (Windows, macOS, Linux)
 
@@ -31,7 +31,13 @@ Prerequisites: Git and Node.js 22 or newer on PATH, and the existing repository 
 
    The committed `scripts/production-files.json` is the explicit allowlist. Build reads only those committed Git blobs, preserves their exact case/relative paths, GLB checksums and license notices, and disables loopback development preview entry imports only in the generated `js/main.js`. `main` and all its playgrounds/tests remain intact. No runtime files are fetched from a CDN. Missing/case-mismatched dependencies, modified models, symlinks, unsafe paths and development files fail validation. `.nojekyll`, `CNAME` (`erenguneri.com`), attribution and applicable licenses are mandatory. There are 73 allowlisted files plus generated `RELEASE.json` in the initial release.
 
-3. Serve that output with a local **static HTTP server**; opening `file://` is unsuitable for ES modules/GLBs. Test `/` and a nested `/developer-os/` mount to check relative paths. Inspect boot, all nine launchers, Network/Explorer, the Space Odyssey cycle in both directions, drag/inspection/recovery, responsive layouts, reduced motion and disabled-WebGL fallback. Check the browser console/network panel for errors. Development query flags must not add preview applications. Credits/source/license links must be present in Development.
+3. Serve that output locally (opening `file://` is unsuitable for ES modules/GLBs):
+
+   ```text
+   node scripts/serve-release.mjs REVIEWED_RELEASE_DIRECTORY
+   ```
+
+   The read-only server binds to loopback on a free port, prints its URLs and enforces exact manifest path/case. Ctrl+C stops it. Test `/` and a nested `/developer-os/` mount to check relative paths. Inspect boot, all nine launchers, Network/Explorer, the Space Odyssey cycle in both directions, drag/inspection/recovery, responsive layouts, reduced motion and disabled-WebGL fallback. Check the browser console/network panel for errors. Development query flags must not add preview applications. Credits/source/license links must be present in Development. This helper and validation fixtures stay on `main`, outside the published tree.
 
 4. After reviewing the exact output, prepare the publishing branch:
 

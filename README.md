@@ -8,6 +8,7 @@ Use a static HTTP preview server for local development. Open `index.html` for th
 
 - Repository: `ErenGuneri/developer-os`; `main` is development, `gh-pages` is the stable reviewed publishing branch.
 - Intended free hosting: GitHub Pages at `erenguneri.com`.
+- Prepared source: `4f05be6`; publishing root: `3c0ffaf` (74 reviewed files). Public hosting/DNS/HTTPS activation remains owner-administered.
 - Each future production release requires an explicit deployment request. Ordinary `main` commits do not deploy.
 - Visibility, Pages activation and DNS are owner-administered after the [public repository audit](PUBLIC_REPOSITORY_AUDIT.md). This preparation does not establish that the domain is live.
 
