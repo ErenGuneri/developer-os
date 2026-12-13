@@ -28,8 +28,12 @@ try{
     launcher.click();await wait(()=>!doc.querySelector('#app-projects').inert&&entry.preview.opacity===1);
     const shape=boot.engine.shapes.get('app-projects');
     check(Boolean(shape?.settledRecruitment),'the released Projects window initializes Settled on open');
+    const outline=boot.outlines.entries.find(item=>item.button===launcher);
+    const outlineMembers=boot.engine.getShapeParticles(outline.id);
     launcher.click();await wait(()=>entry.minimized);
-    check(Boolean(boot.outlines.engine.getShapeParticles('launcher-app-projects').length),'released launcher toggle minimizes and keeps its particle outline');
+    const minimizedMembers=boot.engine.getShapeParticles(outline.id);
+    check(outlineMembers.length>0&&minimizedMembers.length===outlineMembers.length&&
+        minimizedMembers.every((particle,i)=>particle===outlineMembers[i]),'released launcher toggle minimizes and keeps its particle outline');
     launcher.click();await wait(()=>!entry.minimized&&!doc.querySelector('#app-projects').inert&&entry.preview.opacity===1);
     check(manager.stack.filter(item=>item.launcher===launcher).length===1,'released launcher restores the same Projects window');
     pi.network.nodes.get('space-odyssey').button.click();
@@ -52,7 +56,8 @@ try{
     check(credits?.textContent.includes('JUDE_ARTZZ_STUDIO')&&credits.textContent.includes('Eren Güneri')&&credits.querySelector('a[href="https://creativecommons.org/licenses/by/4.0/"]')&&credits.querySelector('a[href*="e2353562fcfb42948941287f475c3afe"]'),'Development credits include author, model source, CC BY 4.0 and adaptation');
     check(resourcePaths().filter(p=>p.endsWith('.glb')).length=== (reduced?1:2),'release assets load from the local production tree');
     check(!win.__releaseErrors?.length,'no released page runtime/console errors');
-    const manifest=await (await fetch(prefix+'/RELEASE.json')).json();check(manifest.sourceCommit.length===40&&manifest.files.length===73,'release records its exact source and reviewed file set');
+    const manifest=await (await fetch(prefix+'/RELEASE.json')).json();
+    check(manifest.sourceCommit.length===40&&manifest.files.length===74,'release records its exact source and reviewed file set');
     for(const file of ['CNAME','.nojekyll','THIRD_PARTY_ASSETS.md','vendor/three/r187/LICENSE','assets/models/space-odyssey/README.md'])check((await fetch(prefix+'/'+file)).ok,`production includes ${file}`);
     for(const file of ['tests/projects.html','point-cloud-playground.html','PROJECT_CONTEXT.md','AGENTS.md','scripts/release.mjs'])check((await fetch(prefix+'/'+file)).status===404,`production excludes ${file}`);
     if(v.gpu){v.gpu.renderer.forceContextLoss();await wait(()=>v.backendError&&!v.gpu);check(v.model===pool&&v.activeRenderer==='canvas','released context loss preserves the source and Canvas fallback');}

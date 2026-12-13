@@ -2,9 +2,13 @@
 
 The **ErenGuneri/developer-os** repository uses `main` for development and `gh-pages` at `/ (root)` for the reviewed GitHub Pages production tree. Publishing uses an explicit push to `gh-pages`.
 
-## First release status
+## Release history
 
-The first public release published source `4f05be6221463fd1d90887b4240d7e653069c978` as publishing root `3c0ffaf439b236c10f7b0eeec41f941482b5ffe1` (74 files). On 13 December 2026, the HTTPS home page and live `RELEASE.json` returned HTTP 200 with that source, and both plain HTTP and HTTPS `www` returned 301 to the HTTPS apex. The publishing branch includes `RELEASE.json` with the exact source SHA and each file's SHA-256 and size. Release records and validation are in `PROJECT_CONTEXT.md`.
+The first public release published source `4f05be6221463fd1d90887b4240d7e653069c978` as publishing root `3c0ffaf439b236c10f7b0eeec41f941482b5ffe1` (74 files). On 13 December 2026, GitHub repository metadata showed that the repository is public and Pages is enabled. The HTTPS home page and live `RELEASE.json` returned HTTP 200 with the first source, and both plain HTTP and HTTPS `www` returned 301 to the HTTPS apex. The publishing branch includes `RELEASE.json` with the exact source SHA and each file's SHA-256 and size. Release records and validation are in `PROJECT_CONTEXT.md`.
+
+The second public release introduces the owner-approved Settled Sequential + Fast preset and launcher toggle. Source `628f590d2d5633bb33484dcf3f79a7941b5f188d` was pushed to `gh-pages` as `1e74948d6824877ed41f48d0bad6c1f839b30b7d`, a direct child of the first publishing commit. The reviewed production tree contains 75 files. [Second GitHub Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49152789497)
+
+The second release went live on 13 December 2026. The canonical live manifest identified the new source and matched the reviewed bytes. The HTTPS home page and certificate validated, and both redirects still point to the HTTPS apex. [Live release manifest](https://erenguneri.com/RELEASE.json)
 
 ## Explicit release procedure (Windows, macOS, Linux)
 
