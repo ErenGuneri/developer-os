@@ -28,7 +28,7 @@ export function runConnectionChecks(check) {
     const windowEntry = { preview, launcher: button, brightness: 158 };
     const manager = { activeWindow: null };
     const connections = new ConnectionLines(canvas, engine, launcher, manager);
-    check(connections.settings.style === "straight" && connections.settings.renderMode === "solid", "defaults are Straight routing and Solid drawing");
+    check(connections.settings.style === "diagonal" && connections.settings.renderMode === "solid", "defaults are Diagonal routing and Solid drawing");
     // Deterministic lifecycle checks independent of the machine's preference.
     connections.motion = { matches: false };
     const entry = connections.register(windowEntry, anchor);

@@ -45,7 +45,7 @@ try {
     }
     await wait(()=>sc.phase==="model"&&!sc.handoff,"production model and particle entry complete");v=sc.view;
     check(v.animated.clipName==="LumiWalk"&&v.model.activeCount===3000,"actual Space Odyssey starts with Lumiraptor/LumiWalk and approved point budget");
-    check(v.settings.zoom===1.60&&sc.modules.creaturePresets.lumiraptor.appearance.zoom===1.45,
+    check(v.settings.zoom===1.70&&sc.modules.creaturePresets.lumiraptor.appearance.zoom===1.45,
         "production-specific framing brings the creature closer while the playground preset stays unchanged");
     check(!sc.host.querySelector("button,input,select,output,progress")&&!sc.host.textContent.trim(),"production visual pane has only artwork and canvas, no controls or instructions");
     check(v.cycleInteraction==="temporary"&&v.orientationRecovery.settings.idleDelay===2,"production opts into temporary inspection and the existing Auto Return");
@@ -149,7 +149,7 @@ try {
     button("maximize").click();
     await wait(()=>{advance(0);return doc.querySelector("#app-projects").dataset.fullscreen==="full"&&v.width>=552;},"fullscreen pane measurement");
     step(0.5);
-    const expectedFullCount=!v.gpu?3900:v.width*v.height*v.dpr**2>2_000_000?5200:6000;
+    const expectedFullCount=!v.gpu?3900:v.width*v.height*v.dpr**2>2_000_000?6400:8000;
     check(v.model===pool&&v.model.activeCount>largeCount&&v.model.activeCount===expectedFullCount&&v.animated.activeCount===v.model.activeCount,
         "actual fullscreen increases density within the backend budget and keeps one pool");
     const fullCount=v.model.activeCount;

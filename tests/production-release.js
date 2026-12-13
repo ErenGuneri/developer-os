@@ -28,6 +28,9 @@ try{
     launcher.click();await wait(()=>!doc.querySelector('#app-projects').inert&&entry.preview.opacity===1);
     const shape=boot.engine.shapes.get('app-projects');
     check(Boolean(shape?.settledRecruitment),'the released Projects window initializes Settled on open');
+    const connection=boot.connections.entries.find(item=>item.windowEntry===entry);
+    check(boot.connections.settings.style==='diagonal'&&boot.connections.settings.renderMode==='solid'&&
+        !boot.engine.shapes.has(connection.id),'released default is Diagonal/Solid with no connection particles');
     const outline=boot.outlines.entries.find(item=>item.button===launcher);
     const outlineMembers=boot.engine.getShapeParticles(outline.id);
     launcher.click();await wait(()=>entry.minimized);
@@ -39,7 +42,7 @@ try{
     pi.network.nodes.get('space-odyssey').button.click();
     await wait(()=>pi.showcase.phase==='model','released Space Odyssey source and handoff load');
     const sc=pi.showcase,v=sc.view,pool=v.model,reduced=v.motion.matches;
-    check(v.animated.clipName==='LumiWalk'&&v.model.activeCount===3000,'released showcase starts the approved animated Lumiraptor');
+    check(v.animated.clipName==='LumiWalk'&&v.model.activeCount===3000&&v.settings.zoom===1.70,'released showcase starts Lumiraptor with the new framing and the normal point count');
     check(!sc.host.querySelector('button,input,select,output,progress'),'release visual pane remains control-free');
     if(!reduced){
         v.cycle.elapsed=7.99;await wait(()=>v.animated.clipName==='rig.001|rig.001|rig.001Action'&&!v.presentation.transition,'released automatic forward Orbit');
@@ -60,6 +63,16 @@ try{
     check(manifest.sourceCommit.length===40&&manifest.files.length===74,'release records its exact source and reviewed file set');
     for(const file of ['CNAME','.nojekyll','THIRD_PARTY_ASSETS.md','vendor/three/r187/LICENSE','assets/models/space-odyssey/README.md'])check((await fetch(prefix+'/'+file)).ok,`production includes ${file}`);
     for(const file of ['tests/projects.html','point-cloud-playground.html','PROJECT_CONTEXT.md','AGENTS.md','scripts/release.mjs'])check((await fetch(prefix+'/'+file)).status===404,`production excludes ${file}`);
+    const maximize=entry.preview.panel.querySelector('[data-window-action="maximize"]');
+    maximize.click();
+    await wait(()=>{
+        const count=v.gpu?(v.width*v.height*v.dpr**2>2_000_000?6400:8000):3900;
+        return entry.preview.panel.dataset.fullscreen==='full'&&v.width>=552&&v.model.activeCount===count&&v.model[count-1].participation===1;
+    },'released fullscreen density');
+    check(v.model===pool,'released fullscreen reaches the backend density limit in the same pool');
+    maximize.click();
+    await wait(()=>!entry.preview.panel.dataset.fullscreen&&v.width<300&&v.model.activeCount===3000,'released normal density after restore');
+    check(v.model===pool,'released restore returns to 3,000 points in the same pool');
     if(v.gpu){v.gpu.renderer.forceContextLoss();await wait(()=>v.backendError&&!v.gpu);check(v.model===pool&&v.activeRenderer==='canvas','released context loss preserves the source and Canvas fallback');}
     frame.style.width='390px';frame.style.height='844px';await load('?boot=off');
     doc.querySelector('[aria-controls="app-projects"]').click();await wait(()=>pi.state.view==='explorer'&&!doc.querySelector('#app-projects').inert);

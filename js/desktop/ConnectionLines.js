@@ -2,7 +2,7 @@ import { windowFocusSettings } from "../windows/WindowManager.js";
 import { updateConnectionParticles, yieldConnectionParticles } from "./ConnectionParticles.js";
 
 export const connectionSettings = {
-    style: "straight",
+    style: "diagonal",
     renderMode: "solid",
     particleSpacing: 10,
     lengthHysteresis: 16,

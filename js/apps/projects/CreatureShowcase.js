@@ -1,10 +1,10 @@
 const baseCount = 3000;
-const showcaseZoom = 1.60;
+const showcaseZoom = 1.70;
 const densityTiers = [
     { shortEdge: 0, gpuCount: baseCount, canvasCount: baseCount },
     { shortEdge: 320, gpuCount: 3600, canvasCount: 3300 },
     { shortEdge: 420, gpuCount: 4500, canvasCount: 3600 },
-    { shortEdge: 540, gpuCount: 6000, canvasCount: 3900 }
+    { shortEdge: 540, gpuCount: 8000, canvasCount: 3900 }
 ];
 const densityHysteresis = 12;
 const densityFadeSeconds = 0.35;
@@ -133,9 +133,9 @@ export class CreatureShowcase {
             this.densityTier--;
         }
         const pixels = view.width * view.height * view.dpr ** 2;
-        const gpuLimit = pixels > 2_000_000 ? 5200 : 6000;
         const tier = densityTiers[this.densityTier];
-        const target = view.gpu ? Math.min(tier.gpuCount, gpuLimit) : tier.canvasCount;
+        const gpuCount = pixels > 2_000_000 ? Math.min(tier.gpuCount, 6400) : tier.gpuCount;
+        const target = view.gpu ? gpuCount : tier.canvasCount;
         const morphing = Boolean(view.presentation.transition);
         let count = view.settings.count;
         if (target === this.densityTarget && !this.densityFading && (count === target || morphing)) return;
