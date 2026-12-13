@@ -1,0 +1,373 @@
+{
+  "schema": 1,
+  "sourceCommit": "4f05be6221463fd1d90887b4240d7e653069c978",
+  "sourceTree": "f8660aa3a8fe9e26f3d69985667cba112c4f36ba",
+  "transform": "disable-loopback-preview-entry-points-v1",
+  "files": [
+    {
+      "path": ".nojekyll",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "CNAME",
+      "bytes": 15,
+      "sha256": "8c2dfe41b2e0d40d8f173a11a12ffb01d747a19149d3d3f568a322a55a524ed0"
+    },
+    {
+      "path": "THIRD_PARTY_ASSETS.md",
+      "bytes": 2539,
+      "sha256": "1df32c67aad686344fb378dfaad00ec7449d79fcd681dce79cb16da40bd5145a"
+    },
+    {
+      "path": "assets/icons/about.svg",
+      "bytes": 281,
+      "sha256": "e7fea7c45da0dfbd5db7d7ae6623458335d3d5530b5d1245e233b09ed4ac1b4b"
+    },
+    {
+      "path": "assets/icons/certificates.svg",
+      "bytes": 286,
+      "sha256": "ba9308d94fde2aa0e8ec417a314f672d358c538aa8d215b8fadc879b28b04324"
+    },
+    {
+      "path": "assets/icons/contact.svg",
+      "bytes": 218,
+      "sha256": "d0ed481ee7476ea1210d890e12a8164194018913e2d3c3f57ef78a1de70efb8b"
+    },
+    {
+      "path": "assets/icons/media-player.svg",
+      "bytes": 216,
+      "sha256": "2fd38e587dee7660e9cf122767736cf4d0791e0d13d84d4471f346e42f4ca3f5"
+    },
+    {
+      "path": "assets/icons/projects.svg",
+      "bytes": 234,
+      "sha256": "3170e04d2183e8f427edc2bda9501fd9bfdb3b9f49f9a3ee3e12b6eed078a608"
+    },
+    {
+      "path": "assets/icons/recycle-bin.svg",
+      "bytes": 223,
+      "sha256": "ba328d8a953add03923323a4b3dcd3ff855a047b9468fd7b1572cc8cda88f5d3"
+    },
+    {
+      "path": "assets/icons/resume.svg",
+      "bytes": 214,
+      "sha256": "4a23731551b2da2607055185b895a3b134234ee1afc0f327595dc7fa01c86392"
+    },
+    {
+      "path": "assets/icons/settings.svg",
+      "bytes": 248,
+      "sha256": "592b02a5ea7f5092a572bacd94805bc3dfed46a96c94d45fee9359f8586ce6b3"
+    },
+    {
+      "path": "assets/icons/terminal.svg",
+      "bytes": 206,
+      "sha256": "0f98f8b58bce1ffb8409f1ecbf28b79f2ae4b2f6238417668be5b13e8fbcb68e"
+    },
+    {
+      "path": "assets/models/space-odyssey/Lumiraptor.glb",
+      "bytes": 2108432,
+      "sha256": "170449f02348d93f73862b6845269e74a763e1dcdbe379566c1698537cae9cf3"
+    },
+    {
+      "path": "assets/models/space-odyssey/README.md",
+      "bytes": 2818,
+      "sha256": "aeb4ef41b8891d2368186019349e1774ddecebdb7d3e6ef3d1b0083def17c704"
+    },
+    {
+      "path": "assets/models/space-odyssey/Skywhale.glb",
+      "bytes": 972164,
+      "sha256": "6309175f6ed82240dc07df22b2412b87775d4dcf8a9a72ab1e9a838d9e7b9793"
+    },
+    {
+      "path": "css/application-ui.css",
+      "bytes": 11054,
+      "sha256": "c94832568fa21305aee67de109f2e52b17945bacbe198e7b7041b336807d0e59"
+    },
+    {
+      "path": "css/desktop.css",
+      "bytes": 5463,
+      "sha256": "db3d58c1cecf59b168c62e75a0ed085c83e904f1bf5bc94619ac2314f1acecd7"
+    },
+    {
+      "path": "css/projects.css",
+      "bytes": 11219,
+      "sha256": "0c6f44f38fd0bf7d7802e9fd236b9945d9cfe412967a9098b8c3fa752fc2b663"
+    },
+    {
+      "path": "css/style.css",
+      "bytes": 4390,
+      "sha256": "f6d71139a1e6ff7bbb66e13155d1768c7a9e218012d3b69637e2a183351fdb55"
+    },
+    {
+      "path": "index.html",
+      "bytes": 2866,
+      "sha256": "e23565b486097b935642abffad38c1b619314ab6da22e2a21c876c69d4999d30"
+    },
+    {
+      "path": "js/apps/projects/CreatureShowcase.js",
+      "bytes": 8693,
+      "sha256": "da082203e399281ee28fb148695b82d02d5587560c01f3f6db6a9f3472a44a07"
+    },
+    {
+      "path": "js/apps/projects/CreatureVisualHandoff.js",
+      "bytes": 4152,
+      "sha256": "33f4f0c518d188ffb5ea1c2f2c421f2a2af912bc50431f08362fa39312529bf3"
+    },
+    {
+      "path": "js/apps/projects/ProjectDetail.js",
+      "bytes": 6793,
+      "sha256": "3738991ad6f47c3ae05fd7cb00a926cede7c8dcf6aaacf20c7cd6be5caaf189a"
+    },
+    {
+      "path": "js/apps/projects/ProjectExplorer.js",
+      "bytes": 1677,
+      "sha256": "8bb2c3bce001a909c2c6500de4efa028d49ceef759687cb76f84697a07581069"
+    },
+    {
+      "path": "js/apps/projects/ProjectNetwork.js",
+      "bytes": 6866,
+      "sha256": "274a30df529d83ab42563995da9b0980691d7f791513692667c0ca2177ef35df"
+    },
+    {
+      "path": "js/apps/projects/ProjectNetworkCamera.js",
+      "bytes": 7596,
+      "sha256": "ef312787a7360860d7de0c6adcd7526c386534bb404e9f4780154d3794306926"
+    },
+    {
+      "path": "js/apps/projects/ProjectsApplication.js",
+      "bytes": 7515,
+      "sha256": "ae07c38360fb90243f95e6b33471212f5f5784db06bc4099e34ca3582e60819f"
+    },
+    {
+      "path": "js/apps/projects/projectData.js",
+      "bytes": 1644,
+      "sha256": "18ea74d47603763bb9ceca6b29faf01e74822f6406c462ee793ee05f7d6d0686"
+    },
+    {
+      "path": "js/apps/projects/projectMotionSettings.js",
+      "bytes": 707,
+      "sha256": "74400f095dd609b4821cfc23a0ec6e789aacfd1bb75a114aa1556f2208cb3766"
+    },
+    {
+      "path": "js/apps/projects/projectVisuals.js",
+      "bytes": 3036,
+      "sha256": "11978c30154631b76786ad9480adab5816e281847806d2688f6047e709eb1083"
+    },
+    {
+      "path": "js/apps/projects/spaceOdysseyArtwork.js",
+      "bytes": 5696,
+      "sha256": "f9f453ac91d09ecbfdb23814ade5b422e7534b90e44e64ffcb860d870af4829d"
+    },
+    {
+      "path": "js/desktop/BootSequence.js",
+      "bytes": 12087,
+      "sha256": "bec1d292a564f565ce89618a54891097784b00d5f649b1f6c1236200cb836ba5"
+    },
+    {
+      "path": "js/desktop/ConnectionLines.js",
+      "bytes": 11394,
+      "sha256": "ec880a3a024a6ec65b1793793bf96c52f3298444645bb6ca381f523c1a79d576"
+    },
+    {
+      "path": "js/desktop/ConnectionParticles.js",
+      "bytes": 4278,
+      "sha256": "1a2b7dd61aab99659e8174fcdc0fd59bd249c6d5d6d6a9ad478f64ead7381ab0"
+    },
+    {
+      "path": "js/desktop/LauncherOutlines.js",
+      "bytes": 7639,
+      "sha256": "629572145da10ac210aada81332a33878a1d2e8611120fcf0f9c387c35ca2588"
+    },
+    {
+      "path": "js/desktop/applications.js",
+      "bytes": 1328,
+      "sha256": "42718b8265ab56056b8c140118acd767b3fc20062bf4906c1b7352f29f230ac0"
+    },
+    {
+      "path": "js/engine/DotMatrixEngine.js",
+      "bytes": 18167,
+      "sha256": "3dfb98c188db8006c65a7da220954ad98fb72fd4e5e5308506894043233bf730"
+    },
+    {
+      "path": "js/engine/DotMatrixPerimeter.js",
+      "bytes": 1011,
+      "sha256": "4fc9d1f6a25008f947f97f8d33d20c124b5b6d36751fb840364957eb5e3c8a65"
+    },
+    {
+      "path": "js/engine/DynamicParticleRecruitment.js",
+      "bytes": 6411,
+      "sha256": "79bb6329f11dcd769d6743e208c98915c297d9ab4e24daa9dce71dfa1e00fc9b"
+    },
+    {
+      "path": "js/engine/Particle.js",
+      "bytes": 2762,
+      "sha256": "dd3aba28e2c21556a03f0f7ad331b2a3001e1525d01bef3d10a2704690189cdd"
+    },
+    {
+      "path": "js/engine/ParticleVisuals.js",
+      "bytes": 9654,
+      "sha256": "77f4fbdc6a42271173e487f1e63146cba90098f4ccf02eeeeb9866fd2eda95df"
+    },
+    {
+      "path": "js/engine/RadialWave.js",
+      "bytes": 6237,
+      "sha256": "43992d1bb8f52d4f6a10e519bedf00174ea09857b832bf36b8694693eb38877c"
+    },
+    {
+      "path": "js/engine/RealTimeParticleRecruitment.js",
+      "bytes": 2819,
+      "sha256": "d228c3b61f96312f3c2be0eb44c90f3cff4599b98c26be558f51df7ce2d2facf"
+    },
+    {
+      "path": "js/engine/VirtualCamera.js",
+      "bytes": 6488,
+      "sha256": "3fbdc8284c86e3a8f9d964c51649519dd94c23419a5879e823f8dada20c2307c"
+    },
+    {
+      "path": "js/local/AnimatedGLBAssets.js",
+      "bytes": 3838,
+      "sha256": "4caaad1ab9f674ed9f0e6fc2661d50bd142eb4c1617bfa598a05afa8f0e9b558"
+    },
+    {
+      "path": "js/local/AnimatedModelCycle.js",
+      "bytes": 2108,
+      "sha256": "8da14956b5b63a27708ef225ca7922850ebe0a78ff94c7e336ef2d6525d4562e"
+    },
+    {
+      "path": "js/local/AnimatedSurfaceCloud.js",
+      "bytes": 13466,
+      "sha256": "592293373688234371c9f8bbbb6a94860e699a97af4b602f6e721672a0fc376b"
+    },
+    {
+      "path": "js/local/CreatureOrientationRecovery.js",
+      "bytes": 2554,
+      "sha256": "ea679f36e0fe9832f26b9c4c0861e5b842890767a725a1070c5983b25be18bb3"
+    },
+    {
+      "path": "js/local/GLBValidation.js",
+      "bytes": 4877,
+      "sha256": "247c27444e20da2369968f17dbb90df03edea081501f54b8863d99fab8ee72f8"
+    },
+    {
+      "path": "js/local/LocalCanvasDrawing.js",
+      "bytes": 992,
+      "sha256": "5bb42ca2ea209a4dd4329546f1c079717cb5458e3a0493f467d2507464ac7e80"
+    },
+    {
+      "path": "js/local/LocalParticleScheduler.js",
+      "bytes": 1183,
+      "sha256": "bf1541c1d77c67dcd170314980d14b7a8db7de82acd672127ac91fadbd841488"
+    },
+    {
+      "path": "js/local/PointCloudCanvas.js",
+      "bytes": 24607,
+      "sha256": "f7338e84a2e6e133b2aa58e7cefa2a1d435f75e39226d86c2d6000194cf8d5c3"
+    },
+    {
+      "path": "js/local/PointCloudFrameStats.js",
+      "bytes": 1223,
+      "sha256": "9b5ad7dd000f6c75e892a87714bf1e4ba29a0004266f91cf307b2daa650c35fc"
+    },
+    {
+      "path": "js/local/PointCloudMorph.js",
+      "bytes": 12925,
+      "sha256": "054e997b24d7f50f98e3aa2ef9ea7e1a8b7e0b4a1cf72d17c3fac844f46944a8"
+    },
+    {
+      "path": "js/local/PointCloudProjection.js",
+      "bytes": 5637,
+      "sha256": "b3720382be0af2bba149a9b341b8d743b0a1c82acd829ac77b928e45910c4ae7"
+    },
+    {
+      "path": "js/local/PointCloudRenderer.js",
+      "bytes": 3713,
+      "sha256": "5c76d62c73c77462a7b528a2a57a8a80b05f6cdcf991d387db3b18ec88451791"
+    },
+    {
+      "path": "js/local/PointCloudSources.js",
+      "bytes": 11492,
+      "sha256": "416d3a3d9a9b3d8e7670bf60b2333de00e51beecd68f409e176c4d1e52ec5185"
+    },
+    {
+      "path": "js/local/ThreePointCloudRenderer.js",
+      "bytes": 17389,
+      "sha256": "80581e0d766303770320f17cde707b8892f09ee4acffb4c2f94445407fea7913"
+    },
+    {
+      "path": "js/local/animatedModelPresets.js",
+      "bytes": 1378,
+      "sha256": "9e5808094ee51285118893b36e7acbf5693b33a76fcbd9fc6807da251b491377"
+    },
+    {
+      "path": "js/main.js",
+      "bytes": 5697,
+      "sha256": "f5427773639806838df8209a877092ee5a406d353b20073bedcf52f67cb9c47c"
+    },
+    {
+      "path": "js/ui/tabs.js",
+      "bytes": 1271,
+      "sha256": "720b5467cbeef75d3e64b9c8c90314e565614032edefe5314218cbb1f5dcf935"
+    },
+    {
+      "path": "js/windows/FullscreenController.js",
+      "bytes": 15796,
+      "sha256": "fa1db1860defa6839310ecca5056c337fbc785f013f6c89b3e4e444d96749c41"
+    },
+    {
+      "path": "js/windows/ParticleWindow.js",
+      "bytes": 13555,
+      "sha256": "270d0a8f4cee2cebb85fefdf0779d812a45e9cf4d248e0cb493ad2384521b4fe"
+    },
+    {
+      "path": "js/windows/WindowManager.js",
+      "bytes": 9577,
+      "sha256": "e7ee15ebf3cc06f642b298afa5493da831331a6f41c5904a32ca5567d25db6da"
+    },
+    {
+      "path": "js/windows/createWindowElement.js",
+      "bytes": 1559,
+      "sha256": "c48f23de53c7b9e2341cbfefb59420ea8813af527f8062b50aa929546b0015fd"
+    },
+    {
+      "path": "js/workspace.js",
+      "bytes": 2976,
+      "sha256": "7a14eed290df421edd6761e53e77a588b41b95891f293bba7843c0e2c1d30d8d"
+    },
+    {
+      "path": "vendor/three/r187/LICENSE",
+      "bytes": 1081,
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    },
+    {
+      "path": "vendor/three/r187/README.md",
+      "bytes": 1673,
+      "sha256": "a86223b0872af11971c47e7442a1f9355f511b45686f570e9d5bee1aeee2244a"
+    },
+    {
+      "path": "vendor/three/r187/addons/loaders/GLTFLoader.js",
+      "bytes": 119877,
+      "sha256": "eedeafc3e90a360570045e72005333a2abde65f96bc332be1b05a19d0241460d"
+    },
+    {
+      "path": "vendor/three/r187/addons/utils/BufferGeometryUtils.js",
+      "bytes": 39169,
+      "sha256": "dba1b5dccc418f494eae6f1e731ec82734b2eaf3321b1db04c4321b16c1ea549"
+    },
+    {
+      "path": "vendor/three/r187/addons/utils/SkeletonUtils.js",
+      "bytes": 11551,
+      "sha256": "28017bf37d0ecb0c4be6048db759ff14df729a562464830b064d4cc239c5af17"
+    },
+    {
+      "path": "vendor/three/r187/three.core.js",
+      "bytes": 1474799,
+      "sha256": "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578"
+    },
+    {
+      "path": "vendor/three/r187/three.module.js",
+      "bytes": 658900,
+      "sha256": "104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341"
+    }
+  ]
+}
