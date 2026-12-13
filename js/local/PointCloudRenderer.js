@@ -21,12 +21,12 @@ export class PointCloudRenderer {
             const size = radius * (sizeByDepth ? p.size : 1);
             const depthAlpha = depthShading ? 0.35 + 0.65 * p.depthCue : 1;
             const shade = depthShading ? 0.57 + 0.43 * p.depthCue : 1;
-            const alpha = Math.min(1, opacity * point.opacity * depthAlpha * shade * p.light * brightness);
+            const alpha = Math.min(1, opacity * point.opacity * depthAlpha * shade * p.light * brightness * (point.brightness ?? 1));
             if (alpha < 0.001) continue;
             drawn++;
             if (glowing) {
                 const glow = glowRadius + size;
-                ctx.globalAlpha = alpha * glowIntensity * (point.accent ? 1 : 0.35);
+                ctx.globalAlpha = alpha * glowIntensity * (point.accent ? 1 : 0.35) * (point.glow ?? 1);
                 ctx.drawImage(this.glow, p.x - glow, p.y - glow, glow * 2, glow * 2);
             }
             ctx.globalAlpha = alpha;

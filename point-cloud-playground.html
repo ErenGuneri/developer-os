@@ -35,6 +35,34 @@
             <p class="cloud-shortcut">Drag to rotate. Ctrl + wheel or Zoom adjusts framing.</p>
         </section>
         <form class="cloud-card cloud-controls" id="cloud-controls" aria-label="Point cloud settings">
+            <details open id="animated-models"><summary>Animated Models</summary>
+                <div class="cloud-actions">
+                    <button type="button" class="ui-button" data-creature="lumiraptor">Lumiraptor</button>
+                    <button type="button" class="ui-button" data-creature="skywhale">Skywhale</button>
+                    <label class="ui-button">Load GLB<input type="file" id="animated-file" class="ui-visually-hidden" accept=".glb"></label>
+                </div>
+                <fieldset id="animated-controls" class="cloud-fields" disabled>
+                    <label>Animation clip<select id="animated-clip" class="ui-input"></select></label>
+                    <div class="cloud-actions"><button type="button" id="animated-play" class="ui-button">Pause</button><button type="button" id="animated-restart" class="ui-button">Restart</button></div>
+                    <label><span>Playback speed <output id="animated-speed-value">1×</output></span><input type="range" id="animated-speed" min="0" max="3" step="0.05" value="1"></label>
+                    <label class="ui-check"><input type="checkbox" id="animated-loop" checked>Loop animation</label>
+                    <label>Timeline<input type="range" id="animated-time" min="0" max="2" step="0.001" value="0"><output id="animated-time-value">0 / 0 s</output></label>
+                    <label>Presentation<select class="ui-input" id="animated-presentation"><option value="points">Animated point cloud</option><option value="mesh">Original mesh inspection</option></select></label>
+                    <label>Animation sampling<select class="ui-input" id="animated-frequency"><option value="60">60 Hz</option><option value="30">30 Hz</option><option value="15">15 Hz</option><option value="0">Static pose</option></select></label>
+                    <label class="ui-check"><input type="checkbox" id="animated-root" checked>Remove net root travel</label>
+                    <label class="ui-check"><input type="checkbox" id="animated-accent" checked>Material-based accents</label>
+                    <label><span>Organ brightness <output id="animated-brightness-value">1×</output></span><input type="range" id="animated-brightness" min="0" max="2" step="0.05" value="1"></label>
+                    <label><span>Organ glow <output id="animated-glow-value">1×</output></span><input type="range" id="animated-glow" min="0" max="2" step="0.05" value="1"></label>
+                </fieldset>
+                <p id="animated-status" class="cloud-shortcut" role="status">Choose a creature or a self-contained GLB, up to 16 MiB.</p>
+                <dl class="cloud-performance">
+                    <div><dt>Clip / playback</dt><dd id="animated-diagnostic-time">—</dd></div>
+                    <div><dt>Deformation CPU</dt><dd id="animated-deformation">—</dd></div>
+                    <div><dt>Buffer staging CPU</dt><dd id="animated-buffer">—</dd></div>
+                    <div><dt>Render submission CPU</dt><dd id="animated-render">—</dd></div>
+                </dl>
+                <a class="ui-button" href="./tests/animated-point-cloud-performance.html">Compare animated renderers</a>
+            </details>
             <details open><summary>Performance</summary>
                 <div class="cloud-fields" id="cloud-performance-fields"></div>
                 <dl class="cloud-performance">

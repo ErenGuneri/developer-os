@@ -1,6 +1,7 @@
 import { PointCloudCanvas, pointCloudSettings } from "./PointCloudCanvas.js";
 import { proceduralCloud } from "./PointCloudSources.js";
 import { PointCloudHandoff } from "./PointCloudHandoff.js";
+import { animatedModelControls } from "./animatedModelControls.js";
 
 const cameraFields = [
     ["projection", "Projection", ["perspective", "orthographic"]],
@@ -29,12 +30,16 @@ const form = get("cloud-controls"), object = get("cloud-object"), seed = get("cl
 const status = get("cloud-status"), stat = get("cloud-stat");
 const fields = new Map(), events = new AbortController();
 let file = null, revision = 0;
+let animatedControls, lastReport = -Infinity;
 const performanceStatus = Object.fromEntries(["renderer", "fps", "percentiles", "budget", "resolution", "draw-calls", "backend-status"].map(key => [key, get(`cloud-${key}`)]));
 function report(key, text) {
     const element = performanceStatus[key];
     if (element.textContent !== text) element.textContent = text;
 }
 const view = new PointCloudCanvas(get("cloud-canvas"), { onRender: (count, cloud) => {
+    const now = performance.now();
+    if (now - lastReport < 250 && (cloud.needsFrame || cloud.drag)) return;
+    lastReport = now;
     const { width, height, settings } = cloud;
     const total = Math.min(settings.count, cloud.model.length);
     const text = `${count.toLocaleString()} / ${total.toLocaleString()} ${cloud.gpu ? "submitted" : "visible"} · ${Math.round(width)} × ${Math.round(height)} CSS px · ${settings.projection}`;
@@ -49,8 +54,14 @@ const view = new PointCloudCanvas(get("cloud-canvas"), { onRender: (count, cloud
     report("percentiles", frames ? `${frames.median.toFixed(1)} / ${frames.p95.toFixed(1)} ms` : "—");
     report("backend-status", cloud.backendError ? `Canvas fallback · ${cloud.backendError}` : cloud.loadingGPU ? "Loading Three.js…" : "");
     sync(["x", "y", "z", "zoom"]);
+    animatedControls?.refresh();
 } });
 const handoff = new PointCloudHandoff(view);
+animatedControls = animatedModelControls(view, {
+    seed: () => seed.valueAsNumber, signal: events.signal, sync,
+    beforeLoad: () => { handoff.cancel(); revision++; file = null; },
+    onLoad: () => { object.value = ""; get("cloud-handoff").disabled = true; status.textContent = "Animated surface"; }
+});
 
 function addFields(section, definitions) {
     for (const [key, name, type, max, step] of definitions) {
@@ -96,16 +107,19 @@ function sync(keys = fields.keys()) {
 function listen(element, event, callback) { element.addEventListener(event, callback, { signal: events.signal }); }
 function generate() {
     const next = proceduralCloud(object.value, undefined, seed.valueAsNumber);
+    animatedControls?.leave(); get("cloud-handoff").disabled = false;
     view.setModel(next);
     status.textContent = object.selectedOptions[0].text;
 }
 async function load(asset) {
     handoff.cancel();
+    animatedControls.leave();
     const request = ++revision;
     status.textContent = "Loading local model…";
     try {
         if (await view.load(asset, { seed: seed.valueAsNumber }) && request === revision) {
             object.value = "";
+            get("cloud-handoff").disabled = false;
             status.textContent = asset.name;
         }
     } catch (error) {
@@ -132,6 +146,7 @@ listen(form, "reset", event => {
     handoff.cancel();
     view.configure(pointCloudSettings);
     view.resetView();
+    animatedControls.reset();
     sync();
 });
 listen(object, "change", () => {
@@ -145,7 +160,8 @@ listen(get("cloud-file"), "change", event => {
 });
 listen(seed, "change", () => {
     handoff.cancel();
-    if (file) load(file);
+    if (view.animated) animatedControls.reseed();
+    else if (file) load(file);
     else {
         try { generate(); } catch (error) { status.textContent = error.message; }
     }
@@ -155,7 +171,9 @@ listen(get("cloud-handoff"), "click", () => {
     if (!handoff.start()) status.textContent = "Frame a visible model before morphing.";
 });
 listen(window, "pagehide", event => {
-    if (!event.persisted) { events.abort(); handoff.cancel(); view.dispose(); file = null; }
+    if (!event.persisted) {
+        events.abort(); handoff.cancel(); view.dispose(); file = null;
+    }
 });
 
 export { view, handoff };

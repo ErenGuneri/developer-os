@@ -1,6 +1,7 @@
 import {
     BufferAttribute, BufferGeometry, Camera, DynamicDrawUsage, GLSL3, Matrix3, Points,
-    RawShaderMaterial, Scene, Vector2, Vector3, WebGLRenderer
+    RawShaderMaterial, Scene, Vector2, Vector3, WebGLRenderer, Group, AmbientLight,
+    DirectionalLight, PerspectiveCamera, OrthographicCamera
 } from "../../vendor/three/r187/three.module.js";
 import { rotationMatrix } from "./PointCloudProjection.js";
 
@@ -10,6 +11,7 @@ in vec3 position;
 in vec3 sourceNormal;
 in vec4 appearance;
 in vec3 sourceColor;
+in vec2 materialStyle;
 uniform mat3 rotation;
 uniform vec2 viewport;
 uniform vec3 baseColor, accentColor;
@@ -33,10 +35,10 @@ void main() {
     float cue = clamp((p.z + 1.0) * 0.5, 0.0, 1.0);
     float shade = depthShading ? mix(0.35, 1.0, cue) * mix(0.57, 1.0, cue) : 1.0;
     float light = lighting && hasNormal ? 0.46 + 0.54 * max(0.0, dot(normal, vec3(-0.36, 0.48, 0.8))) : 1.0;
-    alpha = min(1.0, opacity * appearance.x * shade * light * brightness);
+    alpha = min(1.0, opacity * appearance.x * shade * light * brightness * materialStyle.x);
     bodyColor = appearance.z > 0.5 ? sourceColor : mix(baseColor, accentColor, appearance.y);
     bodyRadius = radius * (perspective && sizeByDepth ? clamp(distance / depth, 0.35, 2.2) : 1.0) * dpr;
-    haloAlpha = glowIntensity * mix(0.35, 1.0, appearance.y);
+    haloAlpha = glowIntensity * mix(0.35, 1.0, appearance.y) * materialStyle.y;
     haloRadius = min(pointLimit * 0.5, bodyRadius + glowRadius * dpr);
     spriteRadius = min(pointLimit * 0.5, max(1.0, (haloAlpha > 0.0 ? haloRadius : bodyRadius) + 1.0));
     gl_PointSize = spriteRadius * 2.0;
@@ -73,7 +75,7 @@ const controls = ["distance", "radius", "brightness", "opacity", "glowRadius", "
 export class ThreePointCloudRenderer {
     constructor(canvas, onLoss = () => {}, { readback = false, requireAcceleration = false } = {}) {
         if (activeContexts >= contextLimit) throw new Error("Point cloud WebGL context budget reached.");
-        const context = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false,
+        const context = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: true, stencil: false,
             premultipliedAlpha: true, preserveDrawingBuffer: readback, failIfMajorPerformanceCaveat: requireAcceleration,
             powerPreference: "default" });
         if (!context) throw new Error(requireAcceleration ? "Accelerated WebGL 2 unavailable." : "WebGL 2 unavailable.");
@@ -101,6 +103,7 @@ export class ThreePointCloudRenderer {
         });
         this.material = new RawShaderMaterial({ glslVersion: GLSL3, uniforms: this.uniforms, vertexShader, fragmentShader,
             transparent: true, depthTest: false, depthWrite: false });
+        this.material.defaultAttributeValues.materialStyle = [1, 1];
         this.points = new Points(new BufferGeometry(), this.material);
         this.points.frustumCulled = false;
         this.scene.add(this.points);
@@ -129,9 +132,42 @@ export class ThreePointCloudRenderer {
         geometry.setAttribute("sourceNormal", new BufferAttribute(normals, 3));
         geometry.setAttribute("appearance", new BufferAttribute(appearance, 4));
         geometry.setAttribute("sourceColor", new BufferAttribute(colors, 3));
+        if (model.dynamic) {
+            geometry.attributes.position.setUsage(DynamicDrawUsage);
+            geometry.attributes.sourceNormal.setUsage(DynamicDrawUsage);
+            geometry.attributes.appearance.setUsage(DynamicDrawUsage);
+            geometry.setAttribute("materialStyle", new BufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage));
+        }
+        this.modelRevision = this.appearanceRevision = -1;
         this.index = new BufferAttribute(Uint16Array.from(this.order), 1).setUsage(DynamicDrawUsage);
         this.sorted = false;
         this.sortValid = false;
+    }
+
+    updateDynamic(model, count) {
+        this.bufferUpdateMs = 0;
+        if (!model.dynamic) return;
+        const start = performance.now(), attributes = this.points.geometry.attributes;
+        if (this.modelRevision !== model.revision) {
+            for (let i = 0; i < count; i++) {
+                const p = model[Math.floor(i * model.length / count)], j = i * 3;
+                attributes.position.array[j] = p.x; attributes.position.array[j + 1] = p.y; attributes.position.array[j + 2] = p.z;
+                attributes.sourceNormal.array.set(p.normal, j);
+            }
+            attributes.position.needsUpdate = attributes.sourceNormal.needsUpdate = true;
+            this.modelRevision = model.revision; this.sortValid = false;
+        }
+        if (this.appearanceRevision !== model.appearanceRevision) {
+            for (let i = 0; i < count; i++) {
+                const p = model[Math.floor(i * model.length / count)], j = i * 4;
+                attributes.appearance.array[j] = p.opacity; attributes.appearance.array[j + 1] = Number(p.accent);
+                attributes.materialStyle.array[i * 2] = p.brightness ?? 1;
+                attributes.materialStyle.array[i * 2 + 1] = p.glow ?? 1;
+            }
+            attributes.appearance.needsUpdate = attributes.materialStyle.needsUpdate = true;
+            this.appearanceRevision = model.appearanceRevision;
+        }
+        this.bufferUpdateMs = performance.now() - start;
     }
 
     draw(model, rotation, settings, width, height, dpr) {
@@ -139,6 +175,7 @@ export class ThreePointCloudRenderer {
         const count = Math.min(model.length, settings.count);
         const submitted = settings.opacity && settings.brightness ? count : 0;
         this.upload(model, count);
+        this.updateDynamic(model, count);
         const m = this.matrix;
         const previous = this.lastOrientation;
         if (rotation.x !== previous[0] || rotation.y !== previous[1] || rotation.z !== previous[2]) {
@@ -189,6 +226,39 @@ export class ThreePointCloudRenderer {
         return submitted;
     }
 
+    drawMesh(source, rotation, settings, width, height, dpr) {
+        if (!this.meshScene) {
+            this.meshScene = new Scene(); this.meshRoot = new Group(); this.meshNormalization = new Group();
+            this.meshRoot.add(this.meshNormalization);
+            const light = new DirectionalLight(0xffffff, 2); light.position.set(-2, 3, 4);
+            this.meshScene.add(this.meshRoot, new AmbientLight(0xffffff, 1.5), light);
+            this.perspectiveCamera = new PerspectiveCamera(); this.orthographicCamera = new OrthographicCamera();
+        }
+        if (width !== this.width || height !== this.height || dpr !== this.dpr) {
+            this.width = width; this.height = height; this.dpr = dpr;
+            this.renderer.setSize(Math.max(1, Math.round(width * dpr)), Math.max(1, Math.round(height * dpr)), false);
+        }
+        const perspective = settings.projection === "perspective";
+        const camera = perspective ? this.perspectiveCamera : this.orthographicCamera;
+        if (perspective) {
+            camera.fov = settings.fov; camera.aspect = width / height;
+            camera.zoom = 0.88 * Math.min(width, height) / height * settings.zoom;
+        } else {
+            const scale = Math.min(width, height) * 0.44 / Math.tan(settings.fov * Math.PI / 360) * settings.zoom / settings.distance;
+            camera.left = -width / (2 * scale); camera.right = -camera.left;
+            camera.top = height / (2 * scale); camera.bottom = -camera.top;
+        }
+        camera.near = settings.near; camera.far = 100; camera.position.set(0, 0, settings.distance); camera.updateProjectionMatrix();
+        this.meshRoot.rotation.set(rotation.x, rotation.y, rotation.z, "ZYX");
+        this.meshNormalization.scale.setScalar(source.scale);
+        this.meshNormalization.position.copy(source.center).multiplyScalar(-source.scale);
+        this.meshNormalization.add(source.scene);
+        try { this.renderer.render(this.meshScene, camera); }
+        finally { this.meshNormalization.remove(source.scene); source.scene.updateMatrixWorld(true); }
+        this.bufferUpdateMs = 0;
+        return Math.min(source.model.length, settings.count);
+    }
+
     get drawCalls() { return this.renderer.info.render.calls; }
 
     dispose() {
@@ -198,6 +268,7 @@ export class ThreePointCloudRenderer {
         this.scene.remove(this.points);
         this.points.geometry.dispose();
         this.material.dispose();
+        this.meshScene?.clear();
         if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss();
         this.renderer.dispose();
         this.canvas.width = this.canvas.height = 0;

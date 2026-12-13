@@ -88,6 +88,7 @@ export class PointCloudCanvas {
     get needsFrame() {
         if (!this.canDraw) return false;
         if (this.dirty || this.pendingSize && !this.layoutPaused) return true;
+        if (this.animated?.moving && !this.motion.matches && !this.motionPaused) return true;
         if (!this.model.length || !this.width || !this.height || this.motion.matches || this.motionPaused || this.drag) return false;
         const { motionMode, speed } = this.settings;
         return Boolean(this.velocity.x || this.velocity.y || motionMode === "auto" && speed ||
@@ -119,12 +120,43 @@ export class PointCloudCanvas {
         const next = asNormalizedCloud(model);
         this.loadController?.abort();
         this.loadController = null;
+        this.animated?.dispose(); this.animated = null; this.meshInspection = false;
         this.model = next;
         this.frames.reset();
         this.buffer.records.length = this.buffer.visible.length = 0;
         this.invalidate();
     }
+    async loadGLB(source, options = {}) {
+        if (this.disposed) return false;
+        const controller = new AbortController();
+        this.loadController?.abort(); this.loadController = controller;
+        let asset, animated;
+        try {
+            const [{ acquireAnimatedAsset }, { AnimatedSurfaceCloud }] = await Promise.all([
+                import("./AnimatedGLBAssets.js"), import("./AnimatedSurfaceCloud.js")]);
+            if (controller.signal.aborted) return false;
+            asset = await acquireAnimatedAsset(source);
+            if (controller.signal.aborted) { asset.release(); return false; }
+            animated = new AnimatedSurfaceCloud(asset, options);
+            if (controller.signal.aborted || this.disposed) { animated.dispose(); return false; }
+            this.animated?.dispose();
+            this.animated = animated; this.meshInspection = false; this.model = animated.model;
+            animated.seek(0, this.settings.count);
+            this.frames.reset(); this.buffer.records.length = this.buffer.visible.length = 0;
+            this.invalidate(); return true;
+        } catch (error) {
+            if (animated) animated.dispose(); else asset?.release();
+            if (controller.signal.aborted) return false;
+            throw error;
+        } finally { if (this.loadController === controller) this.loadController = null; }
+    }
+    configureAnimation(patch) { if (this.animated) { this.animated.configure(patch); this.invalidate(); } }
+    setAnimationClip(name) { if (this.animated) { this.animated.selectClip(name); this.invalidate(); } }
+    seekAnimation(time) { if (this.animated) { this.animated.seek(time, this.settings.count); this.invalidate(); } }
+    configureMaterialAccent(patch) { if (this.animated) { this.animated.setAppearance(patch); this.invalidate(); } }
+    setMeshInspection(enabled) { this.meshInspection = Boolean(enabled && this.animated); this.invalidate(); }
     async load(file, { seed = 14 } = {}) {
+        if (/\.glb$/i.test(file?.name)) return this.loadGLB(file, { seed });
         if (this.disposed) return false;
         this.loadController?.abort();
         const controller = this.loadController = new AbortController();
@@ -283,10 +315,15 @@ export class PointCloudCanvas {
                 this.resize(this.width, this.height);
             }
         }
+        if (this.animated && !this.motionPaused) {
+            const changed = this.animated.update(this.motion.matches ? 0 : Math.min(dt, 0.05), this.settings.count);
+            if (changed) this.dirty = true;
+        }
         if (!this.needsFrame || this.motion.matches || this.motionPaused || this.drag || !dt) return;
         dt = Math.min(dt, 0.05);
         const { motionMode, speed } = this.settings;
         const velocity = this.velocity, decay = Math.exp(-8 * dt), turn = (1 - decay) / 8;
+        const oldX = this.orientation.x, oldY = this.orientation.y, oldFollowX = this.follow.x, oldFollowY = this.follow.y;
         this.orientation.x = (this.orientation.x + velocity.x * turn) % tau;
         this.orientation.y = (this.orientation.y + velocity.y * turn + (motionMode === "auto" ? speed * dt : 0)) % tau;
         velocity.x = Math.abs(velocity.x * decay) < 0.005 ? 0 : velocity.x * decay;
@@ -296,7 +333,7 @@ export class PointCloudCanvas {
             this.follow.x = Math.abs(x - this.follow.x) < 0.0005 ? x : x + (this.follow.x - x) * decay;
             this.follow.y = Math.abs(y - this.follow.y) < 0.0005 ? y : y + (this.follow.y - y) * decay;
         }
-        this.dirty = true;
+        if (oldX !== this.orientation.x || oldY !== this.orientation.y || oldFollowX !== this.follow.x || oldFollowY !== this.follow.y) this.dirty = true;
     }
     renderOrientation() {
         this.projectedRotation ??= {};
@@ -313,10 +350,13 @@ export class PointCloudCanvas {
     render() {
         if (!this.canDraw || !this.width || !this.dirty) return false;
         this.ensureGPU();
+        const renderStart = performance.now();
         let drawn;
         if (this.gpu) {
             try {
-                drawn = this.gpu.draw(this.model, this.renderOrientation(), this.settings, this.width, this.height, this.dpr);
+                drawn = this.meshInspection && this.animated
+                    ? this.gpu.drawMesh(this.animated, this.renderOrientation(), this.settings, this.width, this.height, this.dpr)
+                    : this.gpu.draw(this.model, this.renderOrientation(), this.settings, this.width, this.height, this.dpr);
                 this.canvas.style.opacity = "0";
             } catch (error) {
                 this.handleGPUFailure(error);
@@ -328,6 +368,7 @@ export class PointCloudCanvas {
             drawn = this.renderer.draw(visible, this.settings, this.width, this.height, this.dpr);
         }
         this.dirty = false;
+        this.renderMs = performance.now() - renderStart;
         if (this.needsFrame || this.drag) this.frames.record(performance.now());
         else this.frames.reset();
         this.onRender?.(drawn, this);
@@ -343,6 +384,7 @@ export class PointCloudCanvas {
         this.resizeObserver.disconnect(); this.intersectionObserver.disconnect();
         if (!this.external) localParticleScheduler.remove(this);
         this.releaseGPU();
+        this.animated?.dispose(); this.animated = null;
         this.renderer.dispose();
         this.model = [];
         this.buffer.records.length = this.buffer.visible.length = 0;
