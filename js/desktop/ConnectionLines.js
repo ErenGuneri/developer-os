@@ -3,7 +3,7 @@ import { updateConnectionParticles, yieldConnectionParticles } from "./Connectio
 
 export const connectionSettings = {
     style: "diagonal",
-    renderMode: "hybrid",
+    renderMode: "solid",
     particleSpacing: 10,
     lengthHysteresis: 16,
     maxParticleSpacing: 24,

@@ -45,7 +45,8 @@ export class PointCloudRenderer {
             const size = (resolved ? point.radius : radius) * (sizeByDepth ? p.size : 1);
             const depthAlpha = depthShading ? 0.35 + 0.65 * p.depthCue : 1;
             const shade = depthShading ? 0.57 + 0.43 * p.depthCue : 1;
-            const alpha = Math.min(1, (resolved ? 1 : opacity * brightness) * point.opacity * depthAlpha * shade * p.light * (point.brightness ?? 1));
+            const alpha = Math.min(1, (resolved ? 1 : opacity * brightness) * point.opacity * (point.participation ?? 1) *
+                depthAlpha * shade * p.light * (point.brightness ?? 1));
             if (alpha < 0.001) continue;
             drawn++;
             const bodyColor = resolved ? this.color(point.rgb) : point.color ?? (point.accent ? accentColor : baseColor);

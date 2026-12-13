@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "sourceCommit": "628f590d2d5633bb33484dcf3f79a7941b5f188d",
-  "sourceTree": "28723f9d9facc56122d3022f3b5f1ec3175379c2",
+  "sourceCommit": "437afca19f29affd17aec4f0b9ea5a14cba59d36",
+  "sourceTree": "d858b14e80f752ef46c8053ae575c0cb62599ad4",
   "transform": "disable-loopback-preview-entry-points-v1",
   "files": [
     {
@@ -106,13 +106,13 @@
     },
     {
       "path": "js/apps/projects/CreatureShowcase.js",
-      "bytes": 8693,
-      "sha256": "da082203e399281ee28fb148695b82d02d5587560c01f3f6db6a9f3472a44a07"
+      "bytes": 11630,
+      "sha256": "a187b38ec0ff9af415d0a906879fdc53dd33f6dbd1f53c047a3f18c0778a654d"
     },
     {
       "path": "js/apps/projects/CreatureVisualHandoff.js",
-      "bytes": 4152,
-      "sha256": "33f4f0c518d188ffb5ea1c2f2c421f2a2af912bc50431f08362fa39312529bf3"
+      "bytes": 4191,
+      "sha256": "a9d0328143a9f357af574a77c374c2935bb5bc18caa1bf5bd9867abb4c567443"
     },
     {
       "path": "js/apps/projects/ProjectDetail.js",
@@ -166,8 +166,8 @@
     },
     {
       "path": "js/desktop/ConnectionLines.js",
-      "bytes": 11394,
-      "sha256": "ec880a3a024a6ec65b1793793bf96c52f3298444645bb6ca381f523c1a79d576"
+      "bytes": 11393,
+      "sha256": "5ef2251cd6ec29fef37c0839d2a28007c13c05fc6dc91ceea3b66263717b8feb"
     },
     {
       "path": "js/desktop/ConnectionParticles.js",
@@ -241,8 +241,8 @@
     },
     {
       "path": "js/local/AnimatedSurfaceCloud.js",
-      "bytes": 13466,
-      "sha256": "592293373688234371c9f8bbbb6a94860e699a97af4b602f6e721672a0fc376b"
+      "bytes": 14815,
+      "sha256": "7df94b7aa2ed439e2337bae1761773c5eed234e19e28f34b90465e35eb36a41f"
     },
     {
       "path": "js/local/CreatureOrientationRecovery.js",
@@ -266,8 +266,8 @@
     },
     {
       "path": "js/local/PointCloudCanvas.js",
-      "bytes": 24607,
-      "sha256": "f7338e84a2e6e133b2aa58e7cefa2a1d435f75e39226d86c2d6000194cf8d5c3"
+      "bytes": 24620,
+      "sha256": "c8eb89e7933b8177f32095e7f21711c9b037f36aff80fb0e789a0e96b96fb3ae"
     },
     {
       "path": "js/local/PointCloudFrameStats.js",
@@ -276,18 +276,18 @@
     },
     {
       "path": "js/local/PointCloudMorph.js",
-      "bytes": 12925,
-      "sha256": "054e997b24d7f50f98e3aa2ef9ea7e1a8b7e0b4a1cf72d17c3fac844f46944a8"
+      "bytes": 13671,
+      "sha256": "9b68eaffbd8b93165901fbd8f50d143a8fa9b0216296afbbea31e554faf047e7"
     },
     {
       "path": "js/local/PointCloudProjection.js",
-      "bytes": 5637,
-      "sha256": "b3720382be0af2bba149a9b341b8d743b0a1c82acd829ac77b928e45910c4ae7"
+      "bytes": 5697,
+      "sha256": "afb9b23612031db990dc0957fa0b706df666b6824a98a46a576ebddc183b89ab"
     },
     {
       "path": "js/local/PointCloudRenderer.js",
-      "bytes": 3713,
-      "sha256": "5c76d62c73c77462a7b528a2a57a8a80b05f6cdcf991d387db3b18ec88451791"
+      "bytes": 3758,
+      "sha256": "6d980b9f2076d94f1ad26948974054a14ddbf5220c449af8195fcf3c52adb83f"
     },
     {
       "path": "js/local/PointCloudSources.js",
@@ -296,8 +296,8 @@
     },
     {
       "path": "js/local/ThreePointCloudRenderer.js",
-      "bytes": 17389,
-      "sha256": "80581e0d766303770320f17cde707b8892f09ee4acffb4c2f94445407fea7913"
+      "bytes": 17414,
+      "sha256": "d7929997d8d793541e01702aa67e33c548d80c3a1b31daeb2f9f1e91eb3f9412"
     },
     {
       "path": "js/local/animatedModelPresets.js",

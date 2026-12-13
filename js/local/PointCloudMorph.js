@@ -57,7 +57,8 @@ export class PointCloudMorph {
         this.source = source; this.transition = null; this.model.morphing = false; this.progress = 1;
         this.count = Math.min(settings.count, source.model.length, this.capacity);
         source.seek(source.time, this.count);
-        for (let i=0;i<this.count;i++) this.map[i] = Math.floor(i * source.model.length / this.count);
+        if (source.sampleOrder) this.map.set(source.sampleOrder.slice(0,this.capacity));
+        else for (let i=0;i<this.count;i++) this.map[i] = Math.floor(i * source.model.length / this.count);
         this.lastRevision = this.lastAppearance = -1; this.lastSettings = null;
         this.sync(settings, this.count);
     }
@@ -65,8 +66,13 @@ export class PointCloudMorph {
         if (this.transition || this.disposed) return false;
         count = Math.min(count, this.source.model.length, this.capacity);
         if (count !== this.count) {
-            this.count = count; if(this.source.activeCount!==count)this.source.seek(this.source.time, count);
-            for (let i=0;i<count;i++) this.map[i] = Math.floor(i * this.source.model.length / count);
+            this.count = count;
+            if (this.source.sampleOrder) {
+                if (this.source.activeCount !== count) this.source.updateGeometry(count, this.map);
+            } else {
+                if (this.source.activeCount !== count) this.source.seek(this.source.time, count);
+                for (let i=0;i<count;i++) this.map[i] = Math.floor(i * this.source.model.length / count);
+            }
             this.lastRevision = this.lastAppearance = -1;
         }
         const geometry = this.lastRevision !== this.source.model.revision;
@@ -85,11 +91,11 @@ export class PointCloudMorph {
         this.lastRevision=this.source.model.revision; this.lastAppearance=this.source.model.appearanceRevision; this.lastSettings=settings;
         return true;
     }
-    begin(source, settings, choreography = orbit3DDefaults, orientation = {x:0,y:0,z:0}, immediate = false) {
+    begin(source, settings, choreography = orbit3DDefaults, orientation = {x:0,y:0,z:0}, immediate = false, startTime = source.time) {
         const s = validateOrbit3D({ ...orbit3DDefaults, ...choreography });
         const previousCount = this.model.activeCount;
         const count = Math.min(settings.count, source.model.length, this.capacity), total = Math.max(previousCount,count);
-        source.seek(source.time,count);
+        source.seek(startTime,count);
         const started=performance.now();
         // Newly activated identities inherit a visible start, with zero alpha.
         for(let i=previousCount;i<total;i++) {
@@ -105,7 +111,7 @@ export class PointCloudMorph {
             for(let k=0;k<3;k++){this.start[j+3+k]=p.normal[k];this.start[j+6+k]=p.rgb[k];this.start[j+9+k]=p.glowRGB[k];}
             this.start[j+12]=p.opacity;this.start[j+13]=p.brightness;this.start[j+14]=p.glow;this.start[j+15]=p.radius;this.start[j+16]=p.glowRadius;
         }
-        const destinationIndex = i => Math.floor(i * source.model.length / count);
+        const destinationIndex = i => source.sampleOrder?.[i] ?? Math.floor(i * source.model.length / count);
         const min=[Infinity,Infinity,Infinity], max=[-Infinity,-Infinity,-Infinity];
         for(let i=0;i<total;i++) {expandBounds(this.model[i],min,max);expandBounds(source.model[destinationIndex(i%count)],min,max);}
         const bounds={min,max}, origin=spatialOrder(this.model,count,i=>i,bounds), destination=spatialOrder(source.model,count,destinationIndex,bounds);
@@ -123,6 +129,12 @@ export class PointCloudMorph {
     }
     finish() {
         const tr=this.transition; if(!tr) return;
+        const order=this.source.sampleOrder;
+        if (order) {
+            // The matched prefix is a permutation of the base destination.
+            // Restore the distinct extra bindings once the outgoing points are gone.
+            for (let i=tr.count;i<Math.min(this.capacity,order.length);i++) this.map[i]=order[i];
+        }
         this.transition=null; this.model.morphing=false; this.progress=1;
         this.lastRevision=this.lastAppearance=-1; this.lastSettings=null;
         this.sync(tr.appearance,tr.count);
@@ -171,7 +183,8 @@ export class PointCloudMorph {
         } else {
             this.resume=Math.min(0.18,(this.resume??0.18)+dt);
             const revision=this.source.model.revision;
-            this.source.update(dt*smooth(this.resume/0.18),Math.min(settings.count,this.source.model.length,this.capacity));
+            this.source.update(dt*smooth(this.resume/0.18),Math.min(settings.count,this.source.model.length,this.capacity),
+                this.source.sampleOrder ? this.map : undefined);
             if(revision!==this.source.model.revision)deformation=this.source.deformationMs??0;
             changed=this.sync(settings);
         }
