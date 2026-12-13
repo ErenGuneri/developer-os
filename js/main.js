@@ -81,6 +81,7 @@ const { engine, windows, camera, start, setPointerEnabled } = createWorkspace(ca
 });
 outlines = new LauncherOutlines(engine, launcher, windows.shapeLayers);
 connections = new ConnectionLines(document.getElementById("desktop-connections"), engine, launcher, windows);
+windows.beforeWindowParticles = (id, count) => outlines.yieldForWindow(id, count);
 connections.setStyle(options.get("connections"));
 connections.setRenderMode(options.get("connectionRender"));
 new FullscreenController({ engine, camera, manager: windows, launcher,
@@ -113,7 +114,7 @@ for (const app of launcherApps) {
     const content = app.createContent();
     const panel = createWindowElement(windowContainer, { id, title: app.title, content });
     if (app === uiPreview?.uiPreviewApplication) uiPreview.enableWindowPreview(panel);
-    const entry = windows.register(new ParticleWindow(engine, panel), {
+    const entry = windows.register(new ParticleWindow(engine, panel, { workspaceResize: true }), {
         launcher: button,
         label: app.title,
         size: { width: app.width, height: app.height }

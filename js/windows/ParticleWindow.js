@@ -38,7 +38,7 @@ export function getWindowArea(index, width, height) {
 }
 
 export class ParticleWindow {
-    constructor(engine, panel) {
+    constructor(engine, panel, { workspaceResize = false } = {}) {
         this.engine = engine;
         this.panel = panel;
         this.members = [];
@@ -49,6 +49,7 @@ export class ParticleWindow {
         this.geometry = null;
         this.restoreGeometry = null;
         this.gesture = null;
+        this.workspaceResize = workspaceResize;
 
         this.bindHandle(panel.querySelector(".window-titlebar"), false);
         this.bindHandle(panel.querySelector(".window-resize-handle"), true);
@@ -59,13 +60,14 @@ export class ParticleWindow {
     }
 
     fitGeometry(area, widthLimit, heightLimit, spacingLimit = Infinity) {
+        const maxWidth = Math.min(widthLimit, area.width - settings.margin * 2);
+        const maxHeight = Math.min(heightLimit, area.height - settings.margin * 2);
+        this.beforeAllocation?.(2 * (Math.floor(maxWidth / settings.spacing) + Math.floor(maxHeight / settings.spacing)));
         const count = this.engine.getAvailableParticleCount(this.panel.id);
         if (count < 4) {
             return null;
         }
 
-        const maxWidth = Math.min(widthLimit, area.width - settings.margin * 2);
-        const maxHeight = Math.min(heightLimit, area.height - settings.margin * 2);
         // Use a common spacing for all four edges and keep the outline within the pool.
         const spacing = Math.max(settings.spacing, Math.ceil(2 * (maxWidth + maxHeight) / count));
         const columns = Math.floor(maxWidth / spacing);
@@ -88,6 +90,7 @@ export class ParticleWindow {
             : this.geometry
                 ? this.clampGeometry(this.geometry, workspace)
                 : this.initialGeometry(area, size);
+        if (geometry) this.beforeAllocation?.(2 * (geometry.columns + geometry.rows));
         if (!geometry || !this.formPerimeter(geometry.x, geometry.y, geometry.columns, geometry.rows, geometry.spacing)) {
             return false;
         }
@@ -283,12 +286,13 @@ export class ParticleWindow {
         this.beforeResize?.();
         const geometry = this.geometry;
         const { x, y, spacing } = geometry;
-        const maxWidth = Math.min(Math.max(settings.maxWidth, geometry.columns * spacing),
+        const maxWidth = Math.min(this.workspaceResize ? Infinity : Math.max(settings.maxWidth, geometry.columns * spacing),
             this.workspace.x + this.workspace.width - settings.margin - x);
-        const maxHeight = Math.min(Math.max(settings.maxHeight, geometry.rows * spacing),
+        const maxHeight = Math.min(this.workspaceResize ? Infinity : Math.max(settings.maxHeight, geometry.rows * spacing),
             this.workspace.y + this.workspace.height - settings.margin - y);
         let columns = clamp(Math.round(width / spacing), Math.ceil(settings.minWidth / spacing), Math.floor(maxWidth / spacing));
         let rows = clamp(Math.round(height / spacing), Math.ceil(settings.minHeight / spacing), Math.floor(maxHeight / spacing));
+        this.beforeAllocation?.(2 * (columns + rows));
         const maxSteps = Math.floor(this.engine.getAvailableParticleCount(this.panel.id) / 2);
 
         if (columns + rows > maxSteps) {

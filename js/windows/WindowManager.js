@@ -38,6 +38,7 @@ export class WindowManager {
         };
         this.stack.push(entry);
         preview.beforeResize = () => this.beforeWindowGeometry?.();
+        preview.beforeAllocation = count => this.beforeWindowParticles?.(panel.id, count);
         this.shapeLayers.set(panel.id, entry.layer);
 
         launcher.addEventListener("click", () => this.open(entry));

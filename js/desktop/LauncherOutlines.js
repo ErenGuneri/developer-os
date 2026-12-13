@@ -64,6 +64,25 @@ export class LauncherOutlines {
         this.dirty = false;
     }
 
+    yieldForWindow(windowId, count) {
+        // Decorations yield only on actual shortage. Keep retained rectangles
+        // untouched during ordinary open/resize operations with enough free dots.
+        if (this.engine.getAvailableParticleCount(windowId) >= count) return;
+        for (const entry of [...this.entries].sort((a, b) => a.brightness - b.brightness)) {
+            if (this.engine.getAvailableParticleCount(windowId) >= count) break;
+            const shape = this.engine.shapes.get(entry.id);
+            if (!shape) continue;
+            this.engine.releaseShape(entry.id);
+            for (const particle of shape.returning.keys()) {
+                if (this.engine.particleOwners.get(particle) === shape) this.engine.particleOwners.delete(particle);
+            }
+            this.engine.shapes.delete(entry.id);
+            this.engine.particleAvailabilityVersion++;
+            entry.key = null;
+            entry.button.dataset.outlined = "false";
+        }
+    }
+
     update(deltaTime) {
         if (this.suspended) return;
         const engine = this.engine;
@@ -91,7 +110,7 @@ export class LauncherOutlines {
             const { button, id, rect } = entry;
             const state = button.dataset.windowState;
             const interactive = entry.hovered || button.matches(":focus-visible");
-            const wanted = rect && state !== "minimized" && (state === "open" || interactive);
+            const wanted = rect && (state === "open" || state === "minimized" || interactive);
             const brightness = button.dataset.active === "true" ? settings.activeBrightness
                 : interactive ? settings.hoverBrightness : settings.inactiveBrightness;
             entry.brightness += Math.sign(brightness - entry.brightness) * Math.min(

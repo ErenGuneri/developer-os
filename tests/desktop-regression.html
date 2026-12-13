@@ -16,6 +16,7 @@ import { runFullscreenChecks } from "./fullscreen-regression.js";
 import { runRadialChecks } from "./radial-regression.js";
 import { runBootChecks, runProductionBootChecks } from "./boot-regression.js";
 import { runBootCenteringChecks } from "./boot-centering.js";
+import { runDesktopPolishChecks } from "./desktop-polish.js";
 
 const checks = [];
 function check(value, name) {
@@ -32,6 +33,7 @@ try {
     runCameraChecks(check);
     runVisualChecks(check);
     runConnectionChecks(check);
+    runDesktopPolishChecks(check);
     const canvas = document.createElement("canvas");
     canvas.style.cssText = "width:1200px;height:800px";
     document.body.append(canvas);
@@ -101,7 +103,10 @@ try {
     button.dataset.windowState = "minimized";
     entry.hovered = true;
     outlines.update(1);
-    check(!engine.shapes.get(entry.id).active, "minimized overrides hover");
+    check(engine.shapes.get(entry.id).active && entry.brightness > 135, "minimized retains hover highlight");
+    button.dataset.windowState = "closed";
+    entry.hovered = false;
+    outlines.update(1);
     engine.clearPointer();
     for (let i = 0; i < 240; i++) engine.update(1 / 60);
     check(members.every((p, i) => p.x === homes[i][0] && p.y === homes[i][1] && !engine.particleOwners.has(p)), "release settles at original homes");
@@ -183,7 +188,9 @@ try {
     check(hasConnectionEndpoint(), "restored connection endpoint follows real panel perimeter");
     app.querySelector('[data-window-action="minimize"]').click();
     await tick(2);
-    check(buttons[0].dataset.windowState === "minimized" && buttons[0].dataset.outlined === "false", "desktop minimize releases outline");
+    check(buttons[0].dataset.windowState === "minimized" && buttons[0].dataset.outlined === "true", "desktop minimize retains outline");
+    await tick(20);
+    check(!hasConnectionEndpoint(), "minimized app has no window connection after retraction");
     buttons[0].click();
     check(buttons[0].dataset.windowState === "open", "launcher restores minimized app");
     app.querySelector('[data-window-action="close"]').click();
@@ -218,6 +225,13 @@ try {
     await tick();
     const gridConnections = iframe.contentDocument.getElementById("desktop-connections");
     check(gridConnections.getContext("2d").getImageData(0, 0, gridConnections.width, gridConnections.height).data.some((v, i) => i % 4 === 3 && v), "grid layout also renders connections");
+    iframe.contentDocument.getElementById("app-projects").querySelector('[data-window-action="minimize"]').click();
+    await tick(30);
+    check(grid[0].dataset.outlined === "true", "grid layout retains minimized particle rectangle");
+    iframe.style.width = "600px";
+    await tick(30);
+    check(grid[0].dataset.outlined === "true", "responsive top launcher reforms minimized rectangle");
+    iframe.style.width = "1200px";
     iframe.src = "../playground.html";
     await new Promise(resolve => iframe.onload = resolve);
     const playground = iframe.contentDocument;
