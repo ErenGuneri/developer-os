@@ -173,7 +173,7 @@ export class ThreePointCloudRenderer {
         if (this.appearanceRevision !== model.appearanceRevision) {
             for (let i = 0; i < count; i++) {
                 const p = model[model.presentation ? i : Math.floor(i * model.length / count)], j = i * 4;
-                attributes.appearance.array[j] = p.opacity; attributes.appearance.array[j + 1] = Number(p.accent);
+                attributes.appearance.array[j] = p.opacity * (p.participation ?? 1); attributes.appearance.array[j + 1] = Number(p.accent);
                 attributes.materialStyle.array[i * 2] = p.brightness ?? 1;
                 attributes.materialStyle.array[i * 2 + 1] = p.glow ?? 1;
                 if(model.resolvedAppearance) {

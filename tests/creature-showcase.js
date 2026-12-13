@@ -45,10 +45,19 @@ try {
     }
     await wait(()=>sc.phase==="model"&&!sc.handoff,"production model and particle entry complete");v=sc.view;
     check(v.animated.clipName==="LumiWalk"&&v.model.activeCount===3000,"actual Space Odyssey starts with Lumiraptor/LumiWalk and approved point budget");
+    check(v.settings.zoom===1.60&&sc.modules.creaturePresets.lumiraptor.appearance.zoom===1.45,
+        "production-specific framing brings the creature closer while the playground preset stays unchanged");
     check(!sc.host.querySelector("button,input,select,output,progress")&&!sc.host.textContent.trim(),"production visual pane has only artwork and canvas, no controls or instructions");
     check(v.cycleInteraction==="temporary"&&v.orientationRecovery.settings.idleDelay===2,"production opts into temporary inspection and the existing Auto Return");
     const pool=v.model,source=v.animated,reduced=v.motion.matches;
     advance=sc.update.bind(sc);sc.update=()=>{};
+    const {boot}=await iframe.contentWindow.eval(`import(${JSON.stringify(new URL("../js/main.js",import.meta.url).href)})`);
+    const entry=boot.connections.manager.stack.find(e=>e.preview.panel.id==="app-projects");
+    const resize=async(width,height,expected)=>{
+        entry.preview.moveTo(entry.preview.workspace.x+17,entry.preview.workspace.y+17);
+        entry.preview.resizeTo(width,height);
+        await wait(()=>{advance(0);return expected(v.width);},`manual-size pane measurement for ${width}×${height}`);
+    };
     if(!reduced){
         const before=new Map(v.project().map(p=>[p.id,{x:p.x,y:p.y}]));sc.startHandoff(false);
         const handoff=sc.handoff;handoff.progress=0;handoff.paint();
@@ -87,11 +96,25 @@ try {
         const transition=v.presentation.transition;check(near(transition.duration,2.3)&&v.animated===preparedSky,"production uses the approved duration plus stagger and reuses its prepared source");
         v.drag={id:7,time:0};v.orientationRecovery.interact(true);const p=v.presentation.progress;step(0.6);
         check(v.presentation.transition===transition&&v.presentation.progress>p&&v.model===pool,"drag never pauses, restarts or cancels an active 3D creature morph");
+        await resize(1040,840,w=>w>=432);
+        step(0.1);
+        check(v.presentation.transition===transition&&v.settings.count===3000&&v.presentation.progress>p,
+            "growing the real pane during Orbit queues new slots without changing its assignment or clock");
         v.endDrag(null,true);step(1.7);
         check(!v.presentation.transition&&v.cycle.elapsed===0,"new creature dwell waits for actual morph completion and remaining inspection delay");
+        const expandedCount=v.gpu?4500:3600;
+        check(v.settings.count===expandedCount&&v.model===pool&&v.model[expandedCount-1].participation>0&&v.model[expandedCount-1].participation<1,
+            "queued density fades in on the same pool after Orbit reaches its endpoint");
         step(0.2);check(v.cycle.elapsed===0,"interaction during morph gates the next creature's dwell");step(0.2);
         check(v.cycle.elapsed>0&&v.model.slice(0,3000).every(p=>near(p.rgb[0],176/255)&&near(p.glowRGB[2],1)),"Skywhale settles to its purple palette and dwell resumes during recovery");
-        v.cycle.elapsed=7.99;step(0.02);await wait(()=>sc.pending);step(0.01);await frame();step(2.4);
+        v.cycle.elapsed=7.99;step(0.02);await wait(()=>sc.pending);step(0.01);
+        const reverse=v.presentation.transition;
+        await resize(640,410,w=>w<300);
+        step(0.4);
+        check(reverse&&v.presentation.transition===reverse&&v.model.activeCount===expandedCount&&v.model[expandedCount-1].participation===0,
+            "shrinking the pane fades its extra points during the original Orbit without cutting its working range");
+        step(2);
+        check(v.model.activeCount===3000,"the completed reverse Orbit trims the inactive tail");
         check(v.animated===source&&sc.sources.size===2&&v.model===pool&&(!geometry||v.gpu.points.geometry===geometry),"reverse cycle reuses both prepared sources, one persistent pool and one GPU geometry");
         v.cycle.elapsed=7.99;step(0.02);await wait(()=>sc.pending);v.cycle.configure({paused:true});await wait(()=>!v.cycle.pending);
         v.inspectOrientation();step(4);
@@ -107,9 +130,41 @@ try {
     check(v.animated.time===saved.time&&v.cycle.elapsed===saved.dwell&&v.presentation.progress===saved.progress,"minimized skeleton, dwell and morph clocks preserve elapsed progress");
     doc.querySelector('[aria-controls="app-projects"]').click();await wait(()=>v.visible);step(0.01);
     check(v.model===pool,"restore retains the existing presentation without hidden-time catch-up");
-    button("maximize").click();await wait(()=>doc.querySelector("#app-projects").dataset.fullscreen==="full");step(0.05);
-    check(v.model===pool&&v.width>0&&v.height>0,"actual camera fullscreen retains one responsive presentation");
-    button("maximize").click();await wait(()=>!doc.querySelector("#app-projects").dataset.fullscreen);step(0.05);
+    await wait(()=>{advance(0);return v.gpu||v.backendError;},"restored renderer decision");
+    step(0.5);
+    const normalCount=v.model.activeCount, bindingPrefix=Array.from(v.presentation.map.slice(0,normalCount));
+    await resize(1040,840,w=>w>=432);
+    step(0.05);
+    const expectedLargeCount=v.gpu?4500:3600;
+    const lastLargePoint=v.model[expectedLargeCount-1];
+    check(v.model.activeCount===expectedLargeCount&&v.model===pool&&bindingPrefix.every((id,i)=>v.presentation.map[i]===id)&&
+        (reduced?lastLargePoint.participation===1:lastLargePoint.participation>0&&lastLargePoint.participation<1),
+        "large manual resize extends the existing sample bindings with smooth participation");
+    step(0.5);
+    const largeCount=v.model.activeCount;
+    await resize(1000,820,w=>w<426&&w>408);
+    step(0.5);
+    check(v.model.activeCount===largeCount&&v.model[largeCount-1].participation===1,
+        "resizing back inside the hysteresis band retains the current density");
+    button("maximize").click();
+    await wait(()=>{advance(0);return doc.querySelector("#app-projects").dataset.fullscreen==="full"&&v.width>=552;},"fullscreen pane measurement");
+    step(0.5);
+    const expectedFullCount=!v.gpu?3900:v.width*v.height*v.dpr**2>2_000_000?5200:6000;
+    check(v.model===pool&&v.model.activeCount>largeCount&&v.model.activeCount===expectedFullCount&&v.animated.activeCount===v.model.activeCount,
+        "actual fullscreen increases density within the backend budget and keeps one pool");
+    const fullCount=v.model.activeCount;
+    button("maximize").click();
+    await wait(()=>{advance(0);return !doc.querySelector("#app-projects").dataset.fullscreen&&v.width<426;},"restored pane measurement");
+    step(0.15);
+    check(reduced?v.model.activeCount<fullCount:v.model.activeCount===fullCount&&v.model[fullCount-1].participation<1,
+        "restoring the window fades excess fullscreen slots before cutting the draw range");
+    step(0.45);
+    check(v.model.activeCount===largeCount&&v.model[fullCount-1].participation===0,
+        "outgoing density slots stop participating after their fade");
+    await resize(640,410,w=>w<300);
+    step(0.5);
+    check(v.model.activeCount===normalCount&&bindingPrefix.every((id,i)=>v.presentation.map[i]===id),
+        "returning to normal density preserves the exact active surface binding prefix");
     iframe.style.width="1100px";iframe.style.height="760px";await frame();await frame();step(0.05);
     check(v.model===pool,"browser resize preserves the model-space showcase");
     button("close").click();await wait(()=>!v.visible);const closed=v.animated.time;step(3);

@@ -63,7 +63,7 @@ export function projectCloud(model, rotation, camera, width, height, count, buff
         const rx = m[0] * x + m[1] * y + m[2] * z;
         const ry = m[3] * x + m[4] * y + m[5] * z;
         const depth = camera.distance - (m[6] * x + m[7] * y + m[8] * z);
-        if (!Number.isFinite(depth) || depth <= camera.near || point.opacity === 0) continue;
+        if (!Number.isFinite(depth) || depth <= camera.near || point.opacity === 0 || point.participation === 0) continue;
         const scale = focal / (perspective ? depth : camera.distance);
         const px = width / 2 + rx * scale, py = height / 2 - ry * scale;
         if (!Number.isFinite(px + py) || px < 0 || py < 0 || px > width || py > height) continue;
@@ -92,6 +92,6 @@ export function sortPointDepth(visible) { visible.sort(farToNear); }
 export function projectedShape(visible, width, height) {
     if (!(width > 0 && height > 0)) throw new RangeError("A visible projection is required.");
     return { aspect: width / height, points: visible.map(p => ({
-        x: p.x / width, y: p.y / height, opacity: p.point.opacity, brightness: p.light
+        x: p.x / width, y: p.y / height, opacity: p.point.opacity * (p.point.participation ?? 1), brightness: p.light
     })) };
 }

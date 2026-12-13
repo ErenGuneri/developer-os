@@ -159,7 +159,7 @@ export class PointCloudCanvas {
             if(options.morph&&this.presentation)for(const key of ["distance","fov","zoom","projection","near","motionMode","speed"])delete appearance[key];
             const next=validated({...this.settings,...appearance});
             if(!this.presentation) this.presentation=new PointCloudMorph(animated,next);
-            else if(options.morph) this.presentation.begin(animated,next,options.choreography,this.renderOrientation(),this.motion.matches);
+            else if(options.morph) this.presentation.begin(animated,next,options.choreography,this.renderOrientation(),this.motion.matches,options.time);
             else this.presentation.adopt(animated,next);
             this.animated = animated; this.meshInspection = false; this.model = this.presentation.model; this.settings=next;
             this.frames.reset(); this.buffer.records.length = this.buffer.visible.length = 0;

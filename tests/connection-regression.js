@@ -28,9 +28,7 @@ export function runConnectionChecks(check) {
     const windowEntry = { preview, launcher: button, brightness: 158 };
     const manager = { activeWindow: null };
     const connections = new ConnectionLines(canvas, engine, launcher, manager);
-    check(connections.settings.style === "diagonal" && connections.settings.renderMode === "hybrid", "finalized defaults are Diagonal and Hybrid");
-    // Run the existing Solid lifecycle checks explicitly, independently of defaults.
-    connections.setRenderMode("solid");
+    check(connections.settings.style === "straight" && connections.settings.renderMode === "solid", "defaults are Straight routing and Solid drawing");
     // Deterministic lifecycle checks independent of the machine's preference.
     connections.motion = { matches: false };
     const entry = connections.register(windowEntry, anchor);
@@ -53,6 +51,7 @@ export function runConnectionChecks(check) {
         preview.opacity = 1;
         step(1);
         check(entry.progress === 1, "materialized window completes reveal");
+        check(!engine.shapes.has(entry.id)&&!entry.particlesActive, "default Solid line opens without allocating connection particles");
         const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
         check(pixels.some((value, i) => i % 4 === 3 && value > 0), "connection canvas renders pixels");
         manager.activeWindow = windowEntry;

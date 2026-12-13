@@ -4,11 +4,27 @@ import { pointLimit } from "./PointCloudProjection.js";
 const finite = v => Number.isFinite(v.x + v.y + v.z) && Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) < 1e9;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
+// Retain the original evenly sampled base. Visit the remaining samples in
+// bit-reversed order so any added prefix also covers the surface evenly.
+function progressiveSampleOrder(count, baseCount) {
+    const base = Array.from({length: baseCount}, (_, i) => Math.floor(i * count / baseCount));
+    const used = new Set(base);
+    const extra = Array.from({length: count}, (_, i) => i).filter(i => !used.has(i));
+    const bits = Math.ceil(Math.log2(Math.max(1, extra.length)));
+    for (let i = 0; i < 2 ** bits; i++) {
+        let index = 0;
+        for (let bit = 0; bit < bits; bit++) index = (index << 1) | ((i >>> bit) & 1);
+        if (index < extra.length) base.push(extra[index]);
+    }
+    return Object.freeze(base);
+}
+
 // Animation owns a mutable pool explicitly separate from immutable static clouds.
 // Every sample follows the exact three deformed vertices, never blended weights.
 export class AnimatedSurfaceCloud {
-    constructor(asset, { seed = 14, clip, count = pointLimit } = {}) {
+    constructor(asset, { seed = 14, clip, count = pointLimit, stableBaseCount } = {}) {
         if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || !Number.isInteger(count) || count < 1 || count > pointLimit) throw new RangeError("Invalid animated sample budget or seed.");
+        if (stableBaseCount !== undefined && (!Number.isInteger(stableBaseCount) || stableBaseCount < 1 || stableBaseCount > count)) throw new RangeError("Invalid stable sample budget.");
         Object.assign(this, { asset, scene: asset.scene, clips: asset.clips, time: 0, playing: true, loop: true, speed: 1,
             frequency: 60, accumulator: 0, pendingDelta: 0, lockRoot: true, materialAccent: true, accentBrightness: 1, accentGlow: 1,
             revision: 0, deformationMs: 0 });
@@ -34,7 +50,8 @@ export class AnimatedSurfaceCloud {
         this.selectClip(initialClip, false);
         this.evaluatePose(0);
         this.sample(count, seed);
-        this.updateGeometry(count);
+        if (stableBaseCount !== undefined) this.sampleOrder = progressiveSampleOrder(count, stableBaseCount);
+        this.updateGeometry(stableBaseCount ?? count);
         this.preparationMs = performance.now() - started;
     }
     get duration() { return this.clips[this.clipIndex].duration; }
@@ -144,11 +161,11 @@ export class AnimatedSurfaceCloud {
         } else out.fromArray(cache.positions, offset);
         return out;
     }
-    updateGeometry(count = this.activeCount) {
+    updateGeometry(count = this.activeCount, order = this.sampleOrder) {
         const start = performance.now(); this.activeCount = Math.min(this.model.length, count);
         this.revision++;
         for (let i = 0; i < this.activeCount; i++) {
-            const id = Math.floor(i * this.model.length / this.activeCount), sample = this.samples[id], p = this.model[id];
+            const id = order?.[i] ?? Math.floor(i * this.model.length / this.activeCount), sample = this.samples[id], p = this.model[id];
             const [a, b, c] = sample.indices, [wa, wb, wc] = sample.barycentric;
             this.vertex(sample.meshIndex, a, this.a); this.vertex(sample.meshIndex, b, this.b); this.vertex(sample.meshIndex, c, this.c);
             p.x = this.a.x * wa + this.b.x * wb + this.c.x * wc;
@@ -168,10 +185,10 @@ export class AnimatedSurfaceCloud {
         }
         this.model.appearanceRevision++;
     }
-    seek(time, count = this.activeCount) {
+    seek(time, count = this.activeCount, order = this.sampleOrder) {
         if (!Number.isFinite(time)) throw new TypeError("Invalid animation time.");
         this.time = clamp(time, 0, this.duration); this.accumulator = this.pendingDelta = 0;
-        const start = performance.now(); this.evaluatePose(this.time); this.updateGeometry(count);
+        const start = performance.now(); this.evaluatePose(this.time); this.updateGeometry(count, order);
         this.deformationMs = performance.now() - start;
     }
     configure({ playing = this.playing, loop = this.loop, speed = this.speed, frequency = this.frequency, lockRoot = this.lockRoot } = {}) {
@@ -181,18 +198,22 @@ export class AnimatedSurfaceCloud {
         if (rootChanged) this.seek(this.time);
     }
     get moving() { return !this.disposed && this.playing && this.speed > 0 && this.frequency > 0 && (this.loop || this.time < this.duration); }
-    update(dt, count = this.activeCount) {
-        if (count !== this.activeCount) this.seek(this.time, count);
-        if (!this.moving || !dt) return false;
-        this.accumulator += dt;
-        this.pendingDelta += dt;
-        if (this.accumulator + 1e-8 < 1 / this.frequency) return false;
-        const phase = this.accumulator % (1 / this.frequency);
-        const next = this.time + this.pendingDelta * this.speed;
-        this.seek(this.loop ? next % this.duration : Math.min(next, this.duration), count);
-        this.accumulator = phase;
-        if (!this.loop && next >= this.duration) this.playing = false;
-        return true;
+    update(dt, count = this.activeCount, order = this.sampleOrder) {
+        if (count !== this.activeCount && !this.sampleOrder) this.seek(this.time, count);
+        if (this.moving && dt) {
+            this.accumulator += dt;
+            this.pendingDelta += dt;
+            if (this.accumulator + 1e-8 >= 1 / this.frequency) {
+                const phase = this.accumulator % (1 / this.frequency);
+                const next = this.time + this.pendingDelta * this.speed;
+                this.seek(this.loop ? next % this.duration : Math.min(next, this.duration), count, order);
+                this.accumulator = phase;
+                if (!this.loop && next >= this.duration) this.playing = false;
+                return true;
+            }
+        }
+        if (count !== this.activeCount) this.updateGeometry(count, order);
+        return false;
     }
     dispose() {
         if (this.disposed) return;

@@ -30,7 +30,7 @@ export class CreatureVisualHandoff {
             this.dots[id]={...dot,opacity:1-Math.pow(1-dot.opacity,1/copies)};
             const p=this.saved[id],r=records.get(id),cue=r?.depthCue??0;
             this.target[id]={radius:p.radius*(s.sizeByDepth?(r?.size??1):1),
-                opacity:r?Math.min(1,p.opacity*p.brightness*(s.depthShading?(0.35+0.65*cue)*(0.57+0.43*cue):1)*r.light):0};
+                opacity:r?Math.min(1,p.opacity*(p.participation??1)*p.brightness*(s.depthShading?(0.35+0.65*cue)*(0.57+0.43*cue):1)*r.light):0};
         });
         view.motionPaused=true;
         view.renderSettings={...s,lighting:false,depthShading:false,sizeByDepth:false,frontOnly:false};
@@ -51,7 +51,7 @@ export class CreatureVisualHandoff {
             const rx=(px-v.width/2)*s.distance/focal,ry=-(py-v.height/2)*s.distance/focal;
             p.x=mix(m[0]*rx+m[3]*ry,q.x,t);p.y=mix(m[1]*rx+m[4]*ry,q.y,t);p.z=mix(m[2]*rx+m[5]*ry,q.z,t);
             for(let k=0;k<3;k++){p.rgb[k]=mix(dot.rgb[k],q.rgb[k],t);p.glowRGB[k]=mix(dot.rgb[k],q.glowRGB[k],t);}
-            p.opacity=mix(dot.opacity,target.opacity,t);p.brightness=1;
+            p.opacity=mix(dot.opacity,target.opacity,t);p.participation=1;p.brightness=1;
             p.radius=mix(dot.radius*symbol.width*sx,target.radius,t);p.glow=q.glow*t;p.glowRadius=q.glowRadius;
         }
         v.model.revision++;v.model.appearanceRevision++;v.invalidate();

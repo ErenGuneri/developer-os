@@ -80,7 +80,10 @@ async function launcherChecks(){
     b.launcher.click();await wait(()=>b.preview.opacity===1);a.launcher.click();
     check(a.preview.isOpen&&manager.activeWindow===a&&JSON.stringify(a.preview.geometry)===geometry,'open inactive launcher brings the existing window forward without changing geometry');
     const outline=boot.outlines.entries.find(e=>e.button===a.launcher),outlineMembers=boot.engine.getShapeParticles(outline.id);
-    const connection=boot.connections.entries.find(e=>e.windowEntry===a);a.launcher.click();
+    const connection=boot.connections.entries.find(e=>e.windowEntry===a);
+    check(boot.connections.settings.style==='straight'&&boot.connections.settings.renderMode==='solid'&&
+        !boot.engine.shapes.has(connection.id),'production uses Straight/Solid without recruiting grid particles');
+    a.launcher.click();
     check(!a.preview.isOpen&&a.minimized&&manager.activeWindow===b&&doc.activeElement===a.launcher,'open active launcher minimizes and focuses the launcher while another window becomes active');
     await wait(()=>connection.progress===0);check(a.launcher.dataset.outlined==='true'&&boot.engine.getShapeParticles(outline.id).every((p,i)=>p===outlineMembers[i]),'launcher minimization retracts connection and retains exact minimized outline identities');
     a.launcher.click();await wait(()=>!a.preview.panel.inert&&a.preview.opacity===1);
