@@ -1,4 +1,4 @@
-export const recruitmentSettings = {
+export const dynamicRecruitmentDefaults = Object.freeze({
     intervalSeconds: 0.045,
     movementThreshold: 7,
     minimumHomeDistance: 28,
@@ -9,7 +9,25 @@ export const recruitmentSettings = {
     maxConcurrentReplacements: 32,
     joinDistance: 14,
     fadeInSeconds: 0.075
-};
+});
+export const recruitmentSettings = { ...dynamicRecruitmentDefaults };
+// Limits bound the existing per-pass search and handoff work, including live edits.
+export const dynamicRecruitmentRanges = Object.freeze({
+    intervalSeconds: [0.015, 0.25], movementThreshold: [0, 40], minimumHomeDistance: [0, 160],
+    minimumImprovement: [0, 64], searchRadius: [4, 120], targetsPerPass: [1, 128],
+    replacementsPerPass: [1, 32], maxConcurrentReplacements: [1, 64], joinDistance: [1, 64], fadeInSeconds: [0.01, 0.4]
+});
+export function configureDynamicRecruitment(patch) {
+    for (const [key, value] of Object.entries(patch)) {
+        const range = dynamicRecruitmentRanges[key];
+        if (!Object.hasOwn(dynamicRecruitmentRanges, key) || !Number.isFinite(value) || value < range[0] || value > range[1] ||
+            key.endsWith("PerPass") && !Number.isInteger(value) || key === "maxConcurrentReplacements" && !Number.isInteger(value)) {
+            throw new RangeError(`Invalid Dynamic Recruitment setting: ${key}`);
+        }
+    }
+    Object.assign(recruitmentSettings, patch);
+    return { ...recruitmentSettings };
+}
 
 export function findNearbyParticle(engine, x, y, radius, maxDistanceSquared = radius * radius, reclaimingShape = null, maxReclaimDistanceSquared = 0) {
     const { columns, rows, offsetX, offsetY, spacing } = engine.grid;

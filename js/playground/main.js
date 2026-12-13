@@ -6,6 +6,7 @@ import { createWindowElement } from "../windows/createWindowElement.js";
 import { bindVisualControls } from "./visualControls.js";
 import { bindCameraControls } from "./cameraControls.js";
 import { bindWaveControls } from "./waveControls.js";
+import { bindDynamicRecruitmentControls } from "./dynamicRecruitmentControls.js";
 
 const canvas = document.getElementById("dot-matrix");
 const symbolButton = document.getElementById("show-symbol");
@@ -47,6 +48,7 @@ function syncParticleMode() {
 
 particleMode.addEventListener("change", syncParticleMode);
 syncParticleMode();
+bindDynamicRecruitmentControls();
 
 const symbolMask = [
     ".......#.......",
@@ -152,3 +154,4 @@ bindVisualControls(engine);
 bindWaveControls(engine, camera);
 updateCameraPreview = bindCameraControls({ engine, camera, windows: windowManager, setPointerEnabled }, playground, shapeStatus);
 start();
+export { engine, windowManager, camera };

@@ -11,12 +11,13 @@ function borderColor(brightness) {
 }
 
 export class WindowManager {
-    constructor(engine, { getWorkspace, getWindowArea, status, preserveOnResize = false }) {
+    constructor(engine, { getWorkspace, getWindowArea, status, preserveOnResize = false, launcherToggle = false }) {
         this.engine = engine;
         this.getWorkspace = getWorkspace;
         this.getWindowArea = getWindowArea;
         this.status = status;
         this.preserveOnResize = preserveOnResize;
+        this.launcherToggle = launcherToggle;
         this.stack = [];
         this.activeWindow = null;
         this.shapeLayers = new Map();
@@ -41,7 +42,7 @@ export class WindowManager {
         preview.beforeAllocation = count => this.beforeWindowParticles?.(panel.id, count);
         this.shapeLayers.set(panel.id, entry.layer);
 
-        launcher.addEventListener("click", () => this.open(entry));
+        launcher.addEventListener("click", () => this.activateLauncher(entry));
         closeButton?.addEventListener("click", () => this.hide(entry, false));
         titlebar.querySelector('[data-window-action="minimize"]')
             .addEventListener("click", () => this.hide(entry, true));
@@ -100,6 +101,14 @@ export class WindowManager {
         const action = `${preview.isMaximized ? "Restore" : "Maximize"} window ${label}`;
         maximizeButton.setAttribute("aria-label", action);
         maximizeButton.title = action;
+    }
+
+    activateLauncher(entry) {
+        if (entry.launcher.disabled || entry.launcher.closest("[inert]")) return;
+        if (this.launcherToggle && this.fullscreen?.entry) return;
+        if (this.launcherToggle && !entry.closeButton && entry.preview.isOpen && this.activeWindow === entry) {
+            this.hide(entry, true);
+        } else this.open(entry);
     }
 
     open(entry) {

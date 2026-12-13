@@ -63,6 +63,7 @@ const { engine, windows, camera, start, setPointerEnabled } = createWorkspace(ca
     getWorkspace: getDesktopWorkspace,
     getWindowArea: getApplicationArea,
     preserveOnResize: true,
+    launcherToggle: true,
     onResize: () => { boot?.resize(); status.textContent = ""; },
     onReady: () => boot.start(),
     onUpdate: (deltaTime) => {

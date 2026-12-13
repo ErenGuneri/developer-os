@@ -259,7 +259,7 @@ try {
     playground.getElementById("visual-reset").click();
     await tick(60);
     check(!readVisualPixels().some((v, i, data) => i % 4 === 0 && data[i + 3] > 200 && v > 73), "Pulse Random and Reset controls complete safely");
-    check(playground.getElementById("window-particle-mode").value === "persistent", "playground defaults to Persistent");
+    check(playground.getElementById("window-particle-mode").value === "dynamic", "playground defaults to Dynamic for owner tuning");
     playground.getElementById("show-symbol").click();
     check(!playground.getElementById("release-shape").disabled, "playground symbol preview");
     playground.getElementById("release-shape").click();
