@@ -139,6 +139,7 @@ listen(form, "input", event => {
     handoff.cancel();
     if (angles.includes(name)) {
         view.setOrientation(...angles.map(key => key === name ? valueAsNumber * Math.PI / 180 : view.orientation[key]));
+        view.inspectOrientation();
     } else view.configure({ [name]: type === "checkbox" ? checked : type === "range" ? valueAsNumber : value });
     sync([name]);
 });

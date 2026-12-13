@@ -47,13 +47,13 @@
                 </div>
                 <details><summary>3D Morph &amp; cycle preview</summary><div class="cloud-fields">
                     <label>Morph mode<select class="ui-input" id="animated-morph-mode"><option value="orbit">3D Orbit</option><option value="direct">Direct</option></select></label>
-                    <label>Duration (s)<input id="animated-morph-duration" type="range" min="0" max="5" step="0.05" value="1.4"><output id="animated-morph-duration-value">1.4</output></label>
-                    <label>Orbit rotation (°)<input id="animated-morph-rotation" type="range" min="0" max="360" step="5" value="180"><output id="animated-morph-rotation-value">180</output></label>
-                    <label>Orbit strength<input id="animated-morph-strength" type="range" min="0" max="1" step="0.05" value="0.7"><output id="animated-morph-strength-value">0.7</output></label>
+                    <label>Duration (s)<input id="animated-morph-duration" type="range" min="0" max="5" step="0.05" value="1.8"><output id="animated-morph-duration-value">1.8</output></label>
+                    <label>Orbit rotation (°)<input id="animated-morph-rotation" type="range" min="0" max="360" step="5" value="360"><output id="animated-morph-rotation-value">360</output></label>
+                    <label>Orbit strength<input id="animated-morph-strength" type="range" min="0" max="1" step="0.05" value="0.95"><output id="animated-morph-strength-value">0.95</output></label>
                     <label>Rotation axis<select class="ui-input" id="animated-morph-axis"><option value="viewer">Viewer</option><option value="x">Model X</option><option value="y">Model Y</option><option value="z">Model Z</option></select></label>
                     <label>Direction<select class="ui-input" id="animated-morph-direction"><option value="1">Clockwise</option><option value="-1">Counterclockwise</option></select></label>
-                    <label>Stagger (s)<input id="animated-morph-stagger" type="range" min="0" max="0.5" step="0.01" value="0.15"><output id="animated-morph-stagger-value">0.15</output></label>
-                    <label>Transition flare<input id="animated-morph-flare" type="range" min="0" max="2" step="0.05" value="1"><output id="animated-morph-flare-value">1</output></label>
+                    <label>Stagger (s)<input id="animated-morph-stagger" type="range" min="0" max="0.5" step="0.01" value="0.5"><output id="animated-morph-stagger-value">0.5</output></label>
+                    <label>Transition flare<input id="animated-morph-flare" type="range" min="0" max="2" step="0.05" value="1.65"><output id="animated-morph-flare-value">1.65</output></label>
                     <label>Transition<progress id="animated-morph-progress" value="1" max="1"></progress><output id="animated-morph-progress-value">Ready</output></label>
                     <label class="ui-check"><input id="animated-cycle-enabled" type="checkbox">Automatic cycle preview</label>
                     <label>Lumiraptor display (s)<input class="ui-input" id="animated-cycle-lumiraptor" type="number" min="1" max="120" step="1" value="8"></label>
@@ -62,6 +62,11 @@
                     <p class="cloud-shortcut">Manual inspection pauses cycling. Resume explicitly when ready.</p>
                     <dl class="cloud-performance"><div><dt>Spatial matching CPU</dt><dd id="animated-morph-matching">—</dd></div><div><dt>Presentation update CPU</dt><dd id="animated-morph-update">—</dd></div></dl>
                 </div></details>
+                <fieldset class="cloud-fields" id="animated-return-controls" disabled>
+                    <label class="ui-check"><input id="animated-return-enabled" type="checkbox" checked>Auto Return</label>
+                    <label>Idle Delay (s)<input class="ui-input" id="animated-return-delay" type="number" min="0" max="10" step="0.1" value="2"></label>
+                    <label>Recovery Duration (s)<input class="ui-input" id="animated-return-duration" type="number" min="0.1" max="5" step="0.1" value="1.5"></label>
+                </fieldset>
                 <fieldset id="animated-controls" class="cloud-fields" disabled>
                     <label>Animation clip<select id="animated-clip" class="ui-input"></select></label>
                     <div class="cloud-actions"><button type="button" id="animated-play" class="ui-button">Pause</button><button type="button" id="animated-restart" class="ui-button">Restart</button></div>

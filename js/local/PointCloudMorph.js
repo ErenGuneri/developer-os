@@ -1,7 +1,7 @@
 import { pointLimit, rotationMatrix } from "./PointCloudProjection.js";
 
-export const orbit3DDefaults = Object.freeze({ mode: "orbit", duration: 1.4, rotation: 180, strength: 0.7,
-    axis: "viewer", direction: 1, stagger: 0.15, flare: 1 });
+export const orbit3DDefaults = Object.freeze({ mode: "orbit", duration: 1.8, rotation: 360, strength: 0.95,
+    axis: "viewer", direction: 1, stagger: 0.5, flare: 1.65 });
 const clamp = x => Math.max(0, Math.min(1, x));
 const smooth = x => { x = clamp(x); return x * x * x * (10 + x * (-15 + x * 6)); };
 const mix = (a, b, t) => a + (b - a) * t;

@@ -6,12 +6,31 @@ import { PointCloudRenderer } from "../js/local/PointCloudRenderer.js";
 import { projectCloud, createProjectionBuffer } from "../js/local/PointCloudProjection.js";
 import { ThreePointCloudRenderer } from "../js/local/ThreePointCloudRenderer.js";
 import { clearAnimatedAssetCache } from "../js/local/AnimatedGLBAssets.js";
+import { CreatureOrientationRecovery, shortestAngle } from "../js/local/CreatureOrientationRecovery.js";
 
 const checks=[],check=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);};
 const near=(a,b,e=1e-7)=>Math.abs(a-b)<e;
 const frame=()=>new Promise(r=>requestAnimationFrame(r));
 const wait=async(fn)=>{for(let i=0;i<300;i++){if(fn())return;await frame();}throw Error("3D morph fixture timed out");};
 const style=key=>({...pointCloudSettings,...creaturePresets[key].appearance});
+function recoveryChecks() {
+    const target={x:Math.PI/180,z:0},r=new CreatureOrientationRecovery(target),p={x:Math.PI*2-0.1,y:4,z:Math.PI*2-0.2};
+    check(near(shortestAngle(p.x,target.x),0.1+target.x)&&near(shortestAngle(-Math.PI+0.01,Math.PI-0.01),-0.02),"recovery uses shortest paths across positive and negative angular wrapping");
+    r.interact(true);r.update(5,p,0.3);check(p.y===4&&p.x===Math.PI*2-0.1,"drag suspends auto-rotation and recovery");
+    r.release();r.update(1.9,p,0.3);check(p.y===4,"inspection delay holds the current yaw phase");
+    r.update(0.2,p,0.3);check(p.y>4&&p.y<4.001&&p.x>Math.PI*2-0.1,"recovery eases tilt and gradually accelerates yaw after delay");
+    const x=p.x,y=p.y;r.interact();r.update(1,p,0.3);check(p.x===x,"new interaction immediately cancels recovery and restarts the full delay");
+    r.update(2.5,p,0.3);check(near(p.x,target.x)&&p.z===0&&near(p.y,y+0.225)&&!r.pending,"completed recovery restores tilt/roll while retaining integrated yaw phase");
+    r.interact();r.configure({enabled:false});check(!r.pending&&!r.update(10,p,0.3),"Auto Return can be disabled without affecting the regular rotation path");
+    let invalid=false;try{r.configure({duration:0});}catch{invalid=true;}check(invalid,"invalid recovery timing is rejected");
+    for(const preset of Object.values(creaturePresets)) {
+        const s=preset.appearance;
+        check(s.count===3000&&s.radius===0.9&&s.distance===3.5&&s.fov===42&&s.zoom===1.45&&s.projection==="perspective"&&s.motionMode==="auto"&&s.speed===0.3,"bundled creature uses the approved shared camera and motion defaults");
+        check(s.depthShading&&s.sizeByDepth&&s.depthSort&&s.lighting&&!s.frontOnly&&near(preset.orientation[0],Math.PI/180)&&near(preset.orientation[1],84*Math.PI/180)&&preset.orientation[2]===0,"bundled particle cues and radian starting pose match approval");
+    }
+    check(creaturePresets.lumiraptor.appearance.glowIntensity===0.45&&creaturePresets.lumiraptor.appearance.glowRadius===5&&creaturePresets.skywhale.appearance.glowIntensity===0.57&&creaturePresets.skywhale.appearance.glowRadius===6.5,"approved creature glow presets are persisted independently");
+    check(pointCloudSettings.motionMode==="manual"&&pointCloudSettings.speed===0.45&&pointCloudSettings.glowIntensity===0.16&&pointCloudSettings.zoom===1,"static/procedural defaults remain unchanged");
+}
 function source(count,offset=0) {
     const model=Array.from({length:count},(_,id)=>({id,x:0,y:0,z:0,normal:[0,0,1],opacity:1,brightness:1,glow:id%5?1:1.65,accent:id%5===0,animated:true}));
     Object.assign(model,{dynamic:true,revision:0,appearanceRevision:0});
@@ -23,7 +42,7 @@ const snapshot=model=>model.slice(0,model.activeCount).map(p=>[p.x,p.y,p.z,...p.
 function logicChecks() {
     check(creaturePresets.lumiraptor.appearance.baseColor==="#2585ff"&&creaturePresets.lumiraptor.appearance.accentColor==="#ff9500"&&creaturePresets.skywhale.appearance.baseColor==="#b026ff","actual creature presets use electric blue/orange and neon purple");
     check(creaturePresets.lumiraptor.material.accentGlow>1&&creaturePresets.lumiraptor.clip==="LumiWalk","Lumiraptor keeps LumiWalk and stronger organ glow");
-    check(orbit3DDefaults.duration===1.4&&orbit3DDefaults.rotation===180&&orbit3DDefaults.strength===0.7&&orbit3DDefaults.stagger===0.15&&orbit3DDefaults.flare===1&&orbit3DDefaults.direction===1,"3D Orbit starts from the approved artistic references");
+    check(orbit3DDefaults.duration===1.8&&orbit3DDefaults.rotation===360&&orbit3DDefaults.strength===0.95&&orbit3DDefaults.stagger===0.5&&orbit3DDefaults.flare===1.65&&orbit3DDefaults.direction===1,"3D Orbit starts from the approved artistic references");
     let invalid=false;try{validateOrbit3D({...orbit3DDefaults,axis:"invalid"});}catch{invalid=true;}check(invalid,"invalid choreography is rejected");
     for(const [fromCount,toCount] of [[1000,1000],[1000,3000],[3000,1000],[8000,8000]]) {
         const a=source(fromCount),b=source(toCount,0.15);a.seek(0.5);b.seek(0.75);
@@ -110,18 +129,32 @@ async function realChecks() {
     const stage=document.createElement("div");stage.style="position:fixed;left:0;top:40px;width:480px;height:320px";const canvas=document.createElement("canvas");canvas.className="point-cloud-canvas";stage.append(canvas);document.body.append(stage);
     const view=new PointCloudCanvas(canvas,{external:true,rendererMode:"three",count:1000});view.motion={matches:false};
     try{
-        await view.loadGLB(creaturePresets.lumiraptor.url,{clip:"LumiWalk",appearance:creaturePresets.lumiraptor.appearance,material:creaturePresets.lumiraptor.material});view.intersecting=true;view.resize(480,320);view.seekAnimation(0.65);view.update(0);view.render();
+        await view.loadGLB(creaturePresets.lumiraptor.url,{clip:"LumiWalk",appearance:{...creaturePresets.lumiraptor.appearance,count:1000},material:creaturePresets.lumiraptor.material});view.intersecting=true;view.resize(480,320);view.seekAnimation(0.65);view.update(0);view.render();
+        await wait(()=>{view.render();return view.gpu||view.backendError;});view.render();
+        view.configureAutoReturn({x:Math.PI/180,y:84*Math.PI/180,z:0});
+        view.setOrientation(6.1,1.7,6.2);view.inspectOrientation();
+        const recovery=view.orientationRecovery,timeBefore=view.animated.time;
+        for(let i=0;i<20;i++)view.update(0.05);
+        check(view.orientation.y===1.7&&view.animated.time>timeBefore,"skeletal playback continues throughout the two-second inspection period");
+        const elapsed=recovery.state.elapsed;
+        view.setVisible(false);view.update(0.05);check(recovery.state.elapsed===elapsed,"hidden lifecycle pauses orientation recovery clock");view.setVisible(true);view.intersecting=true;
+        view.motionPaused=true;view.update(0.05);check(recovery.state.elapsed===elapsed,"workspace motion suspension pauses recovery");view.motionPaused=false;
+        view.motion={matches:true};view.update(0.05);check(recovery.state.elapsed===elapsed&&view.orientation.y===1.7,"reduced motion prevents recovery and auto-rotation");view.motion={matches:false};
+        view.configure({motionMode:"manual"});const manual=JSON.stringify(view.orientation);view.update(0.05);check(!recovery.pending&&JSON.stringify(view.orientation)===manual,"explicit Manual mode cancels recovery and never forces automatic yaw");
+        view.configure({motionMode:"auto"});view.inspectOrientation();for(let i=0;i<50;i++)view.update(0.05);
+        check(recovery.pending&&view.orientation.x!==6.1&&view.orientation.y>1.7,"recovery resumes with smoothly accelerating yaw");
         await wait(()=>{view.render();return view.gpu||view.backendError;});view.render();
         const pool=view.model,identities=pool.slice(),geometry=view.gpu?.points.geometry,points=view.gpu?.points,attrs=geometry&&{...geometry.attributes};
         const pose=JSON.stringify(view.orientation),camera=[view.settings.zoom,view.settings.distance,view.settings.fov],start=snapshot(pool);
-        await view.loadGLB(creaturePresets.skywhale.url,{morph:true,appearance:creaturePresets.skywhale.appearance,material:creaturePresets.skywhale.material});
+        await view.loadGLB(creaturePresets.skywhale.url,{morph:true,appearance:{...creaturePresets.skywhale.appearance,count:1000},material:creaturePresets.skywhale.material});
+        check(view.orientationRecovery===recovery&&recovery.pending,"morph retains the existing orientation recovery without a redundant reset");
         const initial=snapshot(pool);
         check(pool===view.model&&start.every((row,i)=>row.every((v,k)=>v===initial[i][k])),"real Lumiraptor/Skywhale handoff preserves the displayed presentation pool and initial values");
         // API appearance may explicitly include zoom; user controls filter camera fields for morphs.
         check(JSON.stringify(view.orientation)===pose&&view.settings.distance===camera[1]&&view.settings.fov===camera[2],"morph does not reset viewer orientation or projection");
         view.update(0.05);view.render();
         if(view.gpu)check(view.gpu.points===points&&view.gpu.points.geometry===geometry&&Object.entries(attrs).every(([k,a])=>geometry.attributes[k]===a),"first real morph keeps Points, BufferGeometry and every allocated attribute");
-        const sourceTime=view.animated.time;for(let i=0;i<40;i++){view.update(0.05);view.render();}
+        const sourceTime=view.animated.time;for(let i=0;i<60;i++){view.update(0.05);view.render();}
         check(!view.presentation.transition&&view.animated.time>=sourceTime&&view.model.every((p,i)=>p===identities[i]),"real animated destination resumes without replacing identities");
         check(view.model.slice(0,1000).every(p=>near(p.rgb[0],176/255)&&near(p.glowRGB[2],1)),"actual Skywhale particles and halos receive the purple preset");
         await view.loadGLB(creaturePresets.lumiraptor.url,{morph:true,appearance:{...creaturePresets.lumiraptor.appearance,count:3000},material:creaturePresets.lumiraptor.material});view.update(0.05);view.render();
@@ -149,13 +182,17 @@ async function playgroundChecks(){
         const lab=await iframe.contentWindow.eval(`import(${JSON.stringify(new URL("../js/local/pointCloudPlayground.js",import.meta.url).href)})`);
         const input=(id,value,type="input")=>{const el=doc.getElementById(`animated-${id}`);el.value=value;el.dispatchEvent(new Event(type,{bubbles:true}));};
         doc.querySelector('[data-creature="lumiraptor"]').click();await wait(()=>lab.view.animated?.clipName==="LumiWalk");
-        const pool=lab.view.model,orientation=JSON.stringify(lab.view.orientation);lab.view.configure({zoom:1.8,count:1000});
+        for(const [field,value] of Object.entries(orbit3DDefaults))check(doc.getElementById(`animated-morph-${field}`).value===String(value),`playground initially displays approved 3D ${field}`);
+        check(doc.getElementById("animated-return-enabled").checked&&doc.getElementById("animated-return-delay").value==="2"&&doc.getElementById("animated-return-duration").value==="1.5"&&!doc.getElementById("animated-return-controls").disabled,"bundled model enables approved Auto Return controls");
+        check(lab.view.settings.glowIntensity===0.45&&lab.view.settings.count===3000&&lab.view.settings.motionMode==="auto"&&lab.view.settings.speed===0.3,"first Lumiraptor load applies the approved presentation");
+        const pool=lab.view.model,orientation=JSON.stringify(lab.view.orientation);lab.view.configure({zoom:1.8,count:1000,glowIntensity:0.65,fov:55,distance:4.5,projection:"orthographic"});
         input("morph-duration","0.4");input("morph-stagger","0.04");
         doc.querySelector('[data-morph-creature="skywhale"]').click();await wait(()=>lab.view.animated?.clips.length===1);
-        check(lab.view.model===pool&&lab.view.settings.zoom===1.8&&JSON.stringify(lab.view.orientation)===orientation,"playground morph preserves pool, manual framing and orientation");
+        check(lab.view.model===pool&&lab.view.settings.zoom===1.8&&near(lab.view.orientation.x,JSON.parse(orientation).x)&&near(lab.view.orientation.z,JSON.parse(orientation).z),"playground morph preserves pool, manual framing and orientation");
+        check(lab.view.settings.glowIntensity===0.57&&lab.view.settings.fov===55&&lab.view.settings.distance===4.5&&lab.view.settings.projection==="orthographic"&&lab.view.settings.motionMode==="auto"&&lab.view.settings.speed===0.3,"morph restores independent glow while preserving shared camera and continuous auto-rotation");
         await wait(()=>!lab.view.presentation.transition);lab.view.configure({count:2000});
         doc.querySelector('[data-morph-creature="lumiraptor"]').click();await wait(()=>lab.view.animated?.clipName==="LumiWalk"&&!lab.view.presentation.transition);
-        check(lab.view.settings.count===1000&&lab.view.model===pool,"independent creature count edits restore through the reverse morph");
+        check(lab.view.settings.count===1000&&lab.view.settings.glowIntensity===0.65&&lab.view.model===pool,"independent creature count edits restore through the reverse morph");
         check(!doc.getElementById("animated-cycle-enabled").checked,"automatic cycle is opt-in");
         const cycle=doc.getElementById("animated-cycle-enabled");cycle.checked=true;cycle.dispatchEvent(new Event("change"));
         if(lab.view.motion.matches){check(!lab.view.cycle.enabled,"playground refuses automatic cycling under reduced motion");}
@@ -166,6 +203,16 @@ async function playgroundChecks(){
             check(lab.view.cycle.paused&&lab.view.animated===source,"explicit cycle pause keeps manual inspection stable");
             lab.view.cycle.configure({paused:false});lab.view.resetView();check(lab.view.cycle.paused,"Reset View pauses automatic cycling immediately");
         }
+        input("return-delay","0.5","change");input("return-duration","0.8","change");
+        check(lab.view.orientationRecovery.settings.idleDelay===0.5&&lab.view.orientationRecovery.settings.duration===0.8,"playground recovery timing stays adjustable");
+        lab.view.configure({motionMode:"manual",speed:0.6,zoom:1.8});
+        const next=lab.view.animated.clipName==="LumiWalk"?"skywhale":"lumiraptor";
+        doc.querySelector(`[data-morph-creature="${next}"]`).click();await wait(()=>lab.view.animated.clipName===creaturePresets[next].clip&&!lab.view.presentation.transition);
+        check(lab.view.settings.motionMode==="manual"&&lab.view.settings.speed===0.6&&lab.view.settings.zoom===1.8,"creature morph respects explicit Manual mode and edited shared speed/camera");
+        const current=lab.view.animated.clipName==="LumiWalk"?"lumiraptor":"skywhale";
+        doc.getElementById("cloud-controls").dispatchEvent(new Event("reset",{cancelable:true}));
+        check(lab.view.settings.glowIntensity===creaturePresets[current].appearance.glowIntensity&&lab.view.settings.glowRadius===creaturePresets[current].appearance.glowRadius&&lab.view.settings.count===3000&&lab.view.settings.speed===0.3&&lab.view.settings.motionMode==="auto","Reset restores the selected creature's approved appearance and motion");
+        check(lab.view.orientationRecovery.settings.enabled&&lab.view.orientationRecovery.settings.idleDelay===2&&lab.view.orientationRecovery.settings.duration===1.5&&doc.getElementById("animated-morph-duration").value==="1.8"&&doc.getElementById("animated-morph-flare").value==="1.65","Reset restores approved 3D choreography and Auto Return controls");
     }finally{iframe.remove();}
 }
 async function windowChecks(){
@@ -184,13 +231,18 @@ async function windowChecks(){
         const progress=view.presentation.progress;iframe.style.width="1000px";iframe.style.height="700px";
         await wait(()=>entry.preview.opacity===1&&view.visible);
         check(view.model===pool&&view.presentation.progress>=progress,"browser resize retains model-space morph state while the desktop rebuilds its grid");
+        view.configure({motionMode:"auto",speed:0.3});view.configureAutoReturn({x:Math.PI/180,y:84*Math.PI/180,z:0});view.inspectOrientation();
         entry.preview.panel.querySelector('[data-window-action="minimize"]').click();await frame();await frame();const hidden=view.presentation.progress;
+        const recoveryTime=view.orientationRecovery.state.elapsed;
         for(let i=0;i<15;i++)await frame();check(view.presentation.progress===hidden,"real minimize pauses the morph timeline");
+        check(view.orientationRecovery.state.elapsed===recoveryTime,"real minimize pauses orientation recovery without a private timer");
         entry.launcher.click();await wait(()=>view.visible);check(view.model===pool,"restore keeps the same morph pool");
+        view.inspectOrientation();
         entry.preview.panel.querySelector('[data-window-action="close"]').click();await wait(()=>!view.visible);
         const closed=view.presentation.progress;for(let i=0;i<10;i++)await frame();check(view.presentation.progress===closed,"real close suspends decorative 3D motion");
+        check(view.orientationRecovery.pending&&view.orientationRecovery.state.elapsed===0,"real close retains the paused inspection delay");
         entry.launcher.click();await wait(()=>view.visible);check(view.model===pool,"reopening retains the interrupted model-space presentation");
     }finally{iframe.remove();}
 }
-try{logicChecks();await cycleChecks();await rasterChecks();await realChecks();await playgroundChecks();await windowChecks();clearAnimatedAssetCache();document.getElementById("result").textContent=`PASS (${checks.length})\n${checks.join("\n")}`;}
+try{recoveryChecks();logicChecks();await cycleChecks();await rasterChecks();await realChecks();await playgroundChecks();await windowChecks();clearAnimatedAssetCache();document.getElementById("result").textContent=`PASS (${checks.length})\n${checks.join("\n")}`;}
 catch(e){document.getElementById("result").textContent=`FAIL: ${e.stack}\nPassed: ${checks.join("\n")}`;}

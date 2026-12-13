@@ -4,6 +4,7 @@ import { PointCloudRenderer } from "./PointCloudRenderer.js";
 import { containedCanvasPoint } from "./LocalCanvasDrawing.js";
 import { localParticleScheduler } from "./LocalParticleScheduler.js";
 import { PointCloudFrameStats } from "./PointCloudFrameStats.js";
+import { CreatureOrientationRecovery } from "./CreatureOrientationRecovery.js";
 
 export const defaultOrientation = Object.freeze({ x: 0.54, y: -0.56, z: 0 });
 export const pointCloudSettings = Object.freeze({
@@ -62,6 +63,7 @@ export class PointCloudCanvas {
         listen("wheel", event => {
             if (!event.ctrlKey || !this.canDraw) return;
             this.cycle?.configure({paused:true});
+            this.inspectOrientation();
             event.preventDefault();
             this.configure({ zoom: clamp(this.settings.zoom * Math.exp(-event.deltaY * 0.002), 0.2, 4) });
         }, { passive: false });
@@ -92,7 +94,7 @@ export class PointCloudCanvas {
         if ((this.presentation?.moving || this.cycle?.needsFrame) && !this.motion.matches && !this.motionPaused) return true;
         if (!this.model.length || !this.width || !this.height || this.motion.matches || this.motionPaused || this.drag) return false;
         const { motionMode, speed } = this.settings;
-        return Boolean(this.velocity.x || this.velocity.y || motionMode === "auto" && speed ||
+        return Boolean(this.velocity.x || this.velocity.y || motionMode === "auto" && (speed || this.orientationRecovery?.pending) ||
             motionMode === "follow" && (this.follow.x !== this.followTargetX || this.follow.y !== this.followTargetY));
     }
     get followTargetX() { return this.hovering ? (this.pointer.y / this.height - 0.5) * 0.28 * this.settings.speed : 0; }
@@ -104,7 +106,7 @@ export class PointCloudCanvas {
     }
     configure(patch) {
         const next = validated({ ...this.settings, ...patch });
-        if (next.motionMode !== this.settings.motionMode) this.stopMovement();
+        if (next.motionMode !== this.settings.motionMode) { this.stopMovement(); this.orientationRecovery?.cancel(); }
         const modeChanged = next.rendererMode !== this.settings.rendererMode;
         const qualityChanged = next.quality !== this.settings.quality;
         this.settings = next;
@@ -141,7 +143,7 @@ export class PointCloudCanvas {
             animated = new AnimatedSurfaceCloud(asset, options);
             if (controller.signal.aborted || this.disposed) { animated.dispose(); return false; }
             const appearance={...options.appearance};
-            if(options.morph&&this.presentation)for(const key of ["distance","fov","zoom","projection","near"])delete appearance[key];
+            if(options.morph&&this.presentation)for(const key of ["distance","fov","zoom","projection","near","motionMode","speed"])delete appearance[key];
             const next=validated({...this.settings,...appearance});
             if(options.material) animated.setAppearance(options.material);
             if(options.playback) animated.configure(options.playback);
@@ -160,7 +162,17 @@ export class PointCloudCanvas {
     }
     releaseAnimated() {
         if(this.presentation)this.presentation.dispose();else this.animated?.dispose();
-        this.presentation=this.animated=null;
+        this.presentation=this.animated=null; this.orientationRecovery=null;
+    }
+    configureAutoReturn(target, settings) {
+        if (!target) this.orientationRecovery = null;
+        else if (this.orientationRecovery) this.orientationRecovery.configure(settings);
+        else this.orientationRecovery = new CreatureOrientationRecovery(target, settings);
+        this.invalidate();
+    }
+    inspectOrientation() {
+        if (this.settings.motionMode === "auto" && this.orientationRecovery?.settings.enabled) this.orientationRecovery.interact();
+        this.invalidate();
     }
     configureAnimation(patch) { if (this.animated) { this.animated.configure(patch); this.invalidate(); } }
     setAnimationClip(name) { if (this.animated) { this.animated.selectClip(name); this.invalidate(); } }
@@ -188,11 +200,16 @@ export class PointCloudCanvas {
     setOrientation(x, y, z) {
         if (![x, y, z].every(Number.isFinite)) throw new TypeError("Invalid orientation.");
         this.stopMovement();
+        this.orientationRecovery?.cancel();
         this.orientation.x = x % tau; this.orientation.y = y % tau; this.orientation.z = z % tau;
         this.invalidate();
     }
     resetView() {
         this.cycle?.configure({paused:true});
+        if(this.orientationRecovery) {
+            this.configure({projection:"perspective",distance:3.5,zoom:1.45,fov:42});
+            const {x,y,z}=this.orientationRecovery.target;this.setOrientation(x,y,z);return;
+        }
         this.configure({ distance: pointCameraDefaults.distance, zoom: 1, fov: pointCameraDefaults.fov });
         this.setOrientation(defaultOrientation.x, defaultOrientation.y, defaultOrientation.z);
     }
@@ -282,6 +299,7 @@ export class PointCloudCanvas {
         if (this.pointer.x < 0 || this.pointer.y < 0 || this.pointer.x > this.width || this.pointer.y > this.height) return;
         try { this.canvas.setPointerCapture(event.pointerId); } catch { return; }
         this.drag = { id: event.pointerId, x: this.pointer.x, y: this.pointer.y, time: event.timeStamp };
+        if(this.settings.motionMode === "auto" && this.orientationRecovery?.settings.enabled) this.orientationRecovery.interact(true);
         this.velocity.x = this.velocity.y = 0;
         this.hovering = false;
         this.invalidate();
@@ -309,6 +327,7 @@ export class PointCloudCanvas {
         if (!this.drag || event && event.pointerId !== this.drag.id) return;
         const { id, time } = this.drag;
         this.drag = null;
+        if(this.orientationRecovery?.dragging) { this.orientationRecovery.release(); this.velocity.x = this.velocity.y = 0; }
         if (this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
         if (cancel || this.motion.matches || event?.timeStamp - time > 110) this.velocity.x = this.velocity.y = 0;
         this.invalidate();
@@ -338,6 +357,11 @@ export class PointCloudCanvas {
         if (!this.needsFrame || this.motion.matches || this.motionPaused || this.drag || !dt) return;
         dt = Math.min(dt, 0.05);
         const { motionMode, speed } = this.settings;
+        if (motionMode === "auto" && this.orientationRecovery?.update(dt, this.orientation, speed)) {
+            this.velocity.x = this.velocity.y = 0;
+            this.dirty = true;
+            return;
+        }
         const velocity = this.velocity, decay = Math.exp(-8 * dt), turn = (1 - decay) / 8;
         const oldX = this.orientation.x, oldY = this.orientation.y, oldFollowX = this.follow.x, oldFollowY = this.follow.y;
         this.orientation.x = (this.orientation.x + velocity.x * turn) % tau;
