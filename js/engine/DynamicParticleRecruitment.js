@@ -146,7 +146,21 @@ export function updateRecruitment(engine, shape, deltaTime) {
         state.waitingForParticles = false;
     }
 
-    const budget = Math.min(settings.replacementsPerPass, settings.maxConcurrentReplacements - state.incoming.size);
+    return scanRecruitment(engine, shape);
+}
+
+export function startRecruitmentHandoff(shape, handoff) {
+    const { particle, previous } = handoff;
+    shape.recruitment.incoming.set(particle, handoff);
+    shape.recruitment.outgoing.set(previous, handoff);
+    particle.setTarget(previous.targetX, previous.targetY);
+}
+
+export function scanRecruitment(engine, shape, traversal = null, prepared = null) {
+    const state = shape.recruitment;
+    const settings = recruitmentSettings;
+    const budget = Math.min(settings.replacementsPerPass,
+        settings.maxConcurrentReplacements - state.incoming.size - (prepared?.size ?? 0));
     if (state.remaining === 0 || budget <= 0 || engine.particleOwners.size === engine.particles.length) {
         return;
     }
@@ -154,8 +168,8 @@ export function updateRecruitment(engine, shape, deltaTime) {
     state.availabilityVersion = engine.particleAvailabilityVersion;
     let replaced = 0;
     for (let checked = 0; checked < settings.targetsPerPass && state.remaining > 0 && replaced < budget; checked++) {
-        const index = state.cursor % shape.members.length;
-        state.cursor = (index + 1) % shape.members.length;
+        const index = traversal ? traversal.next().value : state.cursor % shape.members.length;
+        state.cursor = (state.cursor + 1) % shape.members.length;
         state.remaining--;
         const current = shape.members[index];
         if (state.outgoing.has(current)) {
@@ -175,11 +189,11 @@ export function updateRecruitment(engine, shape, deltaTime) {
             // A zero improvement slider must not keep Settled swapping equal-distance dots.
             if (shape.settledRecruitment && distance - Math.hypot(particle.homeX - x, particle.homeY - y) <= 1e-6) continue;
             const handoff = { index, previous: current, particle, glow: 0 };
-            state.incoming.set(particle, handoff);
-            state.outgoing.set(current, handoff);
             engine.particleOwners.set(particle, shape);
-            particle.setTarget(x, y);
+            if (prepared) prepared.set(particle, handoff);
+            else startRecruitmentHandoff(shape, handoff);
             replaced++;
+            if (prepared && engine.particleOwners.size === engine.particles.length) break;
         } else {
             state.waitingForParticles = true;
         }

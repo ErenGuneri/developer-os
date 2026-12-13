@@ -278,7 +278,8 @@ export class DotMatrixEngine {
     getAvailableParticleCount(id) {
         const shape = this.shapes.get(id);
         const assigned = shape?.active ? shape.members.length : 0;
-        return this.particles.length - this.particleOwners.size + assigned + (shape?.returning.size ?? 0);
+        return this.particles.length - this.particleOwners.size + assigned + (shape?.returning.size ?? 0)
+            + (shape?.settledRecruitment?.prepared.size ?? 0);
     }
 
     getShapeParticles(id) {
@@ -321,6 +322,7 @@ export class DotMatrixEngine {
             };
             this.shapes.set(id, shape);
         }
+        invalidateSettledRecruitment(this, shape);
 
         const members = new Array(targets.length);
         const retained = new Set();
@@ -379,7 +381,6 @@ export class DotMatrixEngine {
         shape.active = true;
         if (shape.recruitment) {
             shape.recruitment.remaining = members.length;
-            invalidateSettledRecruitment(shape);
         }
         if (shape.realTimeRecruitment) {
             shape.realTimeRecruitment.remaining = members.length;
@@ -396,7 +397,10 @@ export class DotMatrixEngine {
         const settled = mode === "settled";
         const dynamic = mode === "dynamic" || mode === true || settled;
         const realTime = mode === "real-time";
-        if (!settled) shape.settledRecruitment = null;
+        if (!settled) {
+            invalidateSettledRecruitment(this, shape);
+            shape.settledRecruitment = null;
+        }
         if (!dynamic && shape.recruitment) {
             for (const handoff of shape.recruitment.incoming.values()) {
                 cancelRecruitment(this, shape, handoff);
@@ -418,7 +422,7 @@ export class DotMatrixEngine {
     }
 
     setShapeRecruitmentInteraction(id, interacting) {
-        setSettledInteraction(this.shapes.get(id), interacting);
+        setSettledInteraction(this, this.shapes.get(id), interacting);
     }
 
     translateShape(id, dx, dy) {
@@ -427,7 +431,7 @@ export class DotMatrixEngine {
             return false;
         }
         if (dx !== 0 || dy !== 0) {
-            invalidateSettledRecruitment(shape);
+            invalidateSettledRecruitment(this, shape);
             for (const particle of shape.members) {
                 particle.setTarget(particle.targetX + dx, particle.targetY + dy);
             }
@@ -490,7 +494,9 @@ export class DotMatrixEngine {
 
         for (const particle of this.particles) {
 
-            const owner = this.particleOwners.get(particle);
+            const assignedShape = this.particleOwners.get(particle);
+            // A staged candidate stays on the background layer until its handoff starts.
+            const owner = assignedShape?.settledRecruitment?.prepared.has(particle) ? null : assignedShape;
             const visual = !owner && particle.visual;
             const layer = owner && shapeLayers?.get(owner.id);
             const position = layer?.renderPositions?.get(particle);

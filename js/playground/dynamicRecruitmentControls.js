@@ -13,12 +13,24 @@ const fields = [
     ["joinDistance", "Join distance", 1, 1, "px", "Distance at which the replacement can begin fading in."],
     ["fadeInSeconds", "Handoff fade", 1000, 5, "ms", "Fade once the new dot can cover its border slot."]
 ];
+const quickPresets = {
+    original: {},
+    fast: { intervalSeconds: 0.015, targetsPerPass: 128, replacementsPerPass: 32,
+        maxConcurrentReplacements: 64, fadeInSeconds: 0.05 },
+    simultaneous: { targetsPerPass: 128, replacementsPerPass: 32, maxConcurrentReplacements: 64 }
+};
 export const dynamicPreset = () => JSON.stringify({ schema: 1, mode: document.getElementById("window-particle-mode").value,
     settings: { ...recruitmentSettings }, settled: { ...settledRecruitmentSettings } }, null, 2);
 export function bindDynamicRecruitmentControls() {
     const host = document.getElementById("dynamic-recruitment-fields"), controls = new Map();
     const status = document.getElementById("dynamic-preset-status"), fallback = document.getElementById("dynamic-preset-fallback"), preset = document.getElementById("dynamic-preset-output");
+    const mode = document.getElementById("window-particle-mode");
+    const settledControls = document.getElementById("settled-recruitment-controls");
+    const settledFields = document.getElementById("settled-recruitment-fields");
+    const pattern = document.getElementById("settled-pattern");
     function sync() {
+        settledControls.hidden = mode.value !== "settled";
+        pattern.value = settledRecruitmentSettings.pattern;
         for (const [key, input, output, scale, unit] of controls.values()) {
             const value = Math.round((key === "settleDelay" ? settledRecruitmentSettings[key] : recruitmentSettings[key]) * scale * 1e6) / 1e6;
             input.value = value; output.value = `${value} ${unit}`;
@@ -26,16 +38,31 @@ export function bindDynamicRecruitmentControls() {
         preset.value = dynamicPreset();
     }
     for (const [key, title, scale, step, unit, description] of [...fields,
-        ["settleDelay", "Settle Delay", 1, 0.01, "s", "Settled only: wait after the latest drag or resize release (0–1 second)."]]) {
+        ["settleDelay", "Settle Delay", 1000, 5, "ms", "Settled only: wait after the latest drag or resize release."]]) {
         const label = document.createElement("label"), caption = document.createElement("span"), input = document.createElement("input"), output = document.createElement("output"), help = document.createElement("small");
         caption.textContent = title; caption.append(output); input.id = `dynamic-${key}`; input.type = "range";
         const [min, max] = key === "settleDelay" ? [0, 1] : dynamicRecruitmentRanges[key]; input.min = min * scale; input.max = max * scale; input.step = step;
         output.htmlFor = input.id; help.id = `${input.id}-help`; help.textContent = description; input.setAttribute("aria-describedby", help.id);
-        label.htmlFor = input.id; label.append(caption, input, help); host.append(label);
+        label.htmlFor = input.id; label.append(caption, input, help);
+        (key === "settleDelay" ? settledFields : host).append(label);
         controls.set(key, [key, input, output, scale, unit]);
         input.addEventListener("input", () => {
             (key === "settleDelay" ? configureSettledRecruitment : configureDynamicRecruitment)({ [key]: input.valueAsNumber / scale });
             status.textContent = "Live recruitment settings updated."; sync();
+        });
+    }
+    pattern.addEventListener("change", () => {
+        configureSettledRecruitment({ pattern: pattern.value });
+        sync();
+    });
+    for (const button of settledControls.querySelectorAll("[data-settled-preset]")) {
+        button.addEventListener("click", () => {
+            const name = button.dataset.settledPreset;
+            configureDynamicRecruitment({ ...dynamicRecruitmentDefaults, ...quickPresets[name] });
+            configureSettledRecruitment({ ...settledRecruitmentDefaults,
+                pattern: name === "simultaneous" ? "simultaneous" : "sequential" });
+            sync();
+            status.textContent = `${button.textContent} preset applied.`;
         });
     }
     document.getElementById("dynamic-reset").addEventListener("click", () => {
@@ -51,6 +78,6 @@ export function bindDynamicRecruitmentControls() {
             fallback.hidden = false; preset.focus(); preset.select(); status.textContent = "Select and copy the preset JSON below.";
         }
     });
-    document.getElementById("window-particle-mode").addEventListener("change", sync);
+    mode.addEventListener("change", sync);
     sync();
 }

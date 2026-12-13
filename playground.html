@@ -71,8 +71,23 @@
 
     <details id="dynamic-recruitment-controls" class="dynamic-controls">
         <summary>Recruitment tuning</summary>
-        <p>Shared Dynamic/Settled settings. Distances use CSS pixels. Settled keeps the border during dragging and resizing, then recruits after the delay. Movement threshold applies only to Dynamic. Existing handoffs finish normally when budgets are lowered.</p>
-        <div id="dynamic-recruitment-fields"></div>
+        <p>Dynamic and Settled share the scan and handoff settings. Movement threshold applies only to Dynamic.</p>
+        <div id="settled-recruitment-controls">
+            <label for="settled-pattern">Recruitment Pattern
+                <select id="settled-pattern">
+                    <option value="sequential">Sequential</option>
+                    <option value="distributed">Distributed</option>
+                    <option value="simultaneous">Simultaneous</option>
+                </select>
+            </label>
+            <div id="settled-recruitment-fields" class="recruitment-fields"></div>
+            <div class="dynamic-actions" role="group" aria-label="Quick presets">
+                <button type="button" data-settled-preset="original">Original</button>
+                <button type="button" data-settled-preset="fast">Fast</button>
+                <button type="button" data-settled-preset="simultaneous">Simultaneous</button>
+            </div>
+        </div>
+        <div id="dynamic-recruitment-fields" class="recruitment-fields"></div>
         <div class="dynamic-actions">
             <button type="button" id="dynamic-reset">Reset Defaults</button>
             <button type="button" id="dynamic-copy">Copy Preset</button>

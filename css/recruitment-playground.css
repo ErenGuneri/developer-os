@@ -6,14 +6,17 @@
 }
 .dynamic-controls summary { cursor: pointer; }
 .dynamic-controls p { margin: 0.65rem 0; color: #aaa; }
-#dynamic-recruitment-fields { display: grid; gap: 0.7rem; }
-#dynamic-recruitment-fields label { display: grid; gap: 0.15rem; }
-#dynamic-recruitment-fields label > span { display: flex; justify-content: space-between; gap: 0.5rem; }
-#dynamic-recruitment-fields output { font-variant-numeric: tabular-nums; white-space: nowrap; }
-#dynamic-recruitment-fields input { width: 100%; margin: 0; accent-color: #ddd; }
-#dynamic-recruitment-fields small { color: #aaa; }
+.recruitment-fields { display: grid; gap: 0.7rem; }
+.recruitment-fields label { display: grid; gap: 0.15rem; }
+.recruitment-fields label > span { display: flex; justify-content: space-between; gap: 0.5rem; }
+.recruitment-fields output { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.recruitment-fields input { width: 100%; margin: 0; accent-color: #ddd; }
+.recruitment-fields small { color: #aaa; }
+#settled-recruitment-controls { margin-bottom: 0.8rem; }
+#settled-recruitment-controls label { display: grid; gap: 0.15rem; }
+#settled-recruitment-fields { margin-top: 0.7rem; }
 .dynamic-actions { display: flex; gap: 0.5rem; margin-top: 0.8rem; }
-.dynamic-controls button, .dynamic-controls textarea {
+.dynamic-controls button, .dynamic-controls textarea, .dynamic-controls select {
     background: #181818; color: #eee; border: 1px solid #666; border-radius: 0.2rem; padding: 0.4rem; font: inherit;
 }
 .dynamic-controls textarea { width: 100%; font: 0.75rem/1.4 monospace; resize: vertical; }
