@@ -24,6 +24,7 @@ export async function runAnimatedBenchmark({ counts = [1000, 3000, 8000], backen
         } catch (e) { device = e.message; }
         for (const key of ["lumiraptor", "skywhale"]) {
             const source = new AnimatedSurfaceCloud(await acquireAnimatedAsset(creaturePresets[key].url), { clip: creaturePresets[key].clip });
+            source.setAppearance(creaturePresets[key].material);
             try {
                 for (const count of counts) for (const backend of backends) {
                     if (backend === "three" && !gpu) continue;

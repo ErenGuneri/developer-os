@@ -12,13 +12,16 @@ in vec3 sourceNormal;
 in vec4 appearance;
 in vec3 sourceColor;
 in vec2 materialStyle;
+in vec3 sourceGlow;
+in vec3 resolvedStyle;
 uniform mat3 rotation;
 uniform vec2 viewport;
 uniform vec3 baseColor, accentColor;
 uniform float focal, distance, nearPlane, radius, dpr, pointLimit;
 uniform float brightness, opacity, glowRadius, glowIntensity;
 uniform bool perspective, sizeByDepth, depthShading, lighting, frontOnly;
-out vec3 bodyColor;
+uniform bool animatedColors, resolved;
+out vec3 bodyColor, haloColor;
 out float alpha, bodyRadius, spriteRadius, haloRadius, haloAlpha;
 void main() {
     vec3 p = rotation * position;
@@ -35,11 +38,12 @@ void main() {
     float cue = clamp((p.z + 1.0) * 0.5, 0.0, 1.0);
     float shade = depthShading ? mix(0.35, 1.0, cue) * mix(0.57, 1.0, cue) : 1.0;
     float light = lighting && hasNormal ? 0.46 + 0.54 * max(0.0, dot(normal, vec3(-0.36, 0.48, 0.8))) : 1.0;
-    alpha = min(1.0, opacity * appearance.x * shade * light * brightness * materialStyle.x);
+    alpha = min(1.0, (resolved ? 1.0 : opacity * brightness) * appearance.x * shade * light * materialStyle.x);
     bodyColor = appearance.z > 0.5 ? sourceColor : mix(baseColor, accentColor, appearance.y);
-    bodyRadius = radius * (perspective && sizeByDepth ? clamp(distance / depth, 0.35, 2.2) : 1.0) * dpr;
-    haloAlpha = glowIntensity * mix(0.35, 1.0, appearance.y) * materialStyle.y;
-    haloRadius = min(pointLimit * 0.5, bodyRadius + glowRadius * dpr);
+    haloColor = resolved ? sourceGlow : (animatedColors ? bodyColor : accentColor);
+    bodyRadius = (resolved ? resolvedStyle.x : radius) * (perspective && sizeByDepth ? clamp(distance / depth, 0.35, 2.2) : 1.0) * dpr;
+    haloAlpha = resolved ? (resolvedStyle.y > 0.0 ? resolvedStyle.z : 0.0) : glowIntensity * mix(0.35, 1.0, appearance.y) * materialStyle.y;
+    haloRadius = min(pointLimit * 0.5, bodyRadius + (resolved ? resolvedStyle.y : glowRadius) * dpr);
     spriteRadius = min(pointLimit * 0.5, max(1.0, (haloAlpha > 0.0 ? haloRadius : bodyRadius) + 1.0));
     gl_PointSize = spriteRadius * 2.0;
     gl_Position = vec4(offset * 2.0 / viewport, 0.0, 1.0);
@@ -47,7 +51,7 @@ void main() {
 
 const fragmentShader = `
 precision highp float;
-in vec3 bodyColor;
+in vec3 bodyColor, haloColor;
 in float alpha, bodyRadius, spriteRadius, haloRadius, haloAlpha;
 uniform vec3 accentColor;
 out vec4 outputColor;
@@ -60,7 +64,7 @@ void main() {
     float halo = ramp * alpha * haloAlpha * (1.0 - body);
     float combined = body + halo;
     if (combined < 0.001) discard;
-    outputColor = vec4((bodyColor * body + accentColor * halo) / combined, combined);
+    outputColor = vec4((bodyColor * body + haloColor * halo) / combined, combined);
 }`;
 
 const contextLimit = 4;
@@ -95,7 +99,7 @@ export class ThreePointCloudRenderer {
         this.camera = new Camera();
         this.matrix = new Float64Array(9);
         this.lastOrientation = [NaN, NaN, NaN];
-        this.uniforms = Object.fromEntries([...controls, "focal", "nearPlane", "perspective", "dpr"].map(key => [key, { value: 0 }]));
+        this.uniforms = Object.fromEntries([...controls, "focal", "nearPlane", "perspective", "dpr", "resolved", "animatedColors"].map(key => [key, { value: 0 }]));
         Object.assign(this.uniforms, {
             rotation: { value: new Matrix3() }, viewport: { value: new Vector2() },
             baseColor: { value: new Vector3() }, accentColor: { value: new Vector3() },
@@ -104,6 +108,8 @@ export class ThreePointCloudRenderer {
         this.material = new RawShaderMaterial({ glslVersion: GLSL3, uniforms: this.uniforms, vertexShader, fragmentShader,
             transparent: true, depthTest: false, depthWrite: false });
         this.material.defaultAttributeValues.materialStyle = [1, 1];
+        this.material.defaultAttributeValues.sourceGlow = [0,0,0];
+        this.material.defaultAttributeValues.resolvedStyle = [1,0,0];
         this.points = new Points(new BufferGeometry(), this.material);
         this.points.frustumCulled = false;
         this.scene.add(this.points);
@@ -112,6 +118,7 @@ export class ThreePointCloudRenderer {
     upload(model, count) {
         if (this.model === model && this.count === count) return;
         this.model = model; this.count = count;
+        this.activeCount = undefined;
         this.points.geometry.dispose();
         const geometry = this.points.geometry = new BufferGeometry();
         const positions = new Float32Array(count * 3), normals = new Float32Array(count * 3);
@@ -137,6 +144,11 @@ export class ThreePointCloudRenderer {
             geometry.attributes.sourceNormal.setUsage(DynamicDrawUsage);
             geometry.attributes.appearance.setUsage(DynamicDrawUsage);
             geometry.setAttribute("materialStyle", new BufferAttribute(new Float32Array(count * 2), 2).setUsage(DynamicDrawUsage));
+            if(model.resolvedAppearance) {
+                geometry.attributes.sourceColor.setUsage(DynamicDrawUsage);
+                geometry.setAttribute("sourceGlow",new BufferAttribute(new Float32Array(count*3),3).setUsage(DynamicDrawUsage));
+                geometry.setAttribute("resolvedStyle",new BufferAttribute(new Float32Array(count*3),3).setUsage(DynamicDrawUsage));
+            }
         }
         this.modelRevision = this.appearanceRevision = -1;
         this.index = new BufferAttribute(Uint16Array.from(this.order), 1).setUsage(DynamicDrawUsage);
@@ -150,21 +162,31 @@ export class ThreePointCloudRenderer {
         const start = performance.now(), attributes = this.points.geometry.attributes;
         if (this.modelRevision !== model.revision) {
             for (let i = 0; i < count; i++) {
-                const p = model[Math.floor(i * model.length / count)], j = i * 3;
+                const p = model[model.presentation ? i : Math.floor(i * model.length / count)], j = i * 3;
                 attributes.position.array[j] = p.x; attributes.position.array[j + 1] = p.y; attributes.position.array[j + 2] = p.z;
                 attributes.sourceNormal.array.set(p.normal, j);
             }
             attributes.position.needsUpdate = attributes.sourceNormal.needsUpdate = true;
+            if(model.presentation) for(const key of ["position","sourceNormal"]) { attributes[key].clearUpdateRanges(); attributes[key].addUpdateRange(0,count*3); }
             this.modelRevision = model.revision; this.sortValid = false;
         }
         if (this.appearanceRevision !== model.appearanceRevision) {
             for (let i = 0; i < count; i++) {
-                const p = model[Math.floor(i * model.length / count)], j = i * 4;
+                const p = model[model.presentation ? i : Math.floor(i * model.length / count)], j = i * 4;
                 attributes.appearance.array[j] = p.opacity; attributes.appearance.array[j + 1] = Number(p.accent);
                 attributes.materialStyle.array[i * 2] = p.brightness ?? 1;
                 attributes.materialStyle.array[i * 2 + 1] = p.glow ?? 1;
+                if(model.resolvedAppearance) {
+                    attributes.appearance.array[j+2]=1;
+                    attributes.sourceColor.array.set(p.rgb,i*3); attributes.sourceGlow.array.set(p.glowRGB,i*3);
+                    attributes.resolvedStyle.array[i*3]=p.radius; attributes.resolvedStyle.array[i*3+1]=p.glowRadius; attributes.resolvedStyle.array[i*3+2]=p.glow;
+                }
             }
             attributes.appearance.needsUpdate = attributes.materialStyle.needsUpdate = true;
+            if(model.resolvedAppearance) for(const key of ["sourceColor","sourceGlow","resolvedStyle"]) attributes[key].needsUpdate=true;
+            if(model.presentation) for(const key of ["appearance","materialStyle","sourceColor","sourceGlow","resolvedStyle"]) {
+                const a=attributes[key];a.clearUpdateRanges();a.addUpdateRange(0,count*a.itemSize);
+            }
             this.appearanceRevision = model.appearanceRevision;
         }
         this.bufferUpdateMs = performance.now() - start;
@@ -172,10 +194,13 @@ export class ThreePointCloudRenderer {
 
     draw(model, rotation, settings, width, height, dpr) {
         if (this.renderer.getContext().isContextLost()) throw new Error("WebGL context lost.");
-        const count = Math.min(model.length, settings.count);
-        const submitted = settings.opacity && settings.brightness ? count : 0;
-        this.upload(model, count);
+        const count = Math.min(model.length, model.presentation ? model.activeCount : settings.count);
+        const submitted = model.resolvedAppearance || settings.opacity && settings.brightness ? count : 0;
+        this.upload(model, model.presentation ? model.length : count);
         this.updateDynamic(model, count);
+        if(this.activeCount!==count) {
+            this.activeCount=count;this.order.length=count;for(let i=0;i<count;i++)this.order[i]=i;this.sortValid=false;
+        }
         const m = this.matrix;
         const previous = this.lastOrientation;
         if (rotation.x !== previous[0] || rotation.y !== previous[1] || rotation.z !== previous[2]) {
@@ -217,6 +242,7 @@ export class ThreePointCloudRenderer {
         u.focal.value = Math.min(width, height) * 0.44 / Math.tan(settings.fov * Math.PI / 360) * settings.zoom;
         u.nearPlane.value = settings.near;
         u.perspective.value = settings.projection === "perspective";
+        u.resolved.value=Boolean(model.resolvedAppearance);u.animatedColors.value=Boolean(model.dynamic);
         u.dpr.value = dpr;
         u.viewport.value.set(width, height);
         if (this.base !== settings.baseColor) { this.base = settings.baseColor; rgb(u.baseColor.value, this.base); }

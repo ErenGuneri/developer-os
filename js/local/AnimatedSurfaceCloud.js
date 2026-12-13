@@ -130,7 +130,7 @@ export class AnimatedSurfaceCloud {
                 indices: triangle.indices, barycentric: Object.freeze([1 - u, u * (1 - v), u * v]),
                 materialIndex: triangle.materialIndex, materialName: triangle.materialName });
             this.samples.push(sample);
-            this.model.push({ id, x: 0, y: 0, z: 0, normal: [0, 0, 1], opacity: 1,
+            this.model.push({ id, animated: true, x: 0, y: 0, z: 0, normal: [0, 0, 1], opacity: 1,
                 accent: sample.materialName === "LumiOrgans", brightness: 1, glow: 1 });
         }
         Object.freeze(this.samples);

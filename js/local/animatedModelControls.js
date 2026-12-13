@@ -1,10 +1,16 @@
 import { creaturePresets } from "./animatedModelPresets.js";
+import { orbit3DDefaults } from "./PointCloudMorph.js";
+import { AnimatedModelCycle } from "./AnimatedModelCycle.js";
 
-const appearanceKeys = ["distance", "fov", "zoom", "radius", "baseColor", "accentColor", "brightness", "opacity", "glowIntensity", "glowRadius", "lighting", "frontOnly", "depthShading", "depthSort", "sizeByDepth"];
+const appearanceKeys = ["count", "distance", "fov", "zoom", "radius", "baseColor", "accentColor", "brightness", "opacity", "glowIntensity", "glowRadius", "lighting", "frontOnly", "depthShading", "depthSort", "sizeByDepth"];
 export function animatedModelControls(view, { seed, beforeLoad, onLoad, sync, signal }) {
     const get = id => document.getElementById(`animated-${id}`), host = get("models"), controls = get("controls"), status = get("status");
     const presets = new Map(); let key = null, currentSource = null, request = 0, fallbackMessage = null;
-    const listen = (id, event, fn) => get(id).addEventListener(event, fn, { signal });
+    const choreography={...orbit3DDefaults};
+    view.cycle=new AnimatedModelCycle(next=>load(creaturePresets[next].url,next,creaturePresets[next],{morph:true,automatic:true}),()=>view.loadController?.abort());
+    view.cycle.onReport=refresh;
+    const pauseAuto=()=>view.cycle.configure({paused:true});
+    const listen = (id, event, fn) => get(id).addEventListener(event, e=>{if(!id.startsWith("cycle"))pauseAuto();fn(e);}, { signal });
     function save() {
         const a = view.animated;
         if (!key || !a) return;
@@ -15,6 +21,15 @@ export function animatedModelControls(view, { seed, beforeLoad, onLoad, sync, si
     }
     function refresh() {
         const a = view.animated;
+        const cycle=view.cycle, presentation=view.presentation;
+        get("cycle-enabled").checked=cycle.enabled;
+        get("cycle-enabled").disabled=!a||!key||view.motion.matches;
+        get("cycle-pause").disabled=!cycle.enabled;
+        get("cycle-pause").textContent=cycle.paused?"Resume cycle":"Pause cycle";
+        get("morph-progress").value=presentation?.progress??1;
+        get("morph-progress-value").textContent=presentation?.transition?`${Math.round(presentation.progress*100)}%` : cycle.enabled?(cycle.paused?"Cycle paused":`${cycle.elapsed.toFixed(1)} / ${cycle.hold[key]??8} s`):"Ready";
+        get("morph-matching").textContent=`${(presentation?.matchingMs??0).toFixed(2)} ms`;
+        get("morph-update").textContent=`${(presentation?.updateMs??0).toFixed(2)} ms`;
         controls.disabled = !a;
         if (!a) return;
         get("play").textContent = a.playing ? "Pause" : "Play";
@@ -40,25 +55,45 @@ export function animatedModelControls(view, { seed, beforeLoad, onLoad, sync, si
         get("clip").replaceChildren(...a.clips.map(c => new Option(c.name, c.name, false, c.name === a.clipName)));
         refresh();
     }
-    async function load(source, nextKey, preset) {
+    async function load(source, nextKey, preset,{morph=false,automatic=false}={}) {
+        if(!automatic)pauseAuto();
         save(); const revision = ++request; fallbackMessage = null; beforeLoad(); status.textContent = "Loading animated surface…";
         try {
             const saved = presets.get(nextKey);
-            if (!await view.loadGLB(source, { seed: seed(), clip: saved?.clip ?? preset?.clip }) || revision !== request) return;
+            const useMorph=morph&&Boolean(view.animated), appearance={...(saved?.appearance??preset?.appearance)};
+            if(useMorph)for(const field of ["distance","fov","zoom"])delete appearance[field];
+            const loaded=await view.loadGLB(source, { seed: seed(), clip: saved?.clip ?? preset?.clip, time:saved?.time,
+                playback:saved?.playback, material:saved?.accents??preset?.material, appearance,morph:useMorph,choreography });
+            if(!loaded||revision!==request){
+                if(!loaded&&revision===request)status.textContent=automatic?"Cycle paused; current model retained.":"Model selection cancelled.";
+                return false;
+            }
             key = nextKey;
             currentSource = source;
-            if (preset) {
-                view.configure(saved?.appearance ?? preset.appearance);
+            if (preset && !useMorph) {
                 view.setOrientation(...(saved?.orientation ?? preset.orientation));
             }
-            if (saved) { view.configureAnimation(saved.playback); view.configureMaterialAccent(saved.accents); view.seekAnimation(saved.time); }
+            view.cycle.select(key);
             syncPlayback(); sync(); onLoad();
             status.textContent = `${preset?.name ?? source.name} · ${view.animated.clips.length} clips · ${view.animated.preparationMs.toFixed(0)} ms surface preparation`;
-        } catch (e) { if (revision === request) status.textContent = e.message; }
+            return true;
+        } catch (e) { if (revision === request) status.textContent = e.message;return false; }
     }
     host.querySelectorAll("[data-creature]").forEach(button => button.addEventListener("click", () => {
         const preset = creaturePresets[button.dataset.creature]; load(preset.url, button.dataset.creature, preset);
     }, { signal }));
+    host.querySelectorAll("[data-morph-creature]").forEach(button=>button.addEventListener("click",()=>{
+        const id=button.dataset.morphCreature;load(creaturePresets[id].url,id,creaturePresets[id],{morph:true});
+    },{signal}));
+    for(const field of ["mode","duration","rotation","strength","axis","direction","stagger","flare"])listen(`morph-${field}`,"input",e=>{
+        choreography[field]=["mode","axis"].includes(field)?e.target.value:Number(e.target.value);
+        const output=get(`morph-${field}-value`);if(output)output.textContent=e.target.value;
+    });
+    listen("cycle-enabled","change",e=>{view.cycle.configure({enabled:e.target.checked&&!view.motion.matches,paused:false});view.invalidate();refresh();});
+    listen("cycle-pause","click",()=>{view.cycle.configure({paused:!view.cycle.paused});view.invalidate();refresh();});
+    for(const id of ["lumiraptor","skywhale"])listen(`cycle-${id}`,"change",e=>{
+        try{view.cycle.configure({[id]:e.target.valueAsNumber});}catch(error){e.target.value=view.cycle.hold[id];status.textContent=error.message;}
+    });
     listen("file", "change", e => { const file = e.target.files[0]; e.target.value = ""; if (file) load(file, null); });
     listen("clip", "change", e => { view.setAnimationClip(e.target.value); refresh(); });
     listen("play", "click", () => {
@@ -77,9 +112,9 @@ export function animatedModelControls(view, { seed, beforeLoad, onLoad, sync, si
         view.configureMaterialAccent({ [name]: e.target.valueAsNumber }); get(`${id}-value`).textContent = `${e.target.value}×`;
     });
     return { refresh, reseed() { if (currentSource && view.animated) load(currentSource, key, creaturePresets[key]); },
-        leave() { save(); request++; key = null; currentSource = null; controls.disabled = true; get("clip").replaceChildren(); },
+        leave() { save(); request++;view.cycle.configure({enabled:false}); key = null; currentSource = null; controls.disabled = true; get("clip").replaceChildren(); },
         reset() { if (!view.animated) return;
             if (creaturePresets[key]) { view.configure(creaturePresets[key].appearance); view.setOrientation(...creaturePresets[key].orientation); }
             view.configureAnimation({ playing: true, loop: true, speed: 1, frequency: 60, lockRoot: true });
-            view.configureMaterialAccent({ materialAccent: true, accentBrightness: 1, accentGlow: 1 }); view.setMeshInspection(false); syncPlayback(); } };
+            view.configureMaterialAccent(creaturePresets[key]?.material??{ materialAccent: true, accentBrightness: 1, accentGlow: 1 }); view.setMeshInspection(false); syncPlayback(); } };
 }

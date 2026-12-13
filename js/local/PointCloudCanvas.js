@@ -51,7 +51,7 @@ export class PointCloudCanvas {
         this.visible = this.intersecting = this.dirty = true;
         this.events = new AbortController();
         this.motion = matchMedia("(prefers-reduced-motion: reduce)");
-        this.motion.addEventListener("change", () => { this.stopMovement(); this.invalidate(); }, { signal: this.events.signal });
+        this.motion.addEventListener("change", () => { if(this.motion.matches)this.cycle?.configure({enabled:false});this.stopMovement(); this.invalidate(); }, { signal: this.events.signal });
         const listen = (name, callback, options) => canvas.addEventListener(name, callback, { ...options, signal: this.events.signal });
         listen("pointerdown", event => this.beginDrag(event));
         listen("pointermove", event => this.movePointer(event));
@@ -61,6 +61,7 @@ export class PointCloudCanvas {
         listen("lostpointercapture", event => this.endDrag(event, true));
         listen("wheel", event => {
             if (!event.ctrlKey || !this.canDraw) return;
+            this.cycle?.configure({paused:true});
             event.preventDefault();
             this.configure({ zoom: clamp(this.settings.zoom * Math.exp(-event.deltaY * 0.002), 0.2, 4) });
         }, { passive: false });
@@ -88,7 +89,7 @@ export class PointCloudCanvas {
     get needsFrame() {
         if (!this.canDraw) return false;
         if (this.dirty || this.pendingSize && !this.layoutPaused) return true;
-        if (this.animated?.moving && !this.motion.matches && !this.motionPaused) return true;
+        if ((this.presentation?.moving || this.cycle?.needsFrame) && !this.motion.matches && !this.motionPaused) return true;
         if (!this.model.length || !this.width || !this.height || this.motion.matches || this.motionPaused || this.drag) return false;
         const { motionMode, speed } = this.settings;
         return Boolean(this.velocity.x || this.velocity.y || motionMode === "auto" && speed ||
@@ -120,7 +121,7 @@ export class PointCloudCanvas {
         const next = asNormalizedCloud(model);
         this.loadController?.abort();
         this.loadController = null;
-        this.animated?.dispose(); this.animated = null; this.meshInspection = false;
+        this.releaseAnimated(); this.cycle?.configure({enabled:false}); this.meshInspection = false;
         this.model = next;
         this.frames.reset();
         this.buffer.records.length = this.buffer.visible.length = 0;
@@ -132,16 +133,23 @@ export class PointCloudCanvas {
         this.loadController?.abort(); this.loadController = controller;
         let asset, animated;
         try {
-            const [{ acquireAnimatedAsset }, { AnimatedSurfaceCloud }] = await Promise.all([
-                import("./AnimatedGLBAssets.js"), import("./AnimatedSurfaceCloud.js")]);
+            const [{ acquireAnimatedAsset }, { AnimatedSurfaceCloud }, { PointCloudMorph }] = await Promise.all([
+                import("./AnimatedGLBAssets.js"), import("./AnimatedSurfaceCloud.js"),import("./PointCloudMorph.js")]);
             if (controller.signal.aborted) return false;
             asset = await acquireAnimatedAsset(source);
             if (controller.signal.aborted) { asset.release(); return false; }
             animated = new AnimatedSurfaceCloud(asset, options);
             if (controller.signal.aborted || this.disposed) { animated.dispose(); return false; }
-            this.animated?.dispose();
-            this.animated = animated; this.meshInspection = false; this.model = animated.model;
-            animated.seek(0, this.settings.count);
+            const appearance={...options.appearance};
+            if(options.morph&&this.presentation)for(const key of ["distance","fov","zoom","projection","near"])delete appearance[key];
+            const next=validated({...this.settings,...appearance});
+            if(options.material) animated.setAppearance(options.material);
+            if(options.playback) animated.configure(options.playback);
+            if(options.time !== undefined) animated.seek(options.time,Math.min(next.count,animated.model.length));
+            if(!this.presentation) this.presentation=new PointCloudMorph(animated,next);
+            else if(options.morph) this.presentation.begin(animated,next,options.choreography,this.renderOrientation(),this.motion.matches);
+            else this.presentation.adopt(animated,next);
+            this.animated = animated; this.meshInspection = false; this.model = this.presentation.model; this.settings=next;
             this.frames.reset(); this.buffer.records.length = this.buffer.visible.length = 0;
             this.invalidate(); return true;
         } catch (error) {
@@ -149,6 +157,10 @@ export class PointCloudCanvas {
             if (controller.signal.aborted) return false;
             throw error;
         } finally { if (this.loadController === controller) this.loadController = null; }
+    }
+    releaseAnimated() {
+        if(this.presentation)this.presentation.dispose();else this.animated?.dispose();
+        this.presentation=this.animated=null;
     }
     configureAnimation(patch) { if (this.animated) { this.animated.configure(patch); this.invalidate(); } }
     setAnimationClip(name) { if (this.animated) { this.animated.selectClip(name); this.invalidate(); } }
@@ -180,6 +192,7 @@ export class PointCloudCanvas {
         this.invalidate();
     }
     resetView() {
+        this.cycle?.configure({paused:true});
         this.configure({ distance: pointCameraDefaults.distance, zoom: 1, fov: pointCameraDefaults.fov });
         this.setOrientation(defaultOrientation.x, defaultOrientation.y, defaultOrientation.z);
     }
@@ -264,6 +277,7 @@ export class PointCloudCanvas {
     screenToLocal(x, y, out = {}) { return containedCanvasPoint(this.canvas, this.width, this.height, x, y, out); }
     beginDrag(event) {
         if (!this.canDraw || this.motionPaused || event.button !== 0 || this.drag) return;
+        this.cycle?.configure({paused:true});
         this.screenToLocal(event.clientX, event.clientY, this.pointer);
         if (this.pointer.x < 0 || this.pointer.y < 0 || this.pointer.x > this.width || this.pointer.y > this.height) return;
         try { this.canvas.setPointerCapture(event.pointerId); } catch { return; }
@@ -315,9 +329,11 @@ export class PointCloudCanvas {
                 this.resize(this.width, this.height);
             }
         }
-        if (this.animated && !this.motionPaused) {
-            const changed = this.animated.update(this.motion.matches ? 0 : Math.min(dt, 0.05), this.settings.count);
+        if (this.presentation && !this.motionPaused) {
+            const wasMorphing=Boolean(this.presentation.transition);
+            const changed = this.presentation.update(this.motion.matches ? 0 : Math.min(dt, 0.05), this.settings, this.motion.matches);
             if (changed) this.dirty = true;
+            this.cycle?.update(this.motion.matches?0:Math.min(dt,0.05),{reduced:this.motion.matches,busy:Boolean(wasMorphing || this.presentation.transition || this.loadController || this.meshInspection)});
         }
         if (!this.needsFrame || this.motion.matches || this.motionPaused || this.drag || !dt) return;
         dt = Math.min(dt, 0.05);
@@ -350,11 +366,12 @@ export class PointCloudCanvas {
     render() {
         if (!this.canDraw || !this.width || !this.dirty) return false;
         this.ensureGPU();
+        this.presentation?.sync(this.settings);
         const renderStart = performance.now();
         let drawn;
         if (this.gpu) {
             try {
-                drawn = this.meshInspection && this.animated
+                drawn = this.meshInspection && this.animated && !this.presentation?.transition
                     ? this.gpu.drawMesh(this.animated, this.renderOrientation(), this.settings, this.width, this.height, this.dpr)
                     : this.gpu.draw(this.model, this.renderOrientation(), this.settings, this.width, this.height, this.dpr);
                 this.canvas.style.opacity = "0";
@@ -384,7 +401,7 @@ export class PointCloudCanvas {
         this.resizeObserver.disconnect(); this.intersectionObserver.disconnect();
         if (!this.external) localParticleScheduler.remove(this);
         this.releaseGPU();
-        this.animated?.dispose(); this.animated = null;
+        this.releaseAnimated();this.cycle?.dispose();this.cycle=null;
         this.renderer.dispose();
         this.model = [];
         this.buffer.records.length = this.buffer.visible.length = 0;

@@ -41,6 +41,27 @@
                     <button type="button" class="ui-button" data-creature="skywhale">Skywhale</button>
                     <label class="ui-button">Load GLB<input type="file" id="animated-file" class="ui-visually-hidden" accept=".glb"></label>
                 </div>
+                <div class="cloud-actions">
+                    <button type="button" class="ui-button" data-morph-creature="lumiraptor">Morph to Lumiraptor</button>
+                    <button type="button" class="ui-button" data-morph-creature="skywhale">Morph to Skywhale</button>
+                </div>
+                <details><summary>3D Morph &amp; cycle preview</summary><div class="cloud-fields">
+                    <label>Morph mode<select class="ui-input" id="animated-morph-mode"><option value="orbit">3D Orbit</option><option value="direct">Direct</option></select></label>
+                    <label>Duration (s)<input id="animated-morph-duration" type="range" min="0" max="5" step="0.05" value="1.4"><output id="animated-morph-duration-value">1.4</output></label>
+                    <label>Orbit rotation (°)<input id="animated-morph-rotation" type="range" min="0" max="360" step="5" value="180"><output id="animated-morph-rotation-value">180</output></label>
+                    <label>Orbit strength<input id="animated-morph-strength" type="range" min="0" max="1" step="0.05" value="0.7"><output id="animated-morph-strength-value">0.7</output></label>
+                    <label>Rotation axis<select class="ui-input" id="animated-morph-axis"><option value="viewer">Viewer</option><option value="x">Model X</option><option value="y">Model Y</option><option value="z">Model Z</option></select></label>
+                    <label>Direction<select class="ui-input" id="animated-morph-direction"><option value="1">Clockwise</option><option value="-1">Counterclockwise</option></select></label>
+                    <label>Stagger (s)<input id="animated-morph-stagger" type="range" min="0" max="0.5" step="0.01" value="0.15"><output id="animated-morph-stagger-value">0.15</output></label>
+                    <label>Transition flare<input id="animated-morph-flare" type="range" min="0" max="2" step="0.05" value="1"><output id="animated-morph-flare-value">1</output></label>
+                    <label>Transition<progress id="animated-morph-progress" value="1" max="1"></progress><output id="animated-morph-progress-value">Ready</output></label>
+                    <label class="ui-check"><input id="animated-cycle-enabled" type="checkbox">Automatic cycle preview</label>
+                    <label>Lumiraptor display (s)<input class="ui-input" id="animated-cycle-lumiraptor" type="number" min="1" max="120" step="1" value="8"></label>
+                    <label>Skywhale display (s)<input class="ui-input" id="animated-cycle-skywhale" type="number" min="1" max="120" step="1" value="8"></label>
+                    <button type="button" class="ui-button" id="animated-cycle-pause" disabled>Pause cycle</button>
+                    <p class="cloud-shortcut">Manual inspection pauses cycling. Resume explicitly when ready.</p>
+                    <dl class="cloud-performance"><div><dt>Spatial matching CPU</dt><dd id="animated-morph-matching">—</dd></div><div><dt>Presentation update CPU</dt><dd id="animated-morph-update">—</dd></div></dl>
+                </div></details>
                 <fieldset id="animated-controls" class="cloud-fields" disabled>
                     <label>Animation clip<select id="animated-clip" class="ui-input"></select></label>
                     <div class="cloud-actions"><button type="button" id="animated-play" class="ui-button">Pause</button><button type="button" id="animated-restart" class="ui-button">Restart</button></div>
@@ -62,6 +83,7 @@
                     <div><dt>Render submission CPU</dt><dd id="animated-render">—</dd></div>
                 </dl>
                 <a class="ui-button" href="./tests/animated-point-cloud-performance.html">Compare animated renderers</a>
+                <a class="ui-button" href="./tests/point-cloud-morph-performance.html">Measure 3D morphs</a>
             </details>
             <details open><summary>Performance</summary>
                 <div class="cloud-fields" id="cloud-performance-fields"></div>

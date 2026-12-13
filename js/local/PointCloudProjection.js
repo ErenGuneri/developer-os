@@ -56,9 +56,9 @@ export function projectCloud(model, rotation, camera, width, height, count, buff
     const m = rotationMatrix(rotation.x, rotation.y, rotation.z, buffer.rotation);
     const focal = Math.min(width, height) * 0.44 / Math.tan(camera.fov * Math.PI / 360) * camera.zoom;
     const perspective = camera.projection === "perspective";
-    const n = Math.min(model.length, count);
+    const n = Math.min(model.length, model.presentation ? model.activeCount : count);
     for (let i = 0; i < n; i++) {
-        const point = model[Math.floor(i * model.length / n)];
+        const point = model[model.presentation ? i : Math.floor(i * model.length / n)];
         const { x, y, z, normal } = point;
         const rx = m[0] * x + m[1] * y + m[2] * z;
         const ry = m[3] * x + m[4] * y + m[5] * z;

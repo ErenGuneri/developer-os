@@ -41,7 +41,7 @@ const view = new PointCloudCanvas(get("cloud-canvas"), { onRender: (count, cloud
     if (now - lastReport < 250 && (cloud.needsFrame || cloud.drag)) return;
     lastReport = now;
     const { width, height, settings } = cloud;
-    const total = Math.min(settings.count, cloud.model.length);
+    const total = cloud.model.presentation ? cloud.model.activeCount : Math.min(settings.count, cloud.model.length);
     const text = `${count.toLocaleString()} / ${total.toLocaleString()} ${cloud.gpu ? "submitted" : "visible"} · ${Math.round(width)} × ${Math.round(height)} CSS px · ${settings.projection}`;
     if (stat.textContent !== text) stat.textContent = text;
     const backing = cloud.gpu?.canvas ?? cloud.canvas;
@@ -135,6 +135,7 @@ generate();
 listen(form, "input", event => {
     const { name, value, checked, type, valueAsNumber } = event.target;
     if (!fields.has(name)) return;
+    view.cycle?.configure({paused:true});
     handoff.cancel();
     if (angles.includes(name)) {
         view.setOrientation(...angles.map(key => key === name ? valueAsNumber * Math.PI / 180 : view.orientation[key]));
