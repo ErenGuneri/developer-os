@@ -4,6 +4,7 @@ const densityTiers = [
     { shortEdge: 0, gpuCount: baseCount, canvasCount: baseCount },
     { shortEdge: 320, gpuCount: 3600, canvasCount: 3300 },
     { shortEdge: 420, gpuCount: 4500, canvasCount: 3600 },
+    { shortEdge: 450, gpuCount: 6000, canvasCount: 3600 },
     { shortEdge: 540, gpuCount: 8000, canvasCount: 3900 }
 ];
 const densityHysteresis = 12;

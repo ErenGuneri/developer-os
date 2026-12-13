@@ -53,6 +53,22 @@ try{
         v.endDrag(null,true);for(let i=0;i<38;i++)update(0.05);check(v.cycle.elapsed===3.2,'released two-second inspection preserves accumulated dwell');
         for(let i=0;i<34;i++)update(0.05);check(v.cycle.elapsed>3.2&&Math.abs(v.orientation.x-Math.PI/180)<1e-6,'released recovery resumes dwell without resetting yaw');sc.update=update;
     }else{const time=v.animated.time;await tick();await tick();check(!v.cycle.enabled&&v.animated.time===time,'released reduced motion keeps a static creature without cycle');}
+    const maximize=entry.preview.panel.querySelector('[data-window-action="maximize"]');
+    async function checkFullscreenDensity(gpuCount, canvasCount, label) {
+        maximize.click();
+        await wait(()=>{
+            const count=v.gpu?(v.width*v.height*v.dpr**2>2_000_000?Math.min(gpuCount,6400):gpuCount):canvasCount;
+            return entry.preview.panel.dataset.fullscreen==='full'&&v.model.activeCount===count&&v.model[count-1].participation===1;
+        },`released ${label} fullscreen density`).catch(error=>{
+            throw Error(`${error.message} at ${v.width}×${v.height} with ${v.model.activeCount} points (${v.activeRenderer})`);
+        });
+        check(v.model===pool,`released ${label} fullscreen reaches the viewport density limit in the same pool`);
+        maximize.click();
+        await wait(()=>!entry.preview.panel.dataset.fullscreen&&Math.min(v.width,v.height)<308&&
+            v.model.activeCount===3000,`released ${label} normal density after restore`);
+        check(v.model===pool,`released ${label} restore returns to 3,000 points in the same pool`);
+    }
+    await checkFullscreenDensity(8000,3900,'Network');
     doc.querySelectorAll('.projects-view')[1].click();await tick();
     check(pi.state.view==='explorer'&&pi.showcase.view===v,'released Explorer shares the same detail/showcase');
     doc.querySelector('#projects-tab-1').click();const credits=doc.querySelector('.projects-credits');
@@ -63,16 +79,7 @@ try{
     check(manifest.sourceCommit.length===40&&manifest.files.length===74,'release records its exact source and reviewed file set');
     for(const file of ['CNAME','.nojekyll','THIRD_PARTY_ASSETS.md','vendor/three/r187/LICENSE','assets/models/space-odyssey/README.md'])check((await fetch(prefix+'/'+file)).ok,`production includes ${file}`);
     for(const file of ['tests/projects.html','point-cloud-playground.html','PROJECT_CONTEXT.md','AGENTS.md','scripts/release.mjs'])check((await fetch(prefix+'/'+file)).status===404,`production excludes ${file}`);
-    const maximize=entry.preview.panel.querySelector('[data-window-action="maximize"]');
-    maximize.click();
-    await wait(()=>{
-        const count=v.gpu?(v.width*v.height*v.dpr**2>2_000_000?6400:8000):3900;
-        return entry.preview.panel.dataset.fullscreen==='full'&&v.width>=552&&v.model.activeCount===count&&v.model[count-1].participation===1;
-    },'released fullscreen density');
-    check(v.model===pool,'released fullscreen reaches the backend density limit in the same pool');
-    maximize.click();
-    await wait(()=>!entry.preview.panel.dataset.fullscreen&&v.width<300&&v.model.activeCount===3000,'released normal density after restore');
-    check(v.model===pool,'released restore returns to 3,000 points in the same pool');
+    await checkFullscreenDensity(6000,3600,'Explorer');
     if(v.gpu){v.gpu.renderer.forceContextLoss();await wait(()=>v.backendError&&!v.gpu);check(v.model===pool&&v.activeRenderer==='canvas','released context loss preserves the source and Canvas fallback');}
     frame.style.width='390px';frame.style.height='844px';await load('?boot=off');
     doc.querySelector('[aria-controls="app-projects"]').click();await wait(()=>pi.state.view==='explorer'&&!doc.querySelector('#app-projects').inert);
