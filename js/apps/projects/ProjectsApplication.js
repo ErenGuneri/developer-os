@@ -66,7 +66,8 @@ export function createProjectsApplication() {
     back.addEventListener("click", () => {
         if (!state.networkDetail) return;
         if (!camera.active) saveScroll();
-        showcase.returnToNetwork(()=>{state.networkDetail = false;navigate(false);});
+        workspace.classList.add("is-artwork-moving");
+        showcase.returnToNetwork(()=>{workspace.classList.remove("is-artwork-moving");state.networkDetail = false;navigate(false);});
     });
 
     function scrollKey() { return `${state.selected.id}/${state.tab}`; }
@@ -142,6 +143,7 @@ export function createProjectsApplication() {
         const showDetail = !inNetwork || state.networkDetail;
         camera.place(network.nodes.get(state.selected.id), showDetail);
         workspace.classList.remove("is-camera-moving");
+        workspace.classList.remove("is-artwork-moving");
         network.element.inert = detail.element.inert = false;
         element.dataset.projectsView = state.view;
         for (const [view, button] of viewButtons) button.setAttribute("aria-pressed", String(state.view === view));

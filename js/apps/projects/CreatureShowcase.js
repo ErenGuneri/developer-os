@@ -20,7 +20,10 @@ export class CreatureShowcase {
         this.artwork=artwork;
         this.wanted=Boolean(showDetail&&project.visual.showcase==="creatures");
         if(!this.wanted){this.requestId++;this.cancelPending();this.cancelHandoff();this.artwork.style.visibility="";}
-        else this.error=null;
+        else {
+            this.error=null;
+            if(this.returned){this.returned=null;if(this.handoff)this.handoff.goal=1;}
+        }
         this.visibility();
         if(this.wanted&&!this.view&&!this.loading)this.initialize();
     }
@@ -99,8 +102,9 @@ export class CreatureShowcase {
     returnToNetwork(done) {
         this.cancelPending();
         if(this.view&&this.phase!=="symbol"&&!this.view.motion.matches) {this.returned=done;this.startHandoff(false);}
-        else {this.hide();done();}
+        else this.completeReturn(done);
     }
+    completeReturn(done) {this.hide();this.wanted=false;this.requestId++;this.visibility();done?.();}
     hide() {this.phase="symbol";this.view?.setPresentationHidden(true);if(this.artwork)this.artwork.style.visibility="";}
     cancelHandoff() {if(this.handoff){this.handoff.restore();this.handoff=null;}this.returned=null;this.hide();}
     update(dt) {
@@ -110,7 +114,7 @@ export class CreatureShowcase {
             v.cycle.elapsed=v.cycle.hold[v.cycle.current];v.cycle.configure({paused:false});this.cancelledCycle=false;
         }
         v.setVisible(true);v.update(0);
-        if(!v.canDraw||!v.width)return;
+        if(!v.canDraw||!v.width){if(!v.intersecting&&(v.gpu||v.loadingGPU))v.releaseGPU();return;}
         if(this.phase==="symbol") {
             if(v.motion.matches){this.phase="model";this.artwork.style.visibility="hidden";v.setPresentationHidden(false);}
             else this.startHandoff(true);
@@ -119,7 +123,7 @@ export class CreatureShowcase {
             if(this.handoff.update(v.motion.matches?1:Math.min(dt,0.05))){
                 const forward=this.handoff.goal===1;this.handoff.restore();this.handoff=null;
                 if(forward)this.phase="model";
-                else {const done=this.returned;this.returned=null;this.hide();done?.();}
+                else {const done=this.returned;this.returned=null;this.completeReturn(done);}
             }
         }else if(this.phase==="model") {
             if(this.pending&&!v.inspecting){

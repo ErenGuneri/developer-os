@@ -30,7 +30,7 @@ const key = (element, name) => element.dispatchEvent(new frame.contentWindow.Key
 const overflowFree = element => element.scrollWidth <= element.clientWidth + 1;
 const heroPosition = () => get(".projects-hero").getBoundingClientRect();
 const world = () => get(".projects-world");
-const settled = () => !get(".projects-workspace").classList.contains("is-camera-moving");
+const settled = () => !get(".projects-workspace").matches(".is-camera-moving, .is-artwork-moving");
 function cameraMatrix() {
     const transform = css(world()).transform;
     return new frame.contentWindow.DOMMatrix(transform === "none" ? undefined : transform);
@@ -286,9 +286,9 @@ try {
     await waitFor(settled, "Any paused return settles after reopening");
     check(get(".projects-detail") === detail && nodes[2].hasAttribute("aria-current"),
         "Close and reopen retain session navigation");
-    check(!panel.querySelector("canvas") && !frame.contentWindow.performance.getEntriesByType("resource")
-        .some(entry => /\/vendor\/three\/|ThreePointCloudRenderer|PointCloudCanvas/.test(entry.name)),
-        "Projects uses lightweight SVGs without launching a point-cloud renderer");
+    check(!network.querySelector("canvas") && !panel.querySelector(".cloud-gpu-layer")
+        && [...panel.querySelectorAll("canvas")].every(canvas => canvas.style.visibility === "hidden"),
+        "Network and unrelated detail keep lightweight SVGs and release the inactive showcase renderer");
 
     frame.style.width = "390px";
     await load();

@@ -1,3 +1,4 @@
+import { spaceOdysseyArtwork } from "./spaceOdysseyArtwork.js";
 const svgNamespace = "http://www.w3.org/2000/svg";
 const patterns = {
     index: (x, y, r) => Math.abs(r - 9) < 0.64 || Math.abs(x) + Math.abs(y) === 5
@@ -23,6 +24,13 @@ export function mountProjectVisual(host, project, kind) {
     const pattern = patterns[project.symbol] ?? patterns.index;
     const artwork = svgElement("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
     artwork.classList.add("projects-artwork");
+    if(project.visual?.artwork2D==="lumiraptor") {
+        for(const [cx,cy,accent] of spaceOdysseyArtwork) {
+            const r=accent?0.2:0.16,dot=svgElement("circle",{cx,cy,r,opacity:0.9,fill:accent?"#ff9500":"#2585ff"});
+            dot.style.setProperty("--project-dot-radius",`${r}px`);artwork.append(dot);
+        }
+        host.dataset.visual=kind;host.replaceChildren(artwork);return artwork;
+    }
     for (let y = -10; y <= 10; y++) {
         for (let x = -10; x <= 10; x++) {
             const radius = Math.hypot(x, y);
