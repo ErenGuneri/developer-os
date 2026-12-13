@@ -187,6 +187,7 @@
     block-size: 100%;
 }
 .projects-hero {
+    position: relative;
     container: project-hero / size;
     display: grid;
     place-items: center;
@@ -194,6 +195,10 @@
     color: var(--app-accent-text);
 }
 .projects-hero-visual { inline-size: min(78cqw, 78cqh, 330px); aspect-ratio: 1; }
+.projects-creature-canvas, .projects-hero > .cloud-gpu-layer {
+    position: absolute; inset: 0; inline-size: 100%; block-size: 100%; display: block;
+    touch-action: none;
+}
 .projects-detail .projects-detail-scroll {
     min-inline-size: 0;
     min-block-size: 0;

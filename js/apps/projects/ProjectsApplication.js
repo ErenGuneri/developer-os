@@ -4,8 +4,10 @@ import { createProjectExplorer } from "./ProjectExplorer.js";
 import { createProjectDetail } from "./ProjectDetail.js";
 import { createViewIcon } from "./projectVisuals.js";
 import { ProjectNetworkCamera } from "./ProjectNetworkCamera.js";
+import { CreatureShowcase } from "./CreatureShowcase.js";
 
 const updates = new WeakMap();
+export const projectsInstances = new WeakMap();
 
 export function updateProjectsApplication(content, dt) {
     updates.get(content)?.(dt);
@@ -44,6 +46,8 @@ export function createProjectsApplication() {
     const explorer = createProjectExplorer(projects, selectProject);
     workspace.append(network.element, explorer.element, detail.element);
     const camera = new ProjectNetworkCamera(workspace, network, detail, finishNavigation);
+    const showcase = new CreatureShowcase(detail.hero.parentElement);
+    projectsInstances.set(element,{state,detail,network,explorer,camera,showcase});
 
     const viewButtons = new Map();
     for (const [view, label] of [["network", "Network"], ["explorer", "Explorer"]]) {
@@ -62,8 +66,7 @@ export function createProjectsApplication() {
     back.addEventListener("click", () => {
         if (!state.networkDetail) return;
         if (!camera.active) saveScroll();
-        state.networkDetail = false;
-        navigate(false);
+        showcase.returnToNetwork(()=>{state.networkDetail = false;navigate(false);});
     });
 
     function scrollKey() { return `${state.selected.id}/${state.tab}`; }
@@ -102,6 +105,7 @@ export function createProjectsApplication() {
     }
 
     function navigate(forward) {
+        if(forward&&state.selected.visual.showcase==="creatures")showcase.prepare();
         if (reducedMotion.matches) {
             finishNavigation(forward, true);
             return;
@@ -147,6 +151,7 @@ export function createProjectsApplication() {
         back.hidden = !inNetwork || !state.networkDetail;
         network.select(state.selected.id);
         explorer.select(state.selected.id);
+        showcase.context(state.selected,showDetail,network.nodes.get(state.selected.id).artwork);
     }
 
     detail.show(state.selected);
@@ -154,6 +159,7 @@ export function createProjectsApplication() {
     updates.set(element, dt => {
         if (camera.active) camera.update(dt, reducedMotion.matches);
         else if (!network.element.hidden) network.update(dt, reducedMotion.matches);
+        showcase.update(dt);
     });
     // The desktop creates content while its window is hidden. Read only the first usable size.
     const initialSize = new ResizeObserver(([entry]) => {

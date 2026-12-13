@@ -34,6 +34,7 @@ export function spatialOrder(points, count, index = i => i, bounds) {
 // surface bindings. Only the destination mixer lives during a frozen-pose morph.
 export class PointCloudMorph {
     constructor(source, settings, capacity = pointLimit) {
+        this.releaseSource = source => source.dispose();
         this.capacity = capacity; this.map = new Int32Array(capacity); this.start = new Float64Array(capacity * 17);
         this.model = Array.from({ length: capacity }, (_, id) => ({ id, x:0, y:0, z:0, normal:[0,0,1], rgb:[0,0,0], glowRGB:[0,0,0],
             opacity:0, brightness:1, glow:0, radius:1, glowRadius:0, accent:false, materialName:"" }));
@@ -52,7 +53,7 @@ export class PointCloudMorph {
         return out;
     }
     adopt(source, settings) {
-        if (this.source && this.source !== source) this.source.dispose();
+        if (this.source && this.source !== source) this.releaseSource(this.source);
         this.source = source; this.transition = null; this.model.morphing = false; this.progress = 1;
         this.count = Math.min(settings.count, source.model.length, this.capacity);
         source.seek(source.time, this.count);
@@ -113,7 +114,7 @@ export class PointCloudMorph {
         const axis=s.axis === "viewer" ? Array.from(rotationMatrix(orientation.x,orientation.y,orientation.z,this.axisMatrix).slice(6,9))
             : [Number(s.axis==="x"),Number(s.axis==="y"),Number(s.axis==="z")];
         const center=min.map((v,k)=>(v+max[k])/2);
-        if(this.source !== source) this.source.dispose();
+        if(this.source !== source) this.releaseSource(this.source);
         this.source=source; this.count=count; this.model.activeCount=total; this.model.morphing=true;
         this.transition={ settings:{...s}, appearance:settings, colors:this.colors(settings), elapsed:0,
             duration:s.duration+(s.mode==="orbit"?s.stagger:0), count,total,axis,center };
@@ -177,5 +178,5 @@ export class PointCloudMorph {
         this.frameMs=performance.now()-started;this.updateMs=Math.max(0,this.frameMs-deformation);return changed;
     }
     get moving() { return Boolean(this.transition || this.source.moving); }
-    dispose() { if(this.disposed) return;this.disposed=true;this.source.dispose();this.transition=null;this.model.length=0;this.map=this.start=null; }
+    dispose() { if(this.disposed) return;this.disposed=true;this.releaseSource(this.source);this.transition=null;this.model.length=0;this.map=this.start=null; }
 }

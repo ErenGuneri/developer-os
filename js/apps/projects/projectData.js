@@ -16,7 +16,8 @@ const provisional = {
 };
 
 export const projects = Object.freeze([
-    { id: "space-odyssey", title: "Space Odyssey", symbol: "orbit" },
+    { id: "space-odyssey", title: "Space Odyssey", symbol: "orbit",
+        visual: Object.freeze({ artwork2D: null, pointCloud: null, settings: null, showcase: "creatures" }) },
     { id: "two-man-job", title: "Two Man Job", symbol: "pair" },
     { id: "hang-out", title: "HANG OUT", symbol: "lattice" }
 ].map(project => Object.freeze({ ...provisional, ...project })));

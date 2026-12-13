@@ -62,7 +62,7 @@ export class PointCloudCanvas {
         listen("lostpointercapture", event => this.endDrag(event, true));
         listen("wheel", event => {
             if (!event.ctrlKey || !this.canDraw) return;
-            this.cycle?.configure({paused:true});
+            this.inspectCycle();
             this.inspectOrientation();
             event.preventDefault();
             this.configure({ zoom: clamp(this.settings.zoom * Math.exp(-event.deltaY * 0.002), 0.2, 4) });
@@ -142,23 +142,28 @@ export class PointCloudCanvas {
             if (controller.signal.aborted) { asset.release(); return false; }
             animated = new AnimatedSurfaceCloud(asset, options);
             if (controller.signal.aborted || this.disposed) { animated.dispose(); return false; }
-            const appearance={...options.appearance};
-            if(options.morph&&this.presentation)for(const key of ["distance","fov","zoom","projection","near","motionMode","speed"])delete appearance[key];
-            const next=validated({...this.settings,...appearance});
             if(options.material) animated.setAppearance(options.material);
             if(options.playback) animated.configure(options.playback);
-            if(options.time !== undefined) animated.seek(options.time,Math.min(next.count,animated.model.length));
-            if(!this.presentation) this.presentation=new PointCloudMorph(animated,next);
-            else if(options.morph) this.presentation.begin(animated,next,options.choreography,this.renderOrientation(),this.motion.matches);
-            else this.presentation.adopt(animated,next);
-            this.animated = animated; this.meshInspection = false; this.model = this.presentation.model; this.settings=next;
-            this.frames.reset(); this.buffer.records.length = this.buffer.visible.length = 0;
-            this.invalidate(); return true;
+            if(options.time !== undefined) animated.seek(options.time,Math.min(options.appearance?.count??this.settings.count,animated.model.length));
+            this.presentAnimated(animated,options,PointCloudMorph);
+            return true;
         } catch (error) {
             if (animated) animated.dispose(); else asset?.release();
             if (controller.signal.aborted) return false;
             throw error;
         } finally { if (this.loadController === controller) this.loadController = null; }
+    }
+    // A production owner may retain two prepared, inactive sources between cycles.
+    presentAnimated(animated,options,PointCloudMorph) {
+            const appearance={...options.appearance};
+            if(options.morph&&this.presentation)for(const key of ["distance","fov","zoom","projection","near","motionMode","speed"])delete appearance[key];
+            const next=validated({...this.settings,...appearance});
+            if(!this.presentation) this.presentation=new PointCloudMorph(animated,next);
+            else if(options.morph) this.presentation.begin(animated,next,options.choreography,this.renderOrientation(),this.motion.matches);
+            else this.presentation.adopt(animated,next);
+            this.animated = animated; this.meshInspection = false; this.model = this.presentation.model; this.settings=next;
+            this.frames.reset(); this.buffer.records.length = this.buffer.visible.length = 0;
+            this.invalidate();
     }
     releaseAnimated() {
         if(this.presentation)this.presentation.dispose();else this.animated?.dispose();
@@ -173,6 +178,11 @@ export class PointCloudCanvas {
     inspectOrientation() {
         if (this.settings.motionMode === "auto" && this.orientationRecovery?.settings.enabled) this.orientationRecovery.interact();
         this.invalidate();
+    }
+    inspectCycle() { if(this.cycleInteraction !== "temporary") this.cycle?.configure({paused:true}); }
+    get inspecting() {
+        const recovery=this.orientationRecovery;
+        return Boolean(this.drag || recovery?.pending && recovery.state.elapsed < recovery.settings.idleDelay);
     }
     configureAnimation(patch) { if (this.animated) { this.animated.configure(patch); this.invalidate(); } }
     setAnimationClip(name) { if (this.animated) { this.animated.selectClip(name); this.invalidate(); } }
@@ -205,7 +215,7 @@ export class PointCloudCanvas {
         this.invalidate();
     }
     resetView() {
-        this.cycle?.configure({paused:true});
+        this.inspectCycle();
         if(this.orientationRecovery) {
             this.configure({projection:"perspective",distance:3.5,zoom:1.45,fov:42});
             const {x,y,z}=this.orientationRecovery.target;this.setOrientation(x,y,z);return;
@@ -294,7 +304,7 @@ export class PointCloudCanvas {
     screenToLocal(x, y, out = {}) { return containedCanvasPoint(this.canvas, this.width, this.height, x, y, out); }
     beginDrag(event) {
         if (!this.canDraw || this.motionPaused || event.button !== 0 || this.drag) return;
-        this.cycle?.configure({paused:true});
+        this.inspectCycle();
         this.screenToLocal(event.clientX, event.clientY, this.pointer);
         if (this.pointer.x < 0 || this.pointer.y < 0 || this.pointer.x > this.width || this.pointer.y > this.height) return;
         try { this.canvas.setPointerCapture(event.pointerId); } catch { return; }
@@ -352,7 +362,7 @@ export class PointCloudCanvas {
             const wasMorphing=Boolean(this.presentation.transition);
             const changed = this.presentation.update(this.motion.matches ? 0 : Math.min(dt, 0.05), this.settings, this.motion.matches);
             if (changed) this.dirty = true;
-            this.cycle?.update(this.motion.matches?0:Math.min(dt,0.05),{reduced:this.motion.matches,busy:Boolean(wasMorphing || this.presentation.transition || this.loadController || this.meshInspection)});
+            this.cycle?.update(this.motion.matches?0:Math.min(dt,0.05),{reduced:this.motion.matches,busy:Boolean(wasMorphing || this.presentation.transition || this.loadController || this.meshInspection || this.cycleInteraction === "temporary" && this.inspecting)});
         }
         if (!this.needsFrame || this.motion.matches || this.motionPaused || this.drag || !dt) return;
         dt = Math.min(dt, 0.05);
@@ -383,8 +393,9 @@ export class PointCloudCanvas {
         return this.projectedRotation;
     }
     project() {
-        return projectCloud(this.model, this.renderOrientation(), this.settings, this.width, this.height,
-            this.settings.opacity > 0 && this.settings.brightness > 0 ? this.settings.count : 0, this.buffer, this.settings);
+        const settings=this.renderSettings??this.settings;
+        return projectCloud(this.model, this.renderOrientation(), settings, this.width, this.height,
+            settings.opacity > 0 && settings.brightness > 0 ? settings.count : 0, this.buffer, settings);
     }
     snapshot() { return projectedShape(this.project(), this.width, this.height); }
     render() {
@@ -392,12 +403,13 @@ export class PointCloudCanvas {
         this.ensureGPU();
         this.presentation?.sync(this.settings);
         const renderStart = performance.now();
+        const settings=this.renderSettings??this.settings;
         let drawn;
         if (this.gpu) {
             try {
                 drawn = this.meshInspection && this.animated && !this.presentation?.transition
                     ? this.gpu.drawMesh(this.animated, this.renderOrientation(), this.settings, this.width, this.height, this.dpr)
-                    : this.gpu.draw(this.model, this.renderOrientation(), this.settings, this.width, this.height, this.dpr);
+                    : this.gpu.draw(this.model, this.renderOrientation(), settings, this.width, this.height, this.dpr);
                 this.canvas.style.opacity = "0";
             } catch (error) {
                 this.handleGPUFailure(error);
@@ -405,8 +417,8 @@ export class PointCloudCanvas {
         }
         if (drawn === undefined) {
             const visible = this.project();
-            if (this.settings.depthSort) sortPointDepth(visible);
-            drawn = this.renderer.draw(visible, this.settings, this.width, this.height, this.dpr);
+            if (settings.depthSort) sortPointDepth(visible);
+            drawn = this.renderer.draw(visible, settings, this.width, this.height, this.dpr);
         }
         this.dirty = false;
         this.renderMs = performance.now() - renderStart;
