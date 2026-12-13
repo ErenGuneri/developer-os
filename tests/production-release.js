@@ -17,7 +17,21 @@ try{
     check(doc.title==='Developer OS — Eren Güneri'&&doc.querySelector('meta[name="description"]')&&doc.querySelector('link[rel="canonical"]').href==='https://erenguneri.com/','accurate title, description and canonical domain are present');
     const resourcePaths=()=>win.performance.getEntriesByType('resource').map(x=>new URL(x.name).pathname);
     check(!resourcePaths().some(p=>/\.glb|three\.module/.test(p)),'released desktop remains GLB/Three lazy');
-    doc.querySelector('[aria-controls="app-projects"]').click();await wait(()=>!doc.querySelector('#app-projects').inert);
+    const launcher=doc.querySelector('[aria-controls="app-projects"]');
+    const {boot}=await win.eval(`import(${JSON.stringify(prefix+'/js/main.js')})`);
+    const {settledRecruitmentSettings:settings}=await win.eval(`import(${JSON.stringify(prefix+'/js/engine/SettledParticleRecruitment.js')})`);
+    const manager=boot.connections.manager;
+    const entry=manager.stack.find(item=>item.launcher===launcher);
+    check(entry.preview.recruitmentMode==='settled'&&settings.pattern==='sequential'&&settings.settleDelay===0&&
+        settings.intervalSeconds===0.015&&settings.targetsPerPass===128&&settings.replacementsPerPass===32&&
+        settings.maxConcurrentReplacements===64&&settings.fadeInSeconds===0.05,'release uses approved Sequential + Fast Settled recruitment');
+    launcher.click();await wait(()=>!doc.querySelector('#app-projects').inert&&entry.preview.opacity===1);
+    const shape=boot.engine.shapes.get('app-projects');
+    check(Boolean(shape?.settledRecruitment),'the released Projects window initializes Settled on open');
+    launcher.click();await wait(()=>entry.minimized);
+    check(Boolean(boot.outlines.engine.getShapeParticles('launcher-app-projects').length),'released launcher toggle minimizes and keeps its particle outline');
+    launcher.click();await wait(()=>!entry.minimized&&!doc.querySelector('#app-projects').inert&&entry.preview.opacity===1);
+    check(manager.stack.filter(item=>item.launcher===launcher).length===1,'released launcher restores the same Projects window');
     pi.network.nodes.get('space-odyssey').button.click();
     await wait(()=>pi.showcase.phase==='model','released Space Odyssey source and handoff load');
     const sc=pi.showcase,v=sc.view,pool=v.model,reduced=v.motion.matches;

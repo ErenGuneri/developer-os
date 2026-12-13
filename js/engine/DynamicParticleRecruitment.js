@@ -11,23 +11,24 @@ export const dynamicRecruitmentDefaults = Object.freeze({
     fadeInSeconds: 0.075
 });
 export const recruitmentSettings = { ...dynamicRecruitmentDefaults };
-export let recruitmentSettingsRevision = 0;
 // Limits bound the existing per-pass search and handoff work, including live edits.
 export const dynamicRecruitmentRanges = Object.freeze({
     intervalSeconds: [0.015, 0.25], movementThreshold: [0, 40], minimumHomeDistance: [0, 160],
     minimumImprovement: [0, 64], searchRadius: [4, 120], targetsPerPass: [1, 128],
     replacementsPerPass: [1, 32], maxConcurrentReplacements: [1, 64], joinDistance: [1, 64], fadeInSeconds: [0.01, 0.4]
 });
-export function configureDynamicRecruitment(patch) {
+export function validateRecruitmentSettings(patch) {
     for (const [key, value] of Object.entries(patch)) {
         const range = dynamicRecruitmentRanges[key];
         if (!Object.hasOwn(dynamicRecruitmentRanges, key) || !Number.isFinite(value) || value < range[0] || value > range[1] ||
             key.endsWith("PerPass") && !Number.isInteger(value) || key === "maxConcurrentReplacements" && !Number.isInteger(value)) {
-            throw new RangeError(`Invalid Dynamic Recruitment setting: ${key}`);
+            throw new RangeError(`Invalid recruitment setting: ${key}`);
         }
     }
+}
+export function configureDynamicRecruitment(patch) {
+    validateRecruitmentSettings(patch);
     Object.assign(recruitmentSettings, patch);
-    recruitmentSettingsRevision++;
     return { ...recruitmentSettings };
 }
 
@@ -88,9 +89,8 @@ export function cancelRecruitment(engine, shape, handoff) {
     engine.returnShapeParticle(shape, handoff.particle, handoff.glow);
 }
 
-export function updateRecruitmentHandoffs(engine, shape, deltaTime, unwind = false) {
+export function updateRecruitmentHandoffs(engine, shape, deltaTime, settings, unwind = false) {
     const state = shape.recruitment;
-    const settings = recruitmentSettings;
     for (const handoff of state.incoming.values()) {
         if (unwind) {
             handoff.glow = Math.max(0, handoff.glow - deltaTime / settings.fadeInSeconds);
@@ -116,7 +116,7 @@ export function updateRecruitmentHandoffs(engine, shape, deltaTime, unwind = fal
 export function updateRecruitment(engine, shape, deltaTime) {
     const state = shape.recruitment;
     const settings = recruitmentSettings;
-    updateRecruitmentHandoffs(engine, shape, deltaTime);
+    updateRecruitmentHandoffs(engine, shape, deltaTime, settings);
     state.elapsed = Math.min(settings.intervalSeconds, state.elapsed + deltaTime);
     if (state.elapsed < settings.intervalSeconds) {
         return;
@@ -146,7 +146,7 @@ export function updateRecruitment(engine, shape, deltaTime) {
         state.waitingForParticles = false;
     }
 
-    return scanRecruitment(engine, shape);
+    return scanRecruitment(engine, shape, settings);
 }
 
 export function startRecruitmentHandoff(shape, handoff) {
@@ -156,9 +156,8 @@ export function startRecruitmentHandoff(shape, handoff) {
     particle.setTarget(previous.targetX, previous.targetY);
 }
 
-export function scanRecruitment(engine, shape, traversal = null, prepared = null) {
+export function scanRecruitment(engine, shape, settings, traversal = null, prepared = null) {
     const state = shape.recruitment;
-    const settings = recruitmentSettings;
     const budget = Math.min(settings.replacementsPerPass,
         settings.maxConcurrentReplacements - state.incoming.size - (prepared?.size ?? 0));
     if (state.remaining === 0 || budget <= 0 || engine.particleOwners.size === engine.particles.length) {

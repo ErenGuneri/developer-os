@@ -7,12 +7,11 @@ const module=name=>frame.contentWindow.eval(`import(${JSON.stringify(new URL('..
 const exclusive=engine=>{const seen=new Set();for(const s of engine.shapes.values())for(const p of [...(s.active?s.members:[]),...(s.recruitment?.incoming.keys()??[]),...(s.settledRecruitment?.prepared.keys()??[]),...s.returning.keys()]){if(engine.particleOwners.get(p)!==s||seen.has(p))return false;seen.add(p);}return seen.size===engine.particleOwners.size;};
 const timings=[];
 
-async function checkReplacementPatterns(doc,engine,manager,update,dynamic,settled){
+async function checkReplacementPatterns(doc,engine,manager,update,settled){
     const {DotMatrixEngine}=await module('engine/DotMatrixEngine.js');
     const {createRectangleTargets}=await module('engine/DotMatrixPerimeter.js');
     for(const pattern of ['sequential','distributed','simultaneous']){
-        settled.configureSettledRecruitment({settleDelay:0,pattern});
-        dynamic.configureDynamicRecruitment({...dynamic.dynamicRecruitmentDefaults,intervalSeconds:0.25,
+        settled.configureSettledRecruitment({...settled.settledRecruitmentDefaults,pattern,intervalSeconds:0.25,
             targetsPerPass:4,replacementsPerPass:4,maxConcurrentReplacements:16});
         const lab=new DotMatrixEngine(doc.createElement('canvas'));lab.width=800;lab.height=400;lab.generateGrid();
         const targets=createRectangleTargets(110,110,3,2,20);
@@ -119,7 +118,7 @@ async function checkReplacementPatterns(doc,engine,manager,update,dynamic,settle
     }
 }
 try{
-    const doc=await load('../playground.html'),lab=await module('playground/main.js'),dynamic=await module('engine/DynamicParticleRecruitment.js'),settled=await module('engine/SettledParticleRecruitment.js');
+    const doc=await load('../playground.html'),lab=await module('playground/main.js'),settled=await module('engine/SettledParticleRecruitment.js');
     const {engine,windowManager:manager}=lab,mode=doc.getElementById('window-particle-mode'),delay=doc.getElementById('dynamic-settleDelay');
     check(mode.value==='settled'&&mode.options.length===4,'Settled starts selected alongside all three unchanged modes');
     const pattern=doc.getElementById('settled-pattern'),presetButton=name=>doc.querySelector(`[data-settled-preset="${name}"]`);
@@ -128,19 +127,30 @@ try{
     pattern.value='distributed';pattern.dispatchEvent(new frame.contentWindow.Event('change'));
     check(settled.settledRecruitmentSettings.settleDelay===0.305&&delay.parentElement.querySelector('output').value==='305 ms'&&settled.settledRecruitmentSettings.pattern==='distributed','delay and pattern edits apply live, with engineering units converted');
     let copied;Object.defineProperty(frame.contentWindow.navigator,'clipboard',{configurable:true,value:{writeText:async value=>{copied=value;}}});doc.getElementById('dynamic-copy').click();await tick();
-    const preset=JSON.parse(copied);check(preset.schema===1&&preset.mode==='settled'&&preset.settled.settleDelay===0.305&&preset.settled.pattern==='distributed'&&preset.settings.searchRadius===42,'Copy Preset includes selected mode, pattern, delay in seconds and shared settings');
+    const preset=JSON.parse(copied);check(preset.schema===1&&preset.mode==='settled'&&preset.settled.settleDelay===0.305&&preset.settled.pattern==='distributed'&&
+        preset.settings.searchRadius===42&&preset.settings.intervalSeconds===0.015&&preset.settings.fadeInSeconds===0.05,
+        'Copy Preset includes the current Settled tuning and delay in seconds');
     for(const name of ['fast','simultaneous','original']){
-        presetButton(name).click();const settings=dynamic.recruitmentSettings;
+        presetButton(name).click();const settings=settled.settledRecruitmentSettings;
         const expected=name==='original'?[0.045,64,10,32,0.075]:name==='fast'?[0.015,128,32,64,0.05]:[0.045,128,32,64,0.075];
         check(delay.value==='0'&&pattern.value===(name==='simultaneous'?name:'sequential')&&
             [settings.intervalSeconds,settings.targetsPerPass,settings.replacementsPerPass,settings.maxConcurrentReplacements,settings.fadeInSeconds].every((value,i)=>value===expected[i]),
             `Quick preset applies ${name} and synchronizes the controls`);
     }
     presetButton('simultaneous').click();doc.getElementById('dynamic-reset').click();
-    check(delay.value==='0'&&pattern.value==='sequential'&&dynamic.recruitmentSettings.targetsPerPass===64&&mode.value==='settled','Reset restores pattern, delay and shared defaults with mode retained');
+    const approved=JSON.stringify(settled.settledRecruitmentDefaults);
+    check(delay.value==='0'&&pattern.value==='sequential'&&JSON.stringify(settled.settledRecruitmentSettings)===approved&&mode.value==='settled',
+        'Reset restores the approved Settled preset with mode retained');
+    const dynamic=await module('engine/DynamicParticleRecruitment.js');
+    check(JSON.stringify(dynamic.recruitmentSettings)===JSON.stringify(dynamic.dynamicRecruitmentDefaults),'Settled quick presets and reset leave Dynamic defaults intact');
     mode.value='dynamic';mode.dispatchEvent(new frame.contentWindow.Event('change'));
     check(doc.getElementById('settled-recruitment-controls').hidden,'pattern and quick presets are Settled-only');
+    const scanInterval=doc.getElementById('dynamic-intervalSeconds');
+    scanInterval.value='80';scanInterval.dispatchEvent(new frame.contentWindow.Event('input'));
+    check(dynamic.recruitmentSettings.intervalSeconds===0.08&&JSON.stringify(settled.settledRecruitmentSettings)===approved,'Dynamic edits leave Settled tuning intact');
+    doc.getElementById('dynamic-reset').click();
     mode.value='settled';mode.dispatchEvent(new frame.contentWindow.Event('change'));
+    check(scanInterval.value==='15'&&doc.getElementById('dynamic-fadeInSeconds').value==='50','returning to Settled displays its own approved tuning');
     let rejected=0;for(const settleDelay of [-0.1,1.1,Infinity,NaN])try{settled.configureSettledRecruitment({settleDelay});}catch{rejected++;}
     try{settled.configureSettledRecruitment({settleDelay:0.8,pattern:'unknown'});}catch{rejected++;}
     check(rejected===5&&settled.settledRecruitmentSettings.settleDelay===0,'invalid delay or pattern patches are rejected atomically');
@@ -157,12 +167,12 @@ try{
         for(let i=0;i<25;i++){a.preview.moveTo(60+(i%4)*100,70+(i%3)*80);step(5);check(stable(members)&&!shape.recruitment.incoming.size,'drag keeps exact Persistent border membership '+i);}
         interaction(false);step(14);check(!shape.recruitment.incoming.size&&stable(members),'no handoff begins before settle delay');
         step(2);check(shape.recruitment.incoming.size>0,'release starts bounded recruitment at final position after delay');
-        let bounded=true;for(let i=0;i<100;i++){const before=new Set(shape.recruitment.incoming.keys());update(0.01);const added=[...shape.recruitment.incoming.keys()].filter(p=>!before.has(p)).length;bounded&&=added<=dynamic.recruitmentSettings.replacementsPerPass&&shape.recruitment.incoming.size<=dynamic.recruitmentSettings.maxConcurrentReplacements;}
+        let bounded=true;for(let i=0;i<100;i++){const before=new Set(shape.recruitment.incoming.keys());update(0.01);const added=[...shape.recruitment.incoming.keys()].filter(p=>!before.has(p)).length;bounded&&=added<=settled.settledRecruitmentSettings.replacementsPerPass&&shape.recruitment.incoming.size<=settled.settledRecruitmentSettings.maxConcurrentReplacements;}
         check(bounded&&exclusive(engine),'stationary handoffs remain bounded and exclusively owned');converge();
         check(!stable(members),'stationary recruitment improves membership without further window movement');
         const parked=JSON.stringify([shape.recruitment.cursor,shape.recruitment.remaining,shape.recruitment.elapsed,shape.members.map(p=>pool.indexOf(p))]);step(300);
         check(parked===JSON.stringify([shape.recruitment.cursor,shape.recruitment.remaining,shape.recruitment.elapsed,shape.members.map(p=>pool.indexOf(p))]),'converged stationary window parks instead of scanning indefinitely');
-        dynamic.configureDynamicRecruitment({fadeInSeconds:0.4,joinDistance:64,targetsPerPass:1,replacementsPerPass:1});
+        settled.configureSettledRecruitment({fadeInSeconds:0.4,joinDistance:64,targetsPerPass:1,replacementsPerPass:1});
         interaction(true);a.preview.moveTo(600,430);interaction(false);
         for(let i=0;i<1500&&!([...shape.recruitment.incoming.values()].some(h=>h.glow>0&&h.glow<1));i++)update(0.01);
         const handoff=[...shape.recruitment.incoming.values()].find(h=>h.glow>0&&h.glow<1);check(Boolean(handoff),'interruption fixture catches a partially lit handoff');
@@ -173,14 +183,14 @@ try{
         check(stable(beforeInterrupt)&&!shape.recruitment.incoming.size&&exclusive(engine),'repeated dragging safely unwinds in-flight handoffs without swapping border members');
         interaction(false);step(5);interaction(true);step(50);interaction(false);step(14);
         check(!shape.recruitment.incoming.size,'latest interaction restarts full release delay');
-        dynamic.configureDynamicRecruitment(dynamic.dynamicRecruitmentDefaults);converge();
+        settled.configureSettledRecruitment(settled.settledRecruitmentDefaults);converge();
         interaction(true);const slots=new Map([...shape.slots].map(([slot,i])=>[slot,shape.members[i]]));a.preview.resizeTo(620,360);step(25);
         check([...shape.slots].every(([slot,i])=>!slots.has(slot)||slots.get(slot)===shape.members[i])&&!shape.recruitment.incoming.size,'resize retains surviving structural slots and suspends optional recruitment');
         a.preview.resizeTo(340,200);step(25);check(exclusive(engine),'resize structural removals preserve exclusive ownership');interaction(false);converge();
         for(let i=0;i<5;i++){interaction(true);a.preview.moveTo(180+i*15,160+i*12);b.preview.moveTo(190+i*15,170+i*12);step(5);interaction(false);converge();check(exclusive(engine),'overlapping repeated drag/recovery stays exclusive '+i);}
-        dynamic.configureDynamicRecruitment({movementThreshold:0,minimumImprovement:0});converge();step(200);
+        settled.configureSettledRecruitment({movementThreshold:0,minimumImprovement:0});converge();step(200);
         check(shape.settledRecruitment.converged,'zero movement/improvement settings converge without equal-distance swap loops');
-        dynamic.configureDynamicRecruitment(dynamic.dynamicRecruitmentDefaults);
+        settled.configureSettledRecruitment(settled.settledRecruitmentDefaults);
         const free=pool.filter(p=>!engine.particleOwners.has(p));engine.formShape('scarcity',free.map(p=>({x:p.homeX,y:p.homeY})),{candidates:free});
         interaction(true);a.preview.moveTo(500,350);interaction(false);step(200);const cursor=shape.recruitment.cursor;step(200);
         check(shape.settledRecruitment.converged&&shape.recruitment.cursor===cursor&&exclusive(engine),'scarce-particle pass parks safely without stealing or repeated scans');
@@ -190,17 +200,17 @@ try{
         // Emulate the same active gesture flag used by ParticleWindow.setRecruitment.
         a.preview.gesture={};a.preview.setRecruitment('settled');check(shape.settledRecruitment.interacting,'switching into Settled during a gesture keeps recruitment suspended');a.preview.gesture=null;interaction(false);
         check(engine.particles===pool&&pool.every((p,i)=>p===ids[i]),'all movement, recovery, resizing and mode changes retain the persistent pool');
-        await checkReplacementPatterns(doc,engine,manager,update,dynamic,settled);
+        await checkReplacementPatterns(doc,engine,manager,update,settled);
     }finally{
         engine.update=update;
-        dynamic.configureDynamicRecruitment(dynamic.dynamicRecruitmentDefaults);
         settled.configureSettledRecruitment(settled.settledRecruitmentDefaults);
     }
     const prod=await load('../index.html?boot=off'),{boot}=await module('main.js'),wm=boot.connections.manager;
-    const entry=wm.stack.find(e=>e.preview.panel.id==='app-projects');check(entry.preview.recruitmentMode==='persistent','production recruitment default remains Persistent');
+    const entry=wm.stack.find(e=>e.preview.panel.id==='app-projects');
+    check(wm.stack.every(e=>e.preview.recruitmentMode==='settled'),'production launchers all start with Settled recruitment');
     const prodSettled=await module('engine/SettledParticleRecruitment.js');
-    prodSettled.configureSettledRecruitment({pattern:'simultaneous'});
-    wm.setRecruitment('settled');entry.launcher.click();await wait(()=>entry.preview.opacity===1,'production reveal');
+    check(JSON.stringify(prodSettled.settledRecruitmentSettings)===approved,'production and playground use the same approved default values');
+    entry.launcher.click();await wait(()=>entry.preview.opacity===1,'production reveal');
     const s=boot.engine.shapes.get(entry.preview.panel.id);entry.preview.moveTo(entry.preview.geometry.x+80,entry.preview.geometry.y+30);
     entry.preview.panel.querySelector('[data-window-action="maximize"]').click();await wait(()=>entry.preview.panel.dataset.fullscreen==='full','fullscreen');
     const paused=JSON.stringify([s.settledRecruitment,s.recruitment.cursor,s.recruitment.remaining,[...s.recruitment.incoming.values()].map(h=>h.glow)]);for(let i=0;i<12;i++)await tick();

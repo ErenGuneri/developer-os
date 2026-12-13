@@ -153,10 +153,12 @@ export function runFullscreenChecks(check) {
         check(Math.abs(nearEnd.width - end.width) < 3 && Math.abs(nearEnd.left - end.left) < 3,
             "camera-to-layout handoff has no discrete end-of-transition jump");
         manager.toggleMaximized(a); step(60);
-        for (const mode of ["dynamic", "real-time"]) {
+        for (const mode of ["dynamic", "real-time", "settled"]) {
             a.preview.setRecruitment(mode); manager.toggleMaximized(a); step(60);
-            check(engine.shapes.get(a.preview.panel.id).recruitmentPaused &&
-                (mode === "dynamic" ? engine.shapes.get(a.preview.panel.id).recruitment : engine.shapes.get(a.preview.panel.id).realTimeRecruitment),
+            const shape = engine.shapes.get(a.preview.panel.id);
+            const recruitment = mode === "settled" ? shape.settledRecruitment
+                : mode === "dynamic" ? shape.recruitment : shape.realTimeRecruitment;
+            check(shape.recruitmentPaused && recruitment,
                 `${mode} recruitment state is retained and paused during fullscreen`);
             manager.toggleMaximized(a); step(60);
             check(a.preview.recruitmentMode === mode, `${mode} preference survives restore`);

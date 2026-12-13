@@ -127,6 +127,8 @@ for (const app of launcherApps) {
     cloudPreview?.attach(entry, app);
 }
 
+windows.setRecruitment("settled");
+
 const bootOption = options.get("boot");
 boot = new BootSequence({ engine, camera, launcher, branding, windowContainer, status,
     skipButton: document.getElementById("boot-skip"), outlines, connections, setPointerEnabled,

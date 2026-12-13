@@ -1,10 +1,10 @@
 # Developer OS deployment
 
-One repository: **ErenGuneri/developer-os**. `main` stays the active development branch. `gh-pages` holds the reviewed stable production tree. GitHub Pages publishes only `gh-pages` at `/ (root)` after the owner enables it. There is no push-to-main deployment workflow, paid hosting or backend.
+The **ErenGuneri/developer-os** repository uses `main` for development and `gh-pages` at `/ (root)` for the reviewed GitHub Pages production tree. Publishing uses an explicit push to `gh-pages`.
 
 ## First release status
 
-Stage 14D.2D was visually owner-approved at `60ee31a`. Stage 14D.2E prepares the first public release; it does **not** change visibility, enable Pages or modify DNS. Review `PUBLIC_REPOSITORY_AUDIT.md` before administrative changes, especially the existing personal commit email. Prepared source is `4f05be6221463fd1d90887b4240d7e653069c978`; publishing root is `3c0ffaf439b236c10f7b0eeec41f941482b5ffe1` (74 files). Final validation and administration status are recorded in `PROJECT_CONTEXT.md`; the publishing branch also includes `RELEASE.json` with the exact source SHA and each file's SHA-256/size.
+The first public release published source `4f05be6221463fd1d90887b4240d7e653069c978` as publishing root `3c0ffaf439b236c10f7b0eeec41f941482b5ffe1` (74 files). On 13 December 2026, the HTTPS home page and live `RELEASE.json` returned HTTP 200 with that source, and both plain HTTP and HTTPS `www` returned 301 to the HTTPS apex. The publishing branch includes `RELEASE.json` with the exact source SHA and each file's SHA-256 and size. Release records and validation are in `PROJECT_CONTEXT.md`.
 
 ## Explicit release procedure (Windows, macOS, Linux)
 
@@ -60,11 +60,11 @@ Prerequisites: Git and Node.js 22 or newer on PATH, and the existing repository 
    git ls-remote --heads origin main gh-pages
    ```
 
-   Once Pages is enabled, pushing `gh-pages` publishes. Before that first enablement, pushing the prepared branch merely stores it in the still-private repository; confirm `has_pages=false` before doing so. Review hashes after every push. Do not create a second repository or change the default branch. To roll back, explicitly release a previously reviewed source SHA as a new publishing commit; preserve the existing publishing history.
+   GitHub Pages publishes the reviewed `gh-pages` commit. Confirm the remote hashes and poll the live `RELEASE.json` until it identifies the reviewed source. To roll back, explicitly release a previously reviewed source SHA as a new publishing commit, preserving the existing publishing history.
 
-## Owner-only GitHub and DNS administration
+## Owner-only GitHub and DNS reference
 
-These steps are intentionally **not automated**. First review/accept the commit-email exposure (or separately decide a remediation plan) in the audit.
+The public site is active. These initial-setup steps are retained for reference. Before a future administrative change, review the relevant audit notes in `PUBLIC_REPOSITORY_AUDIT.md`.
 
 1. Repository → **Settings → General → Danger Zone → Change repository visibility → Public**. Confirm the correct repository and GitHub's consequences. Original work does not gain an open-source license through visibility alone. [GitHub visibility guide](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility).
 2. Repository → **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: gh-pages → /(root) → Save**. Keep `main` as default/development. [Publishing source guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
@@ -72,6 +72,6 @@ These steps are intentionally **not automated**. First review/accept the commit-
 4. At the DNS provider, configure the apex `@` with GitHub Pages' current four A records: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`. For optional IPv6 add the documented AAAA values. For `www`, add CNAME → `ErenGuneri.github.io` (no repository suffix). Reconcile conflicting web records intentionally and preserve unrelated mail/TXT records. Do not add wildcard records. Add the GitHub custom domain before pointing DNS. [Official domain/DNS guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
 5. Wait for GitHub's DNS check and certificate provisioning, then enable **Enforce HTTPS** in Pages settings. DNS/certificate propagation can take time. Check the Pages deployment run and verify the custom domain/certificate rather than assuming the prepared CNAME makes it live.
 
-## Post-enable verification still required
+## Post-release verification
 
-Verify `https://erenguneri.com/`, `www` redirection if configured, valid HTTPS/certificate, correct `RELEASE.json` source SHA, no mixed content/missing assets/console errors, lazy GLB/Three loading, full boot, both morph directions/inspection, keyboard navigation and mobile-sized layouts. Confirm production remains unchanged after an ordinary `main` development push. Physical mobile devices, other browsers and secondary-laptop performance require separate actual tests. Until DNS, Pages and HTTPS checks pass, do not claim that the custom domain is live. Stop before Stage 14D.3.
+Verify `https://erenguneri.com/`, HTTP and `www` redirects, valid HTTPS, and the live `RELEASE.json` source SHA. Check released runtime files against the manifest and record browser checks for the local release artifact separately from live HTTP checks. Production enhancements and physical-device testing follow their own scope.

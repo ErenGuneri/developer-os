@@ -1,25 +1,37 @@
 import {
-    recruitmentSettings, recruitmentSettingsRevision, scanRecruitment,
-    startRecruitmentHandoff, updateRecruitmentHandoffs
+    dynamicRecruitmentDefaults, scanRecruitment, startRecruitmentHandoff,
+    updateRecruitmentHandoffs, validateRecruitmentSettings
 } from "./DynamicParticleRecruitment.js";
 
-export const settledRecruitmentDefaults = Object.freeze({ settleDelay: 0, pattern: "sequential" });
+export const settledRecruitmentDefaults = Object.freeze({
+    ...dynamicRecruitmentDefaults,
+    settleDelay: 0,
+    pattern: "sequential",
+    intervalSeconds: 0.015,
+    targetsPerPass: 128,
+    replacementsPerPass: 32,
+    maxConcurrentReplacements: 64,
+    fadeInSeconds: 0.05
+});
 export const settledRecruitmentSettings = { ...settledRecruitmentDefaults };
 let settingsRevision = 0;
 export function configureSettledRecruitment({
-    settleDelay = settledRecruitmentSettings.settleDelay, pattern = settledRecruitmentSettings.pattern
+    settleDelay = settledRecruitmentSettings.settleDelay, pattern = settledRecruitmentSettings.pattern,
+    ...scanSettings
 }) {
     if (!Number.isFinite(settleDelay) || settleDelay < 0 || settleDelay > 1) throw new RangeError("Invalid settle delay");
     if (!["sequential", "distributed", "simultaneous"].includes(pattern)) throw new RangeError("Invalid recruitment pattern");
-    if (settleDelay === settledRecruitmentSettings.settleDelay && pattern === settledRecruitmentSettings.pattern) return;
-    Object.assign(settledRecruitmentSettings, { settleDelay, pattern });
+    validateRecruitmentSettings(scanSettings);
+    const patch = { ...scanSettings, settleDelay, pattern };
+    if (Object.entries(patch).every(([key, value]) => settledRecruitmentSettings[key] === value)) return;
+    Object.assign(settledRecruitmentSettings, patch);
     settingsRevision++;
 }
 
 export function createSettledRecruitment() {
     return {
         interacting: false, idle: 0, dirty: true, improved: false, converged: false, unwinding: false,
-        sharedRevision: recruitmentSettingsRevision, settingsRevision, prepared: new Map(), traversal: null
+        settingsRevision, prepared: new Map(), traversal: null
     };
 }
 
@@ -69,43 +81,43 @@ function beginPass(engine, shape) {
 export function updateSettledRecruitment(engine, shape, dt) {
     const settled = shape.settledRecruitment;
     const state = shape.recruitment;
-    if (settled.sharedRevision !== recruitmentSettingsRevision || settled.settingsRevision !== settingsRevision) {
-        settled.sharedRevision = recruitmentSettingsRevision;
+    const settings = settledRecruitmentSettings;
+    if (settled.settingsRevision !== settingsRevision) {
         settled.settingsRevision = settingsRevision;
         invalidateSettledRecruitment(engine, shape);
     }
     // Never swap border members during inspection. Fade newcomers away while originals stay.
     if (settled.unwinding) {
-        updateRecruitmentHandoffs(engine, shape, dt, true);
+        updateRecruitmentHandoffs(engine, shape, dt, settings, true);
         settled.unwinding = state.incoming.size > 0;
     }
     if (settled.interacting) return;
     settled.idle += dt;
-    if (settled.unwinding || settled.idle + 1e-9 < settledRecruitmentSettings.settleDelay) return;
+    if (settled.unwinding || settled.idle + 1e-9 < settings.settleDelay) return;
     if (settled.dirty) {
         beginPass(engine, shape);
-        state.elapsed = recruitmentSettings.intervalSeconds;
+        state.elapsed = settings.intervalSeconds;
         settled.dirty = false;
     }
     if (settled.converged) {
         if (!state.waitingForParticles || settled.availabilityVersion === engine.particleAvailabilityVersion) return;
         beginPass(engine, shape);
     }
-    if (state.incoming.size) updateRecruitmentHandoffs(engine, shape, dt);
-    state.elapsed = Math.min(recruitmentSettings.intervalSeconds, state.elapsed + dt);
+    if (state.incoming.size) updateRecruitmentHandoffs(engine, shape, dt, settings);
+    state.elapsed = Math.min(settings.intervalSeconds, state.elapsed + dt);
     // Settled owns its stationary pass triggers. Leave no stale movement offset on mode switches.
     state.offsetX = 0;
     state.offsetY = 0;
-    const prepared = settledRecruitmentSettings.pattern === "simultaneous" ? settled.prepared : null;
+    const prepared = settings.pattern === "simultaneous" ? settled.prepared : null;
     // Finish the previous flight before preparing another synchronized batch.
-    if (state.elapsed >= recruitmentSettings.intervalSeconds && (!prepared || state.incoming.size === 0)) {
-        const found = scanRecruitment(engine, shape, settled.traversal, prepared);
+    if (state.elapsed >= settings.intervalSeconds && (!prepared || state.incoming.size === 0)) {
+        const found = scanRecruitment(engine, shape, settings, settled.traversal, prepared);
         if (found && !prepared) settled.improved = true;
     }
 
     const full = engine.particleOwners.size === engine.particles.length;
     if (prepared?.size && (state.remaining === 0 || full ||
-        prepared.size + state.incoming.size >= recruitmentSettings.maxConcurrentReplacements)) {
+        prepared.size + state.incoming.size >= settings.maxConcurrentReplacements)) {
         for (const handoff of prepared.values()) startRecruitmentHandoff(shape, handoff);
         prepared.clear();
         settled.improved = true;

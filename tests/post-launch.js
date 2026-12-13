@@ -74,7 +74,7 @@ async function recruitmentChecks(){
 async function launcherChecks(){
     let doc=await load('../index.html?boot=off');let {boot}=await module('main.js');let manager=boot.connections.manager;
     const a=manager.stack.find(e=>e.preview.panel.id==='app-projects'),b=manager.stack.find(e=>e.preview.panel.id==='app-about');
-    check(manager.launcherToggle&&a.preview.recruitmentMode==='persistent','production opts into launcher toggling while its recruitment default stays Persistent pending tuning approval');
+    check(manager.launcherToggle&&a.preview.recruitmentMode==='settled','production enables launcher toggling and defaults to approved Settled recruitment');
     a.launcher.click();await wait(()=>a.preview.opacity===1&&!a.preview.panel.inert);const geometry=JSON.stringify(a.preview.geometry);
     check(a.preview.isOpen&&manager.activeWindow===a&&doc.activeElement===a.preview.panel,'closed launcher opens and focuses its existing window');
     b.launcher.click();await wait(()=>b.preview.opacity===1);a.launcher.click();
