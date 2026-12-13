@@ -10,6 +10,10 @@ The second public release introduces the owner-approved Settled Sequential + Fas
 
 The second release went live on 13 December 2026. The canonical live manifest identified the new source and matched the reviewed bytes. The HTTPS home page and certificate validated, and both redirects still point to the HTTPS apex. [Live release manifest](https://erenguneri.com/RELEASE.json)
 
+The third public release includes the desktop polish, Diagonal/Solid connections and the closer, denser Space Odyssey showcase. Source `437afca19f29affd17aec4f0b9ea5a14cba59d36` was pushed to `gh-pages` as `a275018fc8c5079bada186723e4b4ecc93f479d2`, a direct child of the second release. The reviewed production tree contains 75 files. [Third GitHub Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49159016977)
+
+On 13 December 2026 at 23:35 TRT, the Pages build had succeeded, its first deploy had failed at GitHub's deployment service, and the retry remained queued. The canonical live manifest still identified the second release. [Live release manifest](https://erenguneri.com/RELEASE.json)
+
 ## Explicit release procedure (Windows, macOS, Linux)
 
 Prerequisites: Git and Node.js 22 or newer on PATH, and the existing repository checkout. Commands use Node/Git standard libraries only. Keep `main` checked out. An agent must receive an **explicit deployment request** before pushing a future production release. A normal development commit/push never requests a deployment.
