@@ -7,13 +7,15 @@ Initial reviewed baseline: `60ee31a7ff9c15335fba8e8a68644c1f5cb7489e`, 31 reacha
 - **Commit identity privacy:** one non-GitHub-noreply email appears in author/committer metadata across 30 baseline commits. Its value is intentionally omitted here. Making the existing repository public also exposes this history; excluding development files from the website does not hide it. The owner must accept that exposure or separately authorize a remediation plan before changing visibility. No identity/configuration or historical commit was silently changed.
 - **Historical test artifact:** `.browser-stage10.png` remains reachable in older history, added in `704e43d` and removed in `3aea968`. It was visually inspected: a portfolio grid/window experiment, with no browser chrome, credentials or personal documents visible. It is absent from current tracked files and the production allowlist. No destructive cleanup was attempted.
 
-These are repository-publication review items. The production tree excludes development history, personal commit metadata, tests, playgrounds and private handoff documents. Its separate root commit starts a publishing-only history. The owner still controls the main repository's visibility.
+These are repository-publication review items. Served production files exclude development history, commit-identity records, tests, playgrounds and private handoff documents. Its separate root commit starts a publishing-only history, but publishing commits also carry the configured Git author/committer identity. Every public branch's Git metadata therefore requires the same privacy decision. The owner still controls the repository's visibility.
 
 ## Credentials, paths and artifacts
 
 All reachable blob bytes were read using Git's batch interface and verified against their Git object hashes. Text, GLB JSON metadata and commit messages were checked for private keys, common provider credentials, literal secret assignments, credential-bearing URLs, emails and local user paths. No likely credential was found. Local-path warnings in the initial broad scan were manually identified as prose about particle `position/home/target/velocity`, not filesystem paths. Current runtime files do not contain machine-specific dependencies. No tracked environment files, browser profiles/cookies, credential files, archives or executable tools were found; the intended GLBs and vendored JavaScript are the substantive binaries/dependencies. The historical screenshot was reviewed separately.
 
 The read-only repeatable scanner is `node scripts/audit-public.mjs`. It prints counts and locations, never matched values. This is a heuristic scan plus manual source/artifact review, not proof that every possible secret has been detected. It covers reachable refs available locally, not inaccessible/deleted server refs, unrelated accounts or local untracked personal files. Rerun after release preparation; evaluate any new findings before publication.
+
+At preparation checkpoint `5d8bf07`, the repeated audit covered 32 commits / 357 blobs. Three embedded-email findings are the intentionally synthetic GitHub-noreply identity in the isolated release fixture, not credentials or a person's contact address. The existing personal commit-email finding remains; no likely credential was identified.
 
 ## Licensing
 
