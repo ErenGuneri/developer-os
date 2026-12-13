@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "sourceCommit": "4f05be6221463fd1d90887b4240d7e653069c978",
-  "sourceTree": "f8660aa3a8fe9e26f3d69985667cba112c4f36ba",
+  "sourceCommit": "628f590d2d5633bb33484dcf3f79a7941b5f188d",
+  "sourceTree": "28723f9d9facc56122d3022f3b5f1ec3175379c2",
   "transform": "disable-loopback-preview-entry-points-v1",
   "files": [
     {
@@ -186,8 +186,8 @@
     },
     {
       "path": "js/engine/DotMatrixEngine.js",
-      "bytes": 18167,
-      "sha256": "3dfb98c188db8006c65a7da220954ad98fb72fd4e5e5308506894043233bf730"
+      "bytes": 19200,
+      "sha256": "104db8759a4a7eeb89f8352a1257bf16affcc6485108b607198c865889d6cbd5"
     },
     {
       "path": "js/engine/DotMatrixPerimeter.js",
@@ -196,8 +196,8 @@
     },
     {
       "path": "js/engine/DynamicParticleRecruitment.js",
-      "bytes": 6411,
-      "sha256": "79bb6329f11dcd769d6743e208c98915c297d9ab4e24daa9dce71dfa1e00fc9b"
+      "bytes": 8972,
+      "sha256": "ceb4cb6e97ed09640a83269ebfbea96465029b3363fb20d751252ceae5300b4d"
     },
     {
       "path": "js/engine/Particle.js",
@@ -218,6 +218,11 @@
       "path": "js/engine/RealTimeParticleRecruitment.js",
       "bytes": 2819,
       "sha256": "d228c3b61f96312f3c2be0eb44c90f3cff4599b98c26be558f51df7ce2d2facf"
+    },
+    {
+      "path": "js/engine/SettledParticleRecruitment.js",
+      "bytes": 5815,
+      "sha256": "eb40c50322bce3e310eef34e3583f1397f1d043af05f21c5f6b7b539f0407246"
     },
     {
       "path": "js/engine/VirtualCamera.js",
@@ -301,8 +306,8 @@
     },
     {
       "path": "js/main.js",
-      "bytes": 5697,
-      "sha256": "f5427773639806838df8209a877092ee5a406d353b20073bedcf52f67cb9c47c"
+      "bytes": 5759,
+      "sha256": "b99e2b32470e0eeb76e7a1eed747f62780714cabe958438a7eba3aaca6f788a7"
     },
     {
       "path": "js/ui/tabs.js",
@@ -316,13 +321,13 @@
     },
     {
       "path": "js/windows/ParticleWindow.js",
-      "bytes": 13555,
-      "sha256": "270d0a8f4cee2cebb85fefdf0779d812a45e9cf4d248e0cb493ad2384521b4fe"
+      "bytes": 13800,
+      "sha256": "7bd4d85a5413d8b3ea93f64b7ffb6743989b6e746aa38588e0547ea3a3915f28"
     },
     {
       "path": "js/windows/WindowManager.js",
-      "bytes": 9577,
-      "sha256": "e7ee15ebf3cc06f642b298afa5493da831331a6f41c5904a32ca5567d25db6da"
+      "bytes": 10026,
+      "sha256": "d4abf5b6c69f6aee99abfa669761fdeee277ef9cf06177e55572146cc9fd8f25"
     },
     {
       "path": "js/windows/createWindowElement.js",
@@ -331,8 +336,8 @@
     },
     {
       "path": "js/workspace.js",
-      "bytes": 2976,
-      "sha256": "7a14eed290df421edd6761e53e77a588b41b95891f293bba7843c0e2c1d30d8d"
+      "bytes": 3008,
+      "sha256": "b00566dd8b793db649e4db4b676d6f6a6557215fed5f79ef4b262e4277473a95"
     },
     {
       "path": "vendor/three/r187/LICENSE",

@@ -55,6 +55,7 @@ const { engine, windows, camera, start, setPointerEnabled } = createWorkspace(ca
     getWorkspace: getDesktopWorkspace,
     getWindowArea: getApplicationArea,
     preserveOnResize: true,
+    launcherToggle: true,
     onResize: () => { boot?.resize(); status.textContent = ""; },
     onReady: () => boot.start(),
     onUpdate: (deltaTime) => {
@@ -117,6 +118,8 @@ for (const app of launcherApps) {
     particlePreview?.attach(entry, app);
     cloudPreview?.attach(entry, app);
 }
+
+windows.setRecruitment("settled");
 
 const bootOption = options.get("boot");
 boot = new BootSequence({ engine, camera, launcher, branding, windowContainer, status,
