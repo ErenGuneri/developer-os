@@ -2,6 +2,7 @@ import { DetailScroll } from "./DetailScroll.js";
 import { mountProjectVisual } from "../apps/projects/projectVisuals.js";
 import { projects } from "../apps/projects/projectData.js";
 import { projectMotion } from "../apps/projects/projectMotionSettings.js";
+import { positionConstellation, spatialAnchor, spatialPose, turn } from "./Constellation.js";
 
 // Importing desktop/applications.js also loads the desktop Projects UI. Keep the
 // experimental root independent and share only the icon files and project records.
@@ -26,7 +27,7 @@ function dotOutline(className, points, arrow = "") {
     svg.setAttribute("class", className);
     svg.setAttribute("viewBox", "0 0 100 100");
     svg.setAttribute("aria-hidden", "true");
-    svg.innerHTML = points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.55"/>`).join("") + arrow;
+    svg.innerHTML = "<g>" + points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.55"/>`).join("") + "</g>" + arrow;
     return svg;
 }
 
@@ -62,6 +63,7 @@ function makeNode(item, index, count) {
     label.textContent = item.title;
     button.append(label);
     return { item, button, artwork, anchor: index * tau / count - Math.PI / 2,
+        xyz: spatialAnchor(index, count), world: spatialPose(), projection: spatialPose(),
         phase: index * 2.39996 + count, x: 0, y: 0, scale: 1 };
 }
 
@@ -75,6 +77,8 @@ export class Level {
         }
         this.item = item;
         this.time = this.angle = this.velocity = this.signal = 0;
+        this.resetCamera();
+        this.projection = spatialPose();
         this.element = document.createElement("div");
         this.element.className = "level";
         if (!origin) this.element.append(this.hub);
@@ -112,6 +116,7 @@ export class Level {
     layout(width, height, settings, hudHeight) {
         this.width = width;
         this.height = height;
+        this.hudHeight = hudHeight;
         this.cx = width / 2;
         const nodeLabelRoom = height < 420 ? 24 : 32;
         this.cy = this.nodes.length ? (hudHeight + height - nodeLabelRoom) / 2 : height / 2 - Math.min(46, height * 0.1);
@@ -139,6 +144,16 @@ export class Level {
     advance(dt, settings, reduced) {
         this.time += dt * settings.speed;
         this.signal += dt * settings.frequency;
+        if (settings.layout === "Constellation") {
+            if (reduced || Math.abs(this.yawVelocity) < 0.005) this.yawVelocity = 0;
+            if (reduced || Math.abs(this.pitchVelocity) < 0.005) this.pitchVelocity = 0;
+            const decay = Math.exp(-settings.damping * dt);
+            const step = (1 - decay) / settings.damping;
+            turn(this, this.yawVelocity * step, this.pitchVelocity * step);
+            this.yawVelocity *= decay;
+            this.pitchVelocity *= decay;
+            return;
+        }
         if (reduced) this.velocity = 0;
         if (Math.abs(this.velocity) < 0.005) this.velocity = 0;
         const decay = Math.exp(-settings.damping * dt);
@@ -147,6 +162,10 @@ export class Level {
     }
 
     position(settings, reduced) {
+        if (settings.layout === "Constellation") {
+            positionConstellation(this, settings, reduced);
+            return;
+        }
         const amount = reduced ? 0 : this.motionLimit;
         const float = settings.amplitude * amount;
         for (const node of this.nodes) {
@@ -157,6 +176,15 @@ export class Level {
             node.y = this.cy + Math.sin(a) * (this.ry + radial) + float * 0.38 * Math.cos(t * 0.84);
             node.scale = Math.max(44 / this.size, 1 + amount * settings.breath * 0.01 * Math.sin(t * 1.34));
         }
+    }
+
+    stopCamera() {
+        this.velocity = this.yawVelocity = this.pitchVelocity = 0;
+    }
+
+    resetCamera() {
+        this.angle = this.yaw = this.pitch = 0;
+        this.stopCamera();
     }
 }
 

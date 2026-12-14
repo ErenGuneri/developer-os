@@ -43,10 +43,11 @@ export function bindGestures(surface, network) {
         const x = event.clientX - rect.left, y = event.clientY - rect.top;
         network.ripple(x, y);
         if (!network.current.nodes.length) return;
-        network.current.velocity = 0;
+        network.current.stopCamera();
         network.pointer = {
             id: event.pointerId, node, rect, x, y, startX: x, startY: y,
-            angle: angle(x, y), time: event.timeStamp, dragging: false, speed: 0
+            lastX: x, lastY: y, angle: angle(x, y), time: event.timeStamp,
+            dragging: false, speed: 0, pitchSpeed: 0
         };
         node?.button.classList.add("pressed");
         surface.setPointerCapture(event.pointerId);
@@ -62,6 +63,23 @@ export function bindGestures(surface, network) {
         p.dragging = true;
         p.node?.button.classList.remove("pressed");
         if (network.transition) return;
+        if (network.settings.layout === "Constellation") {
+            const sensitivity = network.settings.sensitivity * 2.3 / Math.min(network.width, network.height);
+            const yaw = (p.lastX - p.x) * sensitivity;
+            const pitch = (p.lastY - p.y) * sensitivity;
+            if (yaw || pitch) {
+                const before = network.current.pitch;
+                turn(network.current, yaw, pitch);
+                const dt = Math.max(0.008, (event.timeStamp - p.time) / 1000);
+                p.speed = momentum(p.speed, yaw / dt);
+                p.pitchSpeed = momentum(p.pitchSpeed, (network.current.pitch - before) / dt);
+                p.lastX = p.x;
+                p.lastY = p.y;
+                p.time = event.timeStamp;
+            }
+            network.wake();
+            return;
+        }
         const next = angle(p.x, p.y);
         if (next !== null && p.angle !== null) {
             const delta = (next - p.angle + 1.5 * tau) % tau - Math.PI;
@@ -69,7 +87,7 @@ export function bindGestures(surface, network) {
             network.current.angle += step;
             if (step) {
                 const speed = step / Math.max(0.008, (event.timeStamp - p.time) / 1000);
-                p.speed = p.speed * 0.55 + 0.45 * Math.max(-6, Math.min(6, speed));
+                p.speed = momentum(p.speed, speed);
                 p.time = event.timeStamp;
             }
         } else p.speed = 0;
@@ -84,7 +102,12 @@ export function bindGestures(surface, network) {
         move(event);
         cancel();
         if (!p.dragging && p.node) activate(p.node);
-        else if (!network.reduced && event.timeStamp - p.time < 90) network.current.velocity = p.speed;
+        else if (!network.transition && !network.reduced && event.timeStamp - p.time < 90) {
+            if (network.settings.layout === "Constellation") {
+                network.current.yawVelocity = p.speed;
+                network.current.pitchVelocity = p.pitchSpeed;
+            } else network.current.velocity = p.speed;
+        }
     });
     window.addEventListener("pointercancel", event => {
         contacts.delete(event.pointerId);
@@ -109,4 +132,10 @@ export function bindGestures(surface, network) {
     }
     window.addEventListener("blur", reset);
     return reset;
+}
+import { turn } from "./Constellation.js";
+
+
+function momentum(previous, speed) {
+    return previous * 0.55 + 0.45 * Math.max(-6, Math.min(6, speed));
 }

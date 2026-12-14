@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — The owner approved M01.5 and it is live at the shared root.
+Current handoff (14 December 2026) — M02 is implemented for the owner-authorized canonical phone evaluation. M01.5 is the prior visually approved release.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1108,3 +1108,13 @@ The shared mobile shell now floats branding and Lab over the full safe-area fiel
 Chrome 158 at DPR 2 passed 103 mobile checks and 90 reduced-motion checks. Reviewed portrait and compact landscape screenshots and sampled rotation clearance at default settings. Touch and keyboard emulation covered core tap, drag discrimination, Back, focus restoration, model yaw, vertical swipe, dock tap and recovery. The physical Safari cause and the new rendering on physical Safari remain unverified.
 
 The owner approved publishing source `d03318e121fb829a677b872c6c4e2877c750fe5d`. The 89-file artifact was published as `60c66ba28e488ead7afcc095034576289362a806`, a direct child of the M01.4 release. Pages reported built and the live HTTPS manifest matched exactly. Focused Chrome checks passed on the strict local artifact and live root for the mobile arrow core, Space Odyssey Back and desktop Projects showcase.
+
+## M02 — Organic Constellation and accent particles
+
+The root and mobile playground share Constellation by default. Orbit remains selectable at the current depth. Deterministic XYZ anchors receive independent float and project into DOM billboards and Canvas links. Packets interpolate in 3D before projection. Drag uses constrained yaw/pitch and damped release. Travel interpolates the target, orientation and distance toward the selected anchor, then uses that node's local coordinate system. Back restores the frozen parent phase, camera and grid transform. Temporary overlaps prioritize nearer billboards and suppress intersecting labels without moving anchors. The Lab can restore orientation.
+
+Experimental defaults are 1× width, height and depth spread, 42° field of view, camera distance 1.3× the shorter viewport edge, 1× rotation sensitivity, 4.5/s damping and 7px depth float. Solid uses one blue `#2585ff` dot with a 1.05px packet radius. Soft Glow uses a cached Canvas sprite and SVG Gaussian shadows with shared 0.28 intensity and 1.4 CSS px spread. The 54 Lab settings support Reset Defaults and schema-1 Copy Preset. The field keeps 1.35× zoom per depth and the existing creature presentation and gesture ownership.
+
+Chrome at DPR 2 passed 45 Constellation checks, 40 with reduced motion and 104 in the existing Orbit regression. Coverage includes 390×844 and 568×320 framing, projected depth and packet alignment, interrupted travel, core identity, Space Odyssey return, appearance and Lab presets. The release integrity fixture passed.
+
+The owner authorizes deployment to the canonical root for phone evaluation. Camera framing and accent settings await physical-device feedback and owner visual approval. Revisit those values only after that feedback.

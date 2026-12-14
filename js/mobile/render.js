@@ -1,19 +1,19 @@
+import { facingScale, spatialPose } from "./Constellation.js";
+
 const tau = Math.PI * 2;
 const dash = [1.5, 5];
 const solid = [];
 
-function circle(ctx, x, y, radius) {
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, tau);
-    ctx.fill();
-}
+const packet = spatialPose();
 
 function place(button, x, y, scale) {
     button.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${scale})`;
 }
 
-function link(ctx, level, node, x, y, dx, dy, settings, reduced, active, visibility, radius) {
-    const length = Math.hypot(dx, dy);
+function link(ctx, level, node, x, y, dx, dy, settings, reduced, active, visibility, radius, accent,
+    camera = null, origin = null, coreRadius = level.core * 0.65) {
+    const world = node.world;
+    const length = camera ? Math.hypot(world.x, world.y, world.z) / camera.reference : Math.hypot(dx, dy);
     const pulse = 0.88 + 0.12 * Math.sin(level.time * 1.8 + node.phase);
     ctx.globalAlpha = visibility * settings.opacity * pulse;
     ctx.strokeStyle = "#eee";
@@ -27,20 +27,21 @@ function link(ctx, level, node, x, y, dx, dy, settings, reduced, active, visibil
         ctx.stroke();
     }
     if (reduced || !settings.frequency || !settings.brightness) return;
-    const gap = settings.packetSpeed / settings.frequency;
+    const gap = Math.max(length / 14, settings.packetSpeed / settings.frequency);
     const offset = (level.signal + node.phase) % 1;
-    const brightness = visibility * settings.brightness;
-    for (let d = offset * gap; d < length - radius; d += gap) {
-        if (d < level.core * 0.65) continue;
-        const px = x + dx * d / length, py = y + dy * d / length;
-        ctx.fillStyle = settings.accent;
-        ctx.globalAlpha = brightness * settings.intensity * settings.packetGlowIntensity;
-        circle(ctx, px, py, settings.packetGlowRadius);
-        ctx.globalAlpha = brightness * settings.intensity;
-        circle(ctx, px, py, settings.packetRadius);
-        ctx.fillStyle = "#fff";
-        ctx.globalAlpha = brightness;
-        circle(ctx, px, py, settings.packetCoreRadius);
+    ctx.globalAlpha = visibility * settings.brightness * settings.intensity;
+    for (let d = offset * gap; d < length; d += gap) {
+        const t = d / length;
+        if (camera) {
+            camera.packet(packet, world, t, origin);
+            if (!packet.visible || Math.hypot(packet.x - x, packet.y - y) < coreRadius ||
+                Math.hypot(packet.x - x - dx, packet.y - y - dy) < radius) continue;
+        } else {
+            if (d < coreRadius || d > length - radius) continue;
+            packet.x = x + dx * t;
+            packet.y = y + dy * t;
+        }
+        accent.draw(ctx, packet.x, packet.y, camera ? facingScale(packet.scale) : 1);
     }
 }
 
@@ -51,7 +52,7 @@ export function drawHub(level) {
 
 // Local -> screen projection is shared by the DOM, hit regions and Canvas.
 // A promoted button is only placed once, as the hub of the incoming branch.
-export function drawLevel(ctx, level, settings, reduced, selected, camera = null, outgoing = false) {
+export function drawLevel(ctx, level, settings, reduced, selected, accent, camera = null, outgoing = false) {
     const { hub, nodes, article } = level;
     const x = camera ? (outgoing ? camera.parentX : camera.x) : level.cx;
     const y = camera ? (outgoing ? camera.parentY : camera.y) : level.cy;
@@ -65,21 +66,11 @@ export function drawLevel(ctx, level, settings, reduced, selected, camera = null
     }
     if (camera) place(hub, x, y, 1);
     else drawHub(level);
-    hub.style.setProperty("--labels", camera && !outgoing ? Math.max(0, 1 - camera.p * 4) : 0);
-    if (level.status) {
-        const morph = camera && !outgoing ? Math.max(0, Math.min(1, (camera.p - 0.55) / 0.4)) : 1;
-        const opacity = camera && outgoing ? Math.max(0, 1 - camera.p / 0.28) : morph;
-        const smooth = morph * morph * (3 - 2 * morph);
-        hub.style.setProperty("--return", smooth);
-        level.status.style.opacity = opacity;
-        level.status.style.visibility = opacity ? "visible" : "hidden";
-        level.status.style.transform = `translate(${x}px,${y + size / 2}px) translateX(-50%)`;
-    }
-    if (article) {
-        (level.detail?.layer ?? article).style.opacity = labels;
-        if (level.detail) level.detail.backdrop.style.opacity = level.detail.shade * labels;
-        return;
-    }
+    accent.outline(hub, size);
+    hub.style.visibility = hub.style.zIndex = hub.style.opacity = "";
+    if (level.status) level.status.style.zIndex = "";
+    adornHub(level, x, y, size, labels, camera?.p, outgoing);
+    if (article) return;
     if (scale > 0) {
         ctx.save();
         ctx.globalAlpha = 0.3 * links;
@@ -95,13 +86,128 @@ export function drawLevel(ctx, level, settings, reduced, selected, camera = null
         const active = node === selected || (!selected && node === nodes[0]);
         const button = node.button;
         if (scale > 0) {
-            link(ctx, level, node, x, y, dx, dy, settings, reduced, active, links, level.size * symbols / 2);
+            link(ctx, level, node, x, y, dx, dy, settings, reduced, active, links, level.size * symbols / 2, accent);
         }
         if (outgoing && node === selected) continue;
         button.classList.toggle("highlight", active);
+        button.style.visibility = button.style.zIndex = button.style.opacity = "";
+        button.style.removeProperty("--artwork-light");
+        button.style.removeProperty("--label-hit");
+        button.style.removeProperty("--label-scale");
         button.style.setProperty("--labels", labels);
         const pressed = button.classList.contains("pressed");
-        place(button, x + dx, y + dy, node.scale * symbols * (pressed ? 0.93 : 1));
+        const displayScale = node.scale * symbols * (pressed ? 0.93 : 1);
+        accent.outline(button, level.size * displayScale);
+        place(button, x + dx, y + dy, displayScale);
     }
     if (scale > 0) ctx.restore();
+}
+
+function adornHub(level, x, y, size, labels, p, outgoing, visible = true) {
+    const { hub, status, article } = level;
+    hub.style.setProperty("--labels", p !== undefined && !outgoing ? Math.max(0, 1 - p * 4) : 0);
+    if (status) {
+        const morph = p !== undefined && !outgoing ? Math.max(0, Math.min(1, (p - 0.55) / 0.4)) : 1;
+        const opacity = p !== undefined && outgoing ? Math.max(0, 1 - p / 0.28) : morph;
+        const smooth = morph * morph * (3 - 2 * morph);
+        hub.style.setProperty("--return", smooth);
+        level.status.style.opacity = opacity;
+        level.status.style.visibility = opacity && visible ? "visible" : "hidden";
+        level.status.style.transform = `translate(${x}px,${y + size / 2}px) translateX(-50%)`;
+    }
+    if (article) {
+        (level.detail?.layer ?? article).style.opacity = labels;
+        if (level.detail) level.detail.backdrop.style.opacity = level.detail.shade * labels;
+    }
+}
+
+function depthOrder(depth, camera) {
+    return Math.max(1, Math.round(90000 - 40000 * depth / camera.framingDistance));
+}
+
+// The view volume contracts during approach. Peripheral objects still on the
+// sightline fall outside it, including an old core directly behind the new one.
+function rangeVisibility(pose, camera) {
+    const end = 0.9 + 2.8 * (camera.distance / camera.framingDistance - 0.16);
+    return Math.max(0, Math.min(1, (end - pose.range) / 0.35));
+}
+
+// Resolve temporary label intersections without moving anchors or hiding buttons.
+function labelClear(level, node, size) {
+    const { x, y, depth, diameter } = node.projection;
+    const middle = y + diameter / 2 + 14;
+    const half = (node.item.title.length * 3.9 + 5) * Math.max(1, diameter / level.size);
+    const { projection: core } = level;
+    const coreGapX = Math.max(0, Math.abs(x - core.x) - half);
+    const coreGapY = Math.max(0, Math.abs(middle - core.y) - 9);
+    if (Math.hypot(coreGapX, coreGapY) < size / 2 ||
+        (coreGapX < 53 && middle >= core.y + size / 2 && middle < core.y + size / 2 + 42)) return false;
+    return !level.nodes.some(peer => {
+        const p = peer.projection;
+        if (peer === node || !p.visible || p.depth >= depth) return false;
+        const gap = Math.abs(p.x - x);
+        const halfPeer = (peer.item.title.length * 3.9 + 5) * Math.max(1, p.diameter / level.size);
+        return (gap < half + p.diameter / 2 && Math.abs(p.y - middle) < p.diameter / 2 + 10) ||
+            (gap < half + halfPeer && Math.abs(p.y + p.diameter / 2 + 14 - middle) < 18);
+    });
+}
+
+export function drawConstellation(ctx, level, settings, reduced, selected, accent, camera, travel = null, outgoing = false) {
+    const { hub, nodes, article, projection } = level;
+    const { x, y, visible } = projection;
+    const p = travel?.p;
+    const origin = travel && !outgoing ? level.origin.world : null;
+    const labels = travel ? (outgoing ? Math.max(0, 1 - p * 3) : travel.detail) : 1;
+    const size = travel && !outgoing ? travel.diameter :
+        level.detail?.diameter ?? level.core * 2 * (outgoing ? Math.min(3, projection.scale) : 1);
+    hub.style.width = hub.style.height = size + "px";
+    hub.style.visibility = visible ? "" : "hidden";
+    hub.style.opacity = outgoing ? rangeVisibility(projection, camera) : "";
+    hub.style.zIndex = level.detail ? "" : depthOrder(projection.depth, camera);
+    hub.style.removeProperty("--artwork-light");
+    if (level.status) level.status.style.zIndex = depthOrder(projection.depth, camera);
+    accent.outline(hub, size);
+    if (!travel && level.detail) drawHub(level);
+    else place(hub, x, y, 1);
+    adornHub(level, x, y, size, labels, p, outgoing, visible);
+    if (article) return;
+
+    for (const node of nodes) {
+        const pose = node.projection;
+        // Blend the presentation clamp into real perspective at either end.
+        const blend = travel ? Math.min(1, (outgoing ? p : 1 - p) * 4) : 0;
+        const rest = Math.max(44 / level.size, facingScale(pose.scale));
+        pose.diameter = level.size * (rest + (Math.min(3, pose.scale) - rest) * blend);
+    }
+    ctx.save();
+    for (const node of nodes) {
+        const pose = node.projection;
+        const active = node === selected || (!selected && node === nodes[0]);
+        const dx = pose.x - x, dy = pose.y - y;
+        const radius = pose.diameter / 2;
+        const showing = pose.visible && (!origin || Math.hypot(dx, dy) > size * 0.32 + radius * 0.5);
+        const cue = facingScale(pose.scale);
+        const range = outgoing ? rangeVisibility(pose, camera) : 1;
+        const visibility = Math.min(1, cue * 0.85) * (outgoing ? travel.links * range : 1);
+        if (visible && showing) {
+            link(ctx, level, node, x, y, dx, dy, settings, reduced, active, visibility, radius, accent,
+                camera, origin, size * 0.36);
+        }
+        if (outgoing && node === selected) continue;
+        const { button } = node;
+        const scale = pose.diameter / level.size;
+        const displayScale = button.classList.contains("pressed") ? Math.max(44 / level.size, scale * 0.93) : scale;
+        button.classList.toggle("highlight", active);
+        button.style.visibility = showing ? "" : "hidden";
+        button.style.opacity = outgoing ? range : "";
+        button.style.zIndex = depthOrder(pose.depth, camera);
+        button.style.setProperty("--artwork-light", Math.min(1, 0.68 + cue * 0.28));
+        const clear = labelClear(level, node, size);
+        button.style.setProperty("--label-hit", clear ? "auto" : "none");
+        button.style.setProperty("--label-scale", 1 / Math.max(0.78, Math.min(1, displayScale)));
+        button.style.setProperty("--labels", clear ? labels * Math.min(1, 0.9 + cue * 0.1) : 0);
+        accent.outline(button, level.size * displayScale, cue);
+        place(button, pose.x, pose.y, displayScale);
+    }
+    ctx.restore();
 }

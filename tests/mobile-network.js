@@ -20,6 +20,12 @@ async function test() {
     const rootCamera = { ...app.field.camera };
     const surface = doc.querySelector("#surface");
     const byId = id => doc.getElementById(id);
+    const setControl = (name, value) => {
+        const input = doc.querySelector(`[name="${name}"]`);
+        input.value = value;
+        input.dispatchEvent(new win.Event("input"));
+        return input;
+    };
     const settled = async () => {
         // The handoff and reverse camera take 2.05s even above 175 Hz.
         const until = performance.now() + 10000;
@@ -43,6 +49,13 @@ async function test() {
         return dots.length === 48 && ["cx", "cy"].every(axis =>
             ["8", "92"].every(edge => dots.filter(dot => dot.getAttribute(axis) === edge).length === 13));
     }), "node outlines include four explicit edges and shared corners");
+    check(app.settings.layout === "Constellation" && app.settings.accentRendering === "Solid",
+        "Constellation and Solid are initial defaults");
+    if (location.search.includes("constellation")) {
+        await testConstellation(app, root, doc, surface, resize, settled, setControl);
+        return;
+    }
+    setControl("layout", "Orbit");
     for (const [w, h] of [[320,568], [360,800], [390,844], [430,932], [568,320], [844,390]]) {
         await resize(w, h);
         const rect = surface.getBoundingClientRect();
@@ -288,11 +301,11 @@ async function test() {
     const inputs = doc.querySelectorAll("#controls input, #controls select");
     for (const input of inputs) {
         if (input.name === "grid") continue;
-        input.value = input.type === "color" ? "#66bbcc" : input.max || "Linear";
+        input.value = input.type === "color" ? "#66bbcc" : input.max || input.options[input.options.length - 1].value;
         input.dispatchEvent(new win.Event("input"));
         if (String(app.settings[input.name]) !== input.value) throw Error(input.name);
     }
-    check(inputs.length === 47 && app.field.points === points && app.current === projects, "live tuning reuses grid and navigation");
+    check(inputs.length === 54 && app.field.points === points && app.current === projects, "live tuning reuses grid and navigation");
     const grid = doc.querySelector('[name="grid"]');
     grid.value = 10;
     grid.dispatchEvent(new win.Event("input"));
@@ -302,14 +315,15 @@ async function test() {
     await tick();
     const values = JSON.parse(byId("preset").value).mobile;
     check(values.dockScale === 0.58 && values.scrollRange === 420 && values.indicatorFade === 900 &&
-        Object.keys(values).length === 47, "reading controls exported");
-    check(values.packetGlowIntensity === 1 && values.packetGlowRadius === 8 &&
-        values.packetRadius === 5 && values.packetCoreRadius === 3 && values.backgroundZoom === 2,
+        Object.keys(values).length === 54, "reading controls exported");
+    check(values.accentRendering === "Soft Glow" && values.glowIntensity === 0.75 && values.glowSpread === 3 &&
+        values.packetRadius === 5 && !("packetCoreRadius" in values) && values.backgroundZoom === 2,
         "packet geometry and depth tuning exported independently");
     check(values.grid === 10 && values.accent === "#66bbcc" && values.framing === 1.85 && values.budget === 3600 && !byId("preset").hidden, "selectable clipboard fallback");
     byId("reset").click();
-    check(app.settings.packetGlowIntensity === 0.12 && app.settings.packetGlowRadius === 3 &&
-        app.settings.packetRadius === 1.6 && app.settings.packetCoreRadius === 0.75 && app.settings.backgroundZoom === 1.35,
+    check(app.settings.layout === "Constellation" && app.settings.accentRendering === "Solid" &&
+        app.settings.glowIntensity === 0.28 && app.settings.glowSpread === 1.4 &&
+        app.settings.packetRadius === 1.05 && app.settings.backgroundZoom === 1.35,
         "packet and depth defaults restored");
     check(app.settings.dockScale === 0.45 && app.settings.scrollRange === 260 && app.settings.indicatorFade === 360,
         "reading defaults restored");
@@ -326,6 +340,123 @@ async function test() {
         await tick();
         check(!app.frame && app.field.waves.length === 0, "reduced motion parks the scheduler");
     }
+}
+
+async function testConstellation(app, root, doc, surface, resize, settled, setControl) {
+    const win = doc.defaultView;
+    const grid = { ...app.field.camera };
+    const measure = (level, width, height) => {
+        const bounds = surface.getBoundingClientRect();
+        for (const { button, projection } of level.nodes) {
+            const box = button.getBoundingClientRect();
+            const label = button.querySelector("span");
+            const text = label.getBoundingClientRect();
+            check(box.width >= 43.99 && Math.abs(box.x - bounds.x + box.width / 2 - projection.x) < 0.1 &&
+                Math.abs(box.y - bounds.y + box.height / 2 - projection.y) < 0.1 &&
+                text.left >= bounds.x && text.right <= bounds.x + width && text.bottom <= bounds.y + height &&
+                Number(win.getComputedStyle(label).opacity) > 0.8 &&
+                doc.elementFromPoint(bounds.x + projection.x, bounds.y + projection.y)?.closest("button") === button,
+                `${width}×${height} ${button.dataset.id} accessible billboard and label`);
+        }
+    };
+    for (const [w, h] of [[390, 844], [568, 320]]) {
+        await resize(w, h);
+        measure(root, w, h);
+    }
+    await resize(390, 844);
+    const world = root.nodes.map(n => ({ ...n.world }));
+    const initial = root.nodes.map(n => ({ ...n.projection }));
+    root.yaw = 0.42;
+    root.pitch = 0.32;
+    app.update(0);
+    app.render();
+    check(root.nodes.every((n, i) => n.world.x === world[i].x && n.world.y === world[i].y && n.world.z === world[i].z),
+        "yaw and pitch leave XYZ anchors and floating phase alone");
+    check(root.nodes.every((n, i) => n.x !== initial[i].x && n.y !== initial[i].y && n.projection.scale !== initial[i].scale),
+        "yaw and pitch change projected centers and perspective independently");
+    check([...root.nodes].sort((a, b) => a.projection.depth - b.projection.depth)
+        .every((n, i, list) => !i || Number(n.button.style.zIndex) < Number(list[i - 1].button.style.zIndex)),
+    "front billboards stack ahead of distant ones");
+    const first = root.nodes[0];
+    const midpoint = {};
+    app.camera.packet(midpoint, first.world, 0.5, null);
+    const cross = (midpoint.x - root.cx) * (first.y - root.cy) - (midpoint.y - root.cy) * (first.x - root.cx);
+    check(Math.abs(cross) < 0.001 && Math.abs(midpoint.x - (root.cx + first.x) / 2) > 0.1,
+        "packets project from world distance onto their exact screen connection");
+    if (!app.reduced) {
+        root.yawVelocity = 1;
+        root.pitchVelocity = 0.7;
+        app.update(0.1);
+        check(root.yaw > 0.42 && root.pitch > 0.32 && root.yawVelocity < 1 && root.pitchVelocity < 0.7,
+            "rotational momentum advances both axes and decays");
+    }
+    const yaw = root.yaw, pitch = root.pitch, time = root.time;
+    first.button.click();
+    if (!app.reduced) {
+        app.transition.progress = 0.7;
+        app.render();
+        const distance = app.camera.distance;
+        const child = app.current;
+        const center = first.button.style.transform;
+        check(child.hub === first.button && distance < app.camera.framingDistance && !child.element.style.opacity,
+            "approach travels in world space with the original promoted button");
+        app.back();
+        app.render();
+        check(center === first.button.style.transform, "reversing travel preserves the current pose");
+        await settled();
+        check(app.current === root && root.yaw === yaw && root.pitch === pitch && root.time === time,
+            "interrupted travel restores the frozen parent orientation and phase");
+        first.button.click();
+    }
+    await settled();
+    const projects = app.current;
+    measure(projects, 390, 844);
+    await resize(568, 320);
+    measure(projects, 568, 320);
+    await resize(390, 844);
+    const projectsGrid = { ...app.field.camera };
+    check(projects.hub === first.button && projectsGrid.zoom === 1.35 &&
+        win.getComputedStyle(first.artwork).opacity === "0", "Projects keeps the promoted return core and field zoom");
+    projects.yaw = 0.31;
+    projects.pitch = -0.18;
+    setControl("layout", "Orbit");
+    app.render();
+    setControl("layout", "Constellation");
+    app.render();
+    check(app.current === projects && projects.yaw === 0.31 && projects.pitch === -0.18 && projects.hub === first.button,
+        "switching layouts keeps branch and independent 3D orientation");
+    projects.nodes[0].button.click();
+    await settled();
+    check(app.current.item.id === "space-odyssey" && !doc.querySelector("#back").hidden &&
+        Math.abs(app.field.camera.zoom - 1.8225) < 0.0001, "Space Odyssey is a leaf with persistent depth");
+    doc.querySelector("#back").click();
+    await settled();
+    check(app.current === projects && projects.yaw === 0.31 && projects.pitch === -0.18 &&
+        Object.keys(projectsGrid).every(key => projectsGrid[key] === app.field.camera[key]),
+        "Space Odyssey Back restores Projects camera and field phase");
+    setControl("accentRendering", "Soft Glow");
+    app.render();
+    const dot = first.button.querySelector(".core-return g");
+    const glow = doc.createElement("canvas").getContext("2d");
+    app.accentParticles.draw(glow, 12.5, 12.5);
+    const near = glow.getImageData(15, 12, 1, 1).data[3];
+    const far = glow.getImageData(17, 12, 1, 1).data[3];
+    const svgFilter = win.getComputedStyle(dot).filter;
+    check(svgFilter.includes("drop-shadow") && near > far && near > 0,
+        `Canvas sprite and SVG return dots share a Gaussian shadow (${svgFilter}, ${near}/${far})`);
+    setControl("accentRendering", "Solid");
+    check(win.getComputedStyle(dot).filter === "none" && !app.accentParticles.soft, "Solid restores clean accent dots");
+    const ink = doc.createElement("canvas").getContext("2d");
+    app.accentParticles.draw(ink, 12.5, 12.5);
+    const color = ink.getImageData(12, 12, 1, 1).data;
+    check(color[0] === 37 && color[1] === 133 && color[2] === 255 && color[3] === 255,
+        "Solid packet center is opaque accent blue");
+    doc.querySelector("#reset-camera").click();
+    check(!projects.yaw && !projects.pitch, "Lab resets current camera orientation");
+    first.button.click();
+    await settled();
+    check(app.current === root && root.yaw === yaw && root.pitch === pitch &&
+        Object.keys(grid).every(key => grid[key] === app.field.camera[key]), "reverse travel restores root camera and grid");
 }
 
 try {
