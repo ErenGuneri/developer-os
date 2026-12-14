@@ -130,13 +130,14 @@ export class Level {
 }
 
 const ramp = (p, start, end) => projectMotion.panEase(clamp((p - start) / (end - start)));
+export const cameraProgress = (progress, settings) => ease[settings.easing](progress);
 
 // Project both local coordinate systems through the selected point. Compute the
 // minimum final magnification which puts even a rotated parent's nearest peer
 // outside this viewport. The user's zoom then controls the approach above it.
 export function project(parent, child, progress, settings) {
     const node = child.origin;
-    const p = ease[settings.easing](progress);
+    const p = cameraProgress(progress, settings);
     const x = node.x + (child.cx - node.x) * p;
     const y = node.y + (child.cy - node.y) * p;
     const dx = Math.max(child.cx, child.width - child.cx) + 120;

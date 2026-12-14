@@ -22,7 +22,11 @@ const groups = {
         ["opacity", "Line opacity", 0.36, 0, 1, 0.01],
         ["packetSpeed", "Packet speed", 65, 20, 200, 5, "px/s"],
         ["frequency", "Packet frequency", 0.34, 0, 1, 0.02, "Hz"],
-        ["brightness", "Signal intensity", 0.9, 0, 1, 0.05]
+        ["brightness", "Signal intensity", 0.9, 0, 1, 0.05],
+        ["packetGlowIntensity", "Packet glow intensity", 0.12, 0, 1, 0.01],
+        ["packetGlowRadius", "Packet glow radius", 3, 0.5, 8, 0.1, "px"],
+        ["packetRadius", "Packet radius", 1.6, 0.25, 5, 0.05, "px"],
+        ["packetCoreRadius", "Packet core radius", 0.75, 0.25, 3, 0.05, "px"]
     ],
     Touch: [
         ["reach", "Interaction radius", 86, 20, 180, 2, "px"],
@@ -35,6 +39,7 @@ const groups = {
     Navigation: [
         ["duration", "Camera duration", 1.2, 0.2, 2, 0.05, "s"],
         ["zoom", "Approach strength", 4, 2, 7, 0.1, "×"],
+        ["backgroundZoom", "Background zoom per depth", 1.35, 1, 2, 0.01, "×"],
         ["emerge", "Child emergence", 32, 10, 60, 1, "%"],
         ["expansion", "Expansion exponent", 1.3, 0.6, 2.4, 0.1],
         ["detail", "Detail reveal", 72, 55, 90, 1, "%"],

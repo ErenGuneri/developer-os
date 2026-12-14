@@ -76,40 +76,69 @@ export class DetailScroll {
             this.measure = true;
             wake();
         }).observe(this.track);
-        this.bindTap();
+        this.bindInput(article);
     }
 
     scrollTo(top) {
         this.level.article.scrollTo({ top, behavior: this.reduced ? "instant" : "smooth" });
     }
 
-    bindTap() {
-        const pane = this.pane;
-        const cancel = () => { this.press = null; };
-        const moved = event => {
-            const p = this.press;
-            if (p && (p.id !== event.pointerId || Math.hypot(event.clientX - p.x, event.clientY - p.y) > 8)) cancel();
-        };
-        pane.addEventListener("pointerdown", event => {
-            cancel();
-            if (!event.isPrimary || event.button !== 0) return;
-            this.stopScroll();
-            if (this.progress < 0.8) return;
-            this.press = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp };
+    bindInput(article) {
+        article.addEventListener("pointerdown", event => {
+            if (!event.isPrimary || event.button !== 0 || event.target.closest(".story-copy")) return;
+            const view = this.showcase?.view;
+            if (this.showcase?.phase !== "model" || !view?.canDraw) return;
+            const bounds = this.pane.getBoundingClientRect();
+            const { clientX: x, clientY: y } = event;
+            if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return;
+            this.gesture = { origin: event, view, touch: event.pointerType === "touch", canTap: this.progress >= 0.8 };
         });
-        pane.addEventListener("pointermove", moved);
-        pane.addEventListener("pointercancel", cancel);
-        pane.addEventListener("lostpointercapture", cancel);
-        window.addEventListener("blur", cancel);
-        pane.addEventListener("pointerup", event => {
-            moved(event);
-            if (this.press && event.timeStamp - this.press.time < 450) this.scrollTo(0);
-            cancel();
+        article.addEventListener("pointermove", event => {
+            const gesture = this.gesture;
+            if (!gesture || gesture.origin.pointerId !== event.pointerId) return;
+            const { origin, view, touch } = gesture;
+            const x = Math.abs(event.clientX - origin.clientX), y = Math.abs(event.clientY - origin.clientY);
+            if (!gesture.owner && Math.hypot(x, y) >= 9) {
+                // pan-y keeps native scrolling available, including momentum and cancellation.
+                if (touch && x < y * 1.15) gesture.owner = "scroll";
+                else {
+                    view.beginDrag(event, { capture: origin.target, yawOnly: touch, origin });
+                    gesture.owner = view.drag?.id === event.pointerId ? "rotate" : "ignored";
+                }
+            }
+            if (gesture.owner === "rotate") view.movePointer(event);
         });
+        article.addEventListener("pointerup", event => {
+            const gesture = this.gesture;
+            if (!gesture || gesture.origin.pointerId !== event.pointerId) return;
+            const { origin, view, owner, canTap } = gesture;
+            this.gesture = null;
+            if (owner === "rotate") view.endDrag(event);
+            if (!owner && canTap && event.timeStamp - origin.timeStamp < 450 &&
+                Math.hypot(event.clientX - origin.clientX, event.clientY - origin.clientY) < 9) this.scrollTo(0);
+        });
+        for (const type of ["pointercancel", "lostpointercapture"]) {
+            article.addEventListener(type, event => {
+                if (this.gesture?.origin.pointerId === event.pointerId) this.cancelGesture();
+            });
+        }
+        article.addEventListener("pointerleave", () => {
+            if (!this.gesture?.owner) this.cancelGesture();
+        });
+        window.addEventListener("pointerdown", event => {
+            if (event.pointerType === "touch" && !event.isPrimary) this.cancelGesture();
+        }, true);
+        window.addEventListener("blur", () => this.cancelGesture());
+    }
+
+    cancelGesture() {
+        const gesture = this.gesture;
+        this.gesture = null;
+        if (gesture?.owner === "rotate") gesture.view.endDrag(gesture.origin, true);
     }
 
     stopScroll() {
-        this.press = null;
+        this.cancelGesture();
         const { article } = this.level;
         article.scrollTo({ top: article.scrollTop, behavior: "instant" });
     }
@@ -177,7 +206,7 @@ export class DetailScroll {
         const offset = this.offset = Math.max(0, article.scrollTop);
         if (this.measure) {
             this.extent = Math.max(1, article.scrollHeight - article.clientHeight);
-            this.travel = Math.max(0, article.clientHeight - 48);
+            this.travel = Math.max(0, article.clientHeight - this.geometry.final + 10 - 48);
         }
         this.measure = this.dirty = false;
         this.apply(clamp(offset / this.range));
@@ -211,10 +240,6 @@ export class DetailScroll {
         const copyY = mix(initial, final, p);
         this.copy.style.transform = translate(side ? mix(titleLeft, endLeft, p) : 0,
             copyY - final - this.range * (1 - progress));
-        // Keep the untouched part of the native scroll surface from stealing
-        // drags meant for the model behind it.
-        const clip = side ? 0 : Math.max(0, Math.min(titleY, level.cy + h * this.scale / 2) - final);
-        level.article.style.clipPath = `inset(${clip}px 0 0 ${side ? titleX - 14 : 0}px)`;
         this.backdrop.style.transform = side ? translate(titleX - 64, 0) : translate(0, Math.max(titleY - 76, copyY - 190));
         this.shade = s.backdrop * (0.89 + p * 0.11);
         this.backdrop.style.opacity = this.shade;

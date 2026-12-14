@@ -28,6 +28,8 @@ Prompts should remain detailed and precise, but implementation workflows must be
 
 ## Current task
 
+M01.4 follows physical phone feedback and is approved for direct release. Keep the five new Lab controls in Reset and Copy. Packet appearance defaults are 0.12 glow intensity, 3px glow radius, 1.6px packet radius and 0.75px core. Background zoom defaults to 1.35× per depth and retraces stored anchors on Back. The native article covers the model. Touch direction locks after 9 CSS px, with horizontal yaw and native vertical scrolling. A clean docked tap returns to the showcase. Preserve desktop mouse pitch and yaw.
+
 Desktop OS and Mobile OS now share the production root. Startup selects Mobile OS for a coarse primary pointer up to 1024 CSS pixels or any viewport up to 600 CSS pixels. Keep selection fixed for the page session and load only the selected shell, styles and engine. The standalone mobile playground reuses the mobile shell and remains available for development. See the final release record in PROJECT_CONTEXT.md.
 
 ## M01.3 — Public mobile preview, 14 December 2026

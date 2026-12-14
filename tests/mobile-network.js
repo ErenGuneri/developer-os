@@ -17,6 +17,7 @@ async function test() {
     await load(new URL("../js/mobile/entry.js", import.meta.url).href);
     const { network: app } = await load(new URL("../js/mobile/main.js", import.meta.url).href);
     const root = app.current;
+    const rootCamera = { ...app.field.camera };
     const surface = doc.querySelector("#surface");
     const byId = id => doc.getElementById(id);
     const settled = async () => {
@@ -90,6 +91,7 @@ async function test() {
             Math.abs(origin.y + camera.y - a.y - a.height / 2) < 0.1, "selected button becomes child origin");
         check(!child.element.style.opacity && !parent.element.style.opacity &&
             camera.zoom > 1 && camera.expansion < 1, "approach projects peers without blending worlds");
+        check(app.field.camera.zoom > 1 && app.field.camera.zoom < 1.35, "background magnifies during approach");
         // Headless tabs may all remain visible. Exercise the visibility handler deterministically.
         Object.defineProperty(doc, "hidden", { configurable: true, value: true });
         doc.dispatchEvent(new win.Event("visibilitychange"));
@@ -103,10 +105,27 @@ async function test() {
         byId("back").click();
         await settled();
         check(app.current === root && root.angle === angle, "interrupted approach restored original world");
+        check(Object.keys(rootCamera).every(key => rootCamera[key] === app.field.camera[key]),
+            "interrupted approach retraces the background camera");
         first.button.click();
+        const entering = app.transition;
+        entering.progress = 1;
+        app.render();
+        const endpoint = { ...app.field.camera };
+        app.update(0);
+        app.render();
+        check(Object.keys(endpoint).every(key => endpoint[key] === app.field.camera[key]),
+            "transition completion retains the grid phase and zoom");
     }
     await settled();
     const projects = app.current;
+    const projectsCamera = { ...app.field.camera };
+    check(projectsCamera.zoom === 1.35, "persistent Projects magnification");
+    app.field.ripple(130, 160);
+    const wave = app.field.waves.at(-1);
+    check(Math.abs(wave.x * projectsCamera.zoom + projectsCamera.x - 130) < 0.0001 &&
+        Math.abs(wave.y * projectsCamera.zoom + projectsCamera.y - 160) < 0.0001,
+        "zoomed ripple maps back to the touched screen point");
     check(projects.item.id === "projects" && projects.nodes.length === 3, "Projects child network");
     const lumi = projects.nodes[0];
     check(projects.hub === first.button && first.button.isConnected && first.artwork.isConnected, "same Projects icon");
@@ -120,6 +139,7 @@ async function test() {
     await resize(844, 390);
     await settled();
     check(app.current.item.id === "space-odyssey" && doc.querySelector(".leaf"), "resized individual project");
+    check(Math.abs(app.field.camera.zoom - 1.8225) < 0.0001, "deeper magnification accumulates across resize");
     const sc = app.showcase;
     const wait = async predicate => {
         const until = performance.now() + 18000;
@@ -221,6 +241,8 @@ async function test() {
     byId("back").click();
     await settled();
     check(app.current === projects && app.current.angle === 1.23, "child orientation restored");
+    check(Object.keys(projectsCamera).every(key => projectsCamera[key] === app.field.camera[key]),
+        "Back restores the exact Projects background camera");
     byId("toggle").click();
     await tick();
     await tick();
@@ -232,7 +254,7 @@ async function test() {
         input.dispatchEvent(new win.Event("input"));
         if (String(app.settings[input.name]) !== input.value) throw Error(input.name);
     }
-    check(inputs.length === 42 && app.field.points === points && app.current === projects, "live tuning reuses grid and navigation");
+    check(inputs.length === 47 && app.field.points === points && app.current === projects, "live tuning reuses grid and navigation");
     const grid = doc.querySelector('[name="grid"]');
     grid.value = 10;
     grid.dispatchEvent(new win.Event("input"));
@@ -242,15 +264,22 @@ async function test() {
     await tick();
     const values = JSON.parse(byId("preset").value).mobile;
     check(values.dockScale === 0.58 && values.scrollRange === 420 && values.indicatorFade === 900 &&
-        Object.keys(values).length === 42, "reading controls exported");
+        Object.keys(values).length === 47, "reading controls exported");
+    check(values.packetGlowIntensity === 1 && values.packetGlowRadius === 8 &&
+        values.packetRadius === 5 && values.packetCoreRadius === 3 && values.backgroundZoom === 2,
+        "packet geometry and depth tuning exported independently");
     check(values.grid === 10 && values.accent === "#66bbcc" && values.framing === 1.85 && values.budget === 3600 && !byId("preset").hidden, "selectable clipboard fallback");
     byId("reset").click();
+    check(app.settings.packetGlowIntensity === 0.12 && app.settings.packetGlowRadius === 3 &&
+        app.settings.packetRadius === 1.6 && app.settings.packetCoreRadius === 0.75 && app.settings.backgroundZoom === 1.35,
+        "packet and depth defaults restored");
     check(app.settings.dockScale === 0.45 && app.settings.scrollRange === 260 && app.settings.indicatorFade === 360,
         "reading defaults restored");
     check(app.settings.grid === 20 && app.settings.accent === "#2585ff" && app.settings.budget === 3000 && app.settings.easing === "Smooth" && projects.angle === 1.23, "reset without state loss");
     byId("toggle").click();
     byId("back").click();
     await settled();
+    check(Object.keys(rootCamera).every(key => rootCamera[key] === app.field.camera[key]), "Back restores root grid identity");
     check(app.current === root && root.angle === angle && doc.activeElement === first.button && byId("back").hidden,
         "Back restores root focus and orientation");
     if (app.reduced) {
