@@ -60,7 +60,9 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Latest experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
+Current handoff (14 December 2026) — M01 Mobile Network Foundation is implemented in the standalone `mobile-playground.html` on main. Owner visual tuning and approval are pending. See the final section for controls, measurements and release confirmation. The approved mobile direction uses nested spatial networks instead of the earlier single-window idea.
+
+Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
 Previous post-launch handoff (13 December 2026): the owner reports Developer OS publicly available at `erenguneri.com` and requests Post-Launch Refinement 01 below. Only development `main` may be pushed; no production deployment is authorized. Dynamic is the initial playground comparison, while production stays Persistent until owner tuning/approval.
 
@@ -931,3 +933,48 @@ The first reviewed candidate exposed the narrower Explorer viewport in the relea
 The final artifact preserves CNAME, .nojekyll, attribution, both original GLBs and the vendor MIT license byte-for-byte. Publishing commit `a275018fc8c5079bada186723e4b4ecc93f479d2` is a direct child of `1e74948d6824877ed41f48d0bad6c1f839b30b7d` and was pushed normally to gh-pages. GitHub confirmed both remote branch hashes. [Third GitHub Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49159016977)
 
 The first Pages build succeeded. Its deploy job stayed queued at the Pages service and returned “Deployment failed, try again later.” The failed deploy job was retried on the same publishing SHA and reviewed artifact. The retry request was accepted. After more than ten minutes it still showed `queued`, with no pending environment approval reported. At 23:35 TRT the canonical live manifest still reported the previous production source `628f590d2d5633bb33484dcf3f79a7941b5f188d`, although both remote branch hashes showed the new commits. Live activation of the third release is pending the GitHub Pages deploy.
+
+## M01 — Mobile Network Foundation
+
+14 December 2026. The owner subsequently confirmed that the third release was live after manually triggering a GitHub Pages build via the Pages API (published source `437afca`, publishing commit `a275018`). This is the owner's confirmation. M01 did not independently inspect a new live manifest. Development started from clean `main` at `f292eab`, 0 ahead / 0 behind after fetching origin/main. No change to production entry points, allowlist, gh-pages or DNS.
+
+### Standalone playground
+
+Open `mobile-playground.html` via Live Preview or a local static server. The design treats each application as a node in a connected world. Black and white particle geometry, subtle independent floating, orbit marks and one bright primary node establish the hierarchy. The six root entries are provisional. Projects, Resume, Contact, Terminal, Media Player and About Me share existing SVG assets. Projects opens Space Odyssey, Two Man Job and HANG OUT using the existing project records. Other destinations and individual projects are scrollable placeholders. No desktop windows, application implementations, creature assets, boot, audio or routing are loaded.
+
+- `js/mobile/network.js` contains the editable root, level state, ellipse sizing, phase offsets and camera sampling. The desktop launcher module imports the full Projects UI, so the experiment references its icon files directly. It reuses `projectData.js` and `projectMotionSettings.js` easing functions. The parent and child have one reversible timeline with logarithmic scale. The child core follows the projected selected center while the entire parent recedes. The stack retains each parent's angle, motion and signal clocks and actual buttons. Back or Escape reverses entry even mid-approach. A second activation during a transition is ignored.
+- `main.js` separates update and render on a single RAF. ResizeObserver refits all retained levels, preserving camera progress and navigation. Hidden documents cancel the frame and reset elapsed sampling. Reduced motion removes drift, packets, waves and momentum, resolves navigation in one paint and parks until input or layout changes. `css/mobile-playground.css` uses application tokens, dynamic viewport height and safe areas. Narrow landscape keeps controls in the corners. Semantic HTML targets follow the same coordinates as the line endpoints, with at least 44px resting diameter.
+- `ParticleField.js` uses existing Particle spring integration with immutable homes, three simultaneous wave fronts at most and up to 3,200 grid dots. `render.js` projects a rippled particle sphere from precomputed latitude samples and draws independent links and packets on one Canvas 2D surface. The measured costs below support this lightweight renderer. The backing store has a nominal 1.8 million pixel ceiling. Only surface size or grid spacing changes rebuild the background. Quality changes resize the backing canvas independently.
+- `gestures.js` uses pointer capture, 9px movement threshold, ellipse-local angles, a 22px central dead zone and exponential damping. Releasing after a pause drops momentum. Additional touches, cancellation, lost capture, blur, resize and hidden state abort presses. Browser touch gestures are suppressed only on the interactive network. Native buttons support keyboard activation. Scrolling remains native in the lab and leaf content.
+
+### Experimental tuning
+
+Open Lab to adjust the 25 settings from `js/mobile/lab.js` in memory. Layout caps diameter, radius and displacement where necessary for label clearance. Reset Defaults preserves the navigation stack. Copy Preset writes schema 1 JSON with a `mobile` settings object or selects the JSON for manual copying if access fails.
+
+| Group | Initial values |
+| --- | --- |
+| Layout | 94% radius, 106px core and 56px node diameters, 1.65× long-axis spacing |
+| Motion | 5px amplitude, 1× speed, 1° angular wobble, 2% breathing |
+| Connections | 0.36 opacity, 65px/s packet speed, 0.34Hz frequency, 0.9 brightness |
+| Touch | 86px radius, 24px repulsion, 9px ripple at 340px/s, 1× sensitivity, 4.5/s damping |
+| Navigation | 0.9s, 2.6×, Smooth with Quintic and Linear alternatives |
+| Rendering | 16px grid, 0.85px radius, 0.24 brightness, DPR limit 2 |
+
+### Validation and limitations
+
+Chrome 158 on Windows. `tests/mobile-network.html` passed 40 regular and 37 reduced-motion checks at DPR 1 and 2. The fixture samples full turns in 15° steps at 320×568, 360×800, 390×844, 430×932, 568×320 and 844×390, covering target and label bounds, matching centers, nested travel, reversal, focus, tuning, reuse and clipboard fallback. The visibility test overrides document.hidden and dispatches visibilitychange in the fixture. Real OS background suspension remains unverified. The initial short landscape layout allowed labels to touch during rotation. Moving controls into corners and bounding motion and dimensions corrected this. Extra angle sweeps included 800×360, 932×430 and compressed and expanded lab settings. The test fixture needed an absolute module URL and a final resize paint before asserting reduced-motion parking.
+
+Chrome touch emulation exercised press and ripple, drag from a node, inertia, two-contact and touch cancellation, repeated transitions, orientation change during approach and Back with exact angle restoration. Keyboard Enter and Escape, clipboard write success and the selectable fallback were exercised. Captured and inspected root, rotated and pressed views, camera approach, Projects, placeholder leaf and open lab layouts. Temporary captures stayed outside Git. Physical touch, device safe areas, mobile browser chrome, accessibility tools and other browsers remain unverified.
+
+Desktop fixtures at DPR 1 with WebGL disabled passed desktop/fullscreen 364, launcher 34 and Projects 46. Reduced-motion Canvas passed Settled 109 and showcase 32. GPU showcase passed 56 at DPR 2. The isolated Node release fixture passed 1/1. Production desktop defaults and release files are unchanged.
+
+Headless desktop Chrome 158 on Ryzen 5 5600X, mobile viewport emulation at DPR 2, idle root with default motion. Measurements discard 16 callbacks and collect 120 per viewport. The CPU timer brackets update and render separately. Median update was below the 0.1ms timer resolution and p95 was 0.1ms across the four cases. Render includes Canvas submission and DOM style writes. No GPU fence, compositor time, displayed FPS or physical phone performance was measured.
+
+| CSS viewport | Grid dots | Render median | Render p95 |
+| --- | ---: | ---: | ---: |
+| 320×568 | 580 | 0.4ms | 0.6ms |
+| 390×844 | 984 | 0.5ms | 0.7ms |
+| 430×932 | 1,222 | 0.5ms | 0.7ms |
+| 844×390 | 1,248 | 0.5ms | 0.7ms |
+
+Implementation is complete. Owner visual tuning and approval remain pending. Rotate the root, enter Projects, rotate again, open a project and use Back twice. Try reversing during entry and adjust the lab before copying a preferred preset. Recheck spacing when changing the provisional grouping or labels. Stop at M01 pending a new request.

@@ -1,0 +1,180 @@
+html { background: #050505; }
+body.application-ui {
+    --app-focus: 2px solid white;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    margin: 0;
+    background: #050505;
+    accent-color: white;
+}
+main {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    flex: 1;
+    min-height: 398px;
+    min-width: 0;
+    --edge: clamp(16px, 6vw, 38px);
+}
+header, .position, h1, button, .actions, #hint { display: flex; align-items: center; }
+header, footer { margin-inline: var(--edge); }
+header, .position { justify-content: space-between; }
+header { padding-top: clamp(8px, 2.6vh, 28px); }
+.application-ui h1 { gap: 12px; font-size: 19px; letter-spacing: -.65px; }
+.mark {
+    width: 24px;
+    height: 24px;
+    background: radial-gradient(circle, #fff 1.75px, transparent 2px) 0 0 / 6px 6px;
+    mask-image: linear-gradient(45deg, #fff 38%, transparent 115%);
+}
+button {
+    border: none;
+    background: none;
+    padding: 0;
+    gap: 7px;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+button svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#toggle, #back { font-size: 14px; font-weight: 500; }
+#toggle { position: relative; padding-inline: 14px; }
+#toggle::after { content: ""; position: absolute; inset: 4px 0; border: 1px solid #474747; border-radius: 30px; }
+#toggle[aria-expanded="true"]::after { border-color: white; }
+#surface {
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+}
+#surface:active { cursor: grabbing; }
+#surface[data-leaf] { touch-action: auto; cursor: auto; }
+canvas, #levels, .level { position: absolute; inset: 0; width: 100%; height: 100%; }
+.level { transform-origin: 0 0; }
+.node {
+    width: var(--size);
+    height: var(--size);
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 50%;
+    background: #0b0b0b;
+    border: 1px solid #aaa;
+    box-shadow: 0 0 0 4px #050505, 0 0 0 5px #ffffff1a;
+    will-change: transform;
+}
+.node img, .node svg { width: 49%; height: 49%; pointer-events: none; -webkit-user-drag: none; }
+.node.highlight, .node:is(:focus-visible, .pressed) { background: #fff; border-color: white; }
+.node.highlight img, .node.highlight svg, .node:is(:focus-visible, .pressed) :is(img, svg) { filter: invert(1); }
+.node.pressed { box-shadow: 0 0 0 5px #ffffff40, 0 0 24px #ffffff60; }
+.node span {
+    position: absolute;
+    top: calc(100% + 9px);
+    padding: 1px 4px 3px;
+    color: #fafafa;
+    background: #050505;
+    font-size: clamp(12px, 3.5vw, 14px);
+    line-height: 1.25;
+    font-weight: 500;
+    white-space: nowrap;
+    border-radius: 5px;
+    opacity: var(--labels, 1);
+}
+.leaf {
+    position: absolute;
+    inset: 60% 5% 0;
+    padding: 12px;
+    text-align: center;
+    overflow: auto;
+    user-select: text;
+    -webkit-user-select: text;
+}
+.leaf h2 { width: fit-content; margin-inline: auto; font-size: 24px; letter-spacing: -.6px; outline: none; }
+.leaf p { margin-top: 8px; color: var(--app-secondary); }
+footer { padding-bottom: clamp(6px, 2vh, 20px); }
+#hint { justify-content: center; gap: 14px; color: #b8b8b8; font-size: 13px; padding-bottom: 2.6vh; }
+#hint::before, #hint::after {
+    width: 29px;
+    height: 8px;
+    content: "";
+    background: #aaa;
+    clip-path: polygon(0 50%, 6px 0, 6px 43%, 100% 43%, 100% 57%, 6px 57%, 6px 100%);
+}
+#hint::after { transform: rotate(180deg); }
+#hint.quiet { visibility: hidden; }
+.position {
+    min-height: 48px;
+    gap: 14px;
+    border-top: 1px solid #303030;
+    font: 12px var(--app-font-mono);
+    text-transform: uppercase;
+    letter-spacing: 1.3px;
+}
+#location { display: flex; align-items: center; gap: 10px; }
+#back[hidden] + #location::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: white; box-shadow: 0 0 8px #fff8; }
+#count { color: #aaa; }
+#back { font-family: var(--app-font-system); }
+#lab {
+    flex: 0 0 38%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--app-surface);
+    padding: 16px 22px 30px;
+    border-top: 1px solid var(--app-border);
+}
+.actions { gap: 8px; margin-block: 12px; }
+.actions .ui-button { flex: 1; min-height: 44px; padding: 4px; }
+#preset, #lab input, #lab select { width: 100%; margin: 0; }
+#preset { height: 105px; }
+#lab fieldset { border-top: 1px solid var(--app-border); margin-top: 12px; }
+#lab legend { color: #bbb; font: 13px var(--app-font-mono); padding: 0 10px 0 0; }
+#lab label { display: grid; grid-template-columns: 1fr auto; margin-top: 10px; }
+#lab label span { font-family: var(--app-font-mono); }
+#lab input, #lab select { grid-column: 1/-1; height: 40px; }
+@media (min-width: 760px) {
+    body.application-ui { flex-direction: row; }
+    #lab { flex-basis: 320px; border: 0; border-left: 1px solid var(--app-border); }
+}
+@media (max-height: 600px) {
+    header { padding-top: 3px; }
+    footer { padding-bottom: 0; }
+    #hint { display: none; }
+    .position { min-height: 45px; }
+    .node span { font-size: 12px; }
+}
+@media (max-width: 759px) {
+    #lab { flex-basis: clamp(128px, 100dvh - 398px, 38%); }
+    body:has(#lab:not([hidden])) #hint { display: none; }
+    body:has(#lab:not([hidden])) :is(header, footer) { padding: 0; }
+}
+@media (orientation: landscape) and (max-height: 460px) {
+    body.application-ui { flex-direction: row; }
+    main { position: relative; display: block; min-height: 295px; --edge: 12px; }
+    #surface { height: 100%; }
+    header, footer {
+        position: absolute;
+        inset-inline: 0;
+        z-index: 1;
+        pointer-events: none;
+    }
+    header { top: 0; }
+    footer { bottom: 0; }
+    header button, footer button { pointer-events: auto; background: #050505; }
+    #lab { flex-basis: min(42%, 300px); padding-inline: 12px; border: 0; }
+    .position { border: 0; }
+    .node span { top: calc(100% + 6px); }
+    #back:not([hidden]) + #location,
+    body:has(#lab:not([hidden])) #location { position: absolute; clip-path: inset(100%); }
+    #count { margin-left: auto; }
+    body:has(#lab:not([hidden])) h1 { font-size: 0; }
+}
+@media (orientation: landscape) and (max-height: 460px) and (max-width: 680px) {
+    .application-ui h1 { font-size: 0; }
+    #location { position: absolute; clip-path: inset(100%); }
+}
