@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — Desktop OS and Mobile OS share the live root. See the final release record.
+Current handoff (14 December 2026) — M01.4 mobile touch, packet and depth updates are live at the shared root. See the final release record.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1092,3 +1092,11 @@ Local and live emulated gestures checked momentum, interrupted entry, handoff, d
 The owner approved direct deployment at the canonical root. Startup selects Mobile OS for a coarse primary pointer at up to 1024 CSS pixels or any viewport at up to 600 CSS pixels. The choice stays fixed during the page session. Each experience loads its own shell, styles and engine. The mobile root and standalone playground reuse the same shell and initializer, including all 42 Lab controls.
 
 Source `73766b3fbda2f121743345a1bf4ed5a50a8965e6` published as `f420af28ac924183dcf019293a8606ec3010ab2a`. Pages reported built and the HTTPS manifest matched the 89-file artifact exactly. Release integrity tests passed. Chrome checked desktop and touch-emulated landscape mobile at the strict local root, nested mount and live root. Both selected only their own runtime resources, kept the URL, loaded Projects and Space Odyssey and reported no console or HTTP errors. Physical phone behavior remains unverified.
+
+## M01.4 — Physical mobile feedback
+
+The owner's phone feedback led to softer signal packets, persistent background magnification and directional showcase input. The five new Lab controls participate in Reset and Copy. CSS pixel defaults are 3px glow, 1.6px packet and 0.75px core, with glow intensity 0.12 and background zoom 1.35× per depth. Normalized history anchors hold the grid phase across the transition endpoint and restore the previous projection on Back. Ripple and repulsion coordinates use the inverse background camera.
+
+The native article covers the model. A 9px movement threshold and 1.15 horizontal dominance start touch yaw and inspection. Vertical input remains with the browser scrollport, including momentum and pointer cancellation. The dock tap and desktop pitch/yaw are retained. Chrome mobile checks passed 92 regular, 80 reduced and 92 Canvas at DPR 2. The fixture covered both morph directions, exact background restoration and Lab defaults/export. Native touch emulation and desktop mouse checks passed on the strict artifact and live root, including diagonal arbitration, dock tap, Back and inspection recovery.
+
+Source `7cad2097bdf929b0f64430a6deef595cebf3e5a9` published as `c717b2e38d4a09d91bf01f88718fe916a1e63595`. Pages reported built and the HTTPS manifest matched the 89-file release exactly. The new behavior awaits physical-phone verification.
