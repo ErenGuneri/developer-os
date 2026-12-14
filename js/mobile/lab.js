@@ -7,10 +7,19 @@ const groups = {
         ["intensity", "Accent intensity", 0.85, 0, 1, 0.05]
     ],
     Layout: [
+        ["layout", "Network layout", "Constellation", ["Orbit", "Constellation"]],
         ["radius", "Orbit radius", 94, 65, 100, 1, "%"],
         ["core", "Core diameter", 106, 60, 150, 2, "px"],
         ["node", "Node diameter", 56, 46, 74, 2, "px"],
         ["spacing", "Node spacing · long axis", 1.65, 1, 2.5, 0.05, "×"]
+    ],
+    Constellation: [
+        ["constellationWidth", "Constellation width", 1, 0.7, 1.2, 0.05, "×"],
+        ["constellationHeight", "Constellation height", 1, 0.7, 1.2, 0.05, "×"],
+        ["depthSpread", "Depth spread", 1, 0.35, 1.8, 0.05, "×"],
+        ["cameraFov", "Camera field of view", 42, 36, 58, 1, "°"],
+        ["cameraDistance", "Camera distance", 1, 0.9, 1.45, 0.05, "×"],
+        ["depthFloat", "Depth floating amplitude", 7, 0, 20, 1, "px"]
     ],
     "Organic motion": [
         ["amplitude", "Floating amplitude", 5, 0, 10, 0.5, "px"],
@@ -22,11 +31,13 @@ const groups = {
         ["opacity", "Line opacity", 0.36, 0, 1, 0.01],
         ["packetSpeed", "Packet speed", 65, 20, 200, 5, "px/s"],
         ["frequency", "Packet frequency", 0.34, 0, 1, 0.02, "Hz"],
-        ["brightness", "Signal intensity", 0.9, 0, 1, 0.05],
-        ["packetGlowIntensity", "Packet glow intensity", 0.12, 0, 1, 0.01],
-        ["packetGlowRadius", "Packet glow radius", 3, 0.5, 8, 0.1, "px"],
-        ["packetRadius", "Packet radius", 1.6, 0.25, 5, 0.05, "px"],
-        ["packetCoreRadius", "Packet core radius", 0.75, 0.25, 3, 0.05, "px"]
+        ["brightness", "Signal intensity", 0.9, 0, 1, 0.05]
+    ],
+    Appearance: [
+        ["accentRendering", "Accent rendering", "Solid", ["Solid", "Soft Glow"]],
+        ["packetRadius", "Packet radius", 1.05, 0.25, 5, 0.05, "px"],
+        ["glowIntensity", "Shared glow intensity", 0.28, 0, 0.75, 0.01],
+        ["glowSpread", "Shared glow spread", 1.4, 0.5, 3, 0.1, "px"]
     ],
     Touch: [
         ["reach", "Interaction radius", 86, 20, 180, 2, "px"],
@@ -73,12 +84,13 @@ export const defaults = Object.freeze(Object.fromEntries(
     Object.values(groups).flat().map(([key, , value]) => [key, value])
 ));
 
-export function setupLab(settings, refresh) {
+export function setupLab(settings, refresh, resetCamera) {
     const toggle = document.querySelector("#toggle");
     const panel = document.querySelector("#lab");
     const feedback = panel.querySelector("#feedback");
     const preset = panel.querySelector("#preset");
     const sync = [];
+    const glowInputs = [];
     toggle.onclick = () => {
         panel.hidden = !panel.hidden;
         toggle.setAttribute("aria-expanded", String(!panel.hidden));
@@ -93,6 +105,7 @@ export function setupLab(settings, refresh) {
     function changed() {
         preset.hidden = true;
         feedback.textContent = "";
+        for (const input of glowInputs) input.disabled = settings.accentRendering === "Solid";
         refresh();
     }
     for (const [group, controls] of Object.entries(groups)) {
@@ -111,6 +124,10 @@ export function setupLab(settings, refresh) {
             } else if (min === "color") input.type = "color";
             else Object.assign(input, { type: "range", min, max, step });
             input.name = key;
+            if (key === "glowIntensity" || key === "glowSpread") {
+                glowInputs.push(input);
+                input.disabled = settings.accentRendering === "Solid";
+            }
             const display = () => {
                 input.value = settings[key];
                 if (!select) {
@@ -127,6 +144,17 @@ export function setupLab(settings, refresh) {
             sync.push(display);
             label.append(name, value, input);
             field.append(label);
+        }
+        if (group === "Constellation") {
+            const button = document.createElement("button");
+            button.className = "ui-button";
+            button.id = "reset-camera";
+            button.textContent = "Reset Camera Orientation";
+            button.onclick = () => {
+                resetCamera();
+                feedback.textContent = "Camera orientation restored";
+            };
+            field.append(button);
         }
         panel.querySelector("#controls").append(field);
     }

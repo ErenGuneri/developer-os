@@ -1,7 +1,6 @@
 html { background: #080808; }
 body.application-ui {
     --active: color-mix(in srgb, var(--app-accent) var(--signal), var(--app-text));
-    --glow: color-mix(in srgb, var(--app-accent) var(--signal), transparent);
     display: flex;
     flex-direction: column;
     height: 100vh;
@@ -57,6 +56,7 @@ button > svg:not(.projects-artwork) { width: 19px; fill: none; stroke: currentCo
 #surface:active { cursor: grabbing; }
 #surface[data-leaf] { touch-action: auto; cursor: auto; }
 canvas, #levels, .level { position: absolute; inset: 0; width: 100%; height: 100%; }
+#levels { isolation: isolate; }
 .node {
     width: var(--size);
     height: var(--size);
@@ -74,16 +74,22 @@ canvas, #levels, .level { position: absolute; inset: 0; width: 100%; height: 100
     height: 100%;
     fill: currentColor;
     stroke: none;
+    overflow: visible;
 }
 .node-outline { color: #888; }
-.node:is(.highlight, :focus-visible, .pressed) .node-outline { color: var(--active); }
+.node:is(.highlight, :focus-visible, .pressed) .node-outline { color: var(--app-accent); }
+[data-accent-glow] .node:is(.highlight, :focus-visible, .pressed) .node-outline g,
+[data-accent-glow] .return-hub .core-return g {
+    filter: drop-shadow(0 0 var(--accent-blur, 1.4px) var(--accent-halo));
+}
 .node > .core-return { opacity: 0; color: var(--app-accent); }
 .core-return path { fill: none; stroke: currentColor; stroke-width: 4; }
 
 .return-hub > .core-return { opacity: var(--return, 0); transform: scale(calc(.78 + .22 * var(--return, 0))); }
-.return-hub > :is(.node-outline, .node-artwork) { opacity: calc(1 - var(--return, 0)); }
+.node.return-hub > :is(.node-outline, .node-artwork) { opacity: calc(1 - var(--return, 0)); }
 .return-hub > .node-artwork { transform: scale(calc(1 - .22 * var(--return, 0))); }
 .node img, .node svg { pointer-events: none; -webkit-user-drag: none; }
+.node > .node-artwork { opacity: var(--artwork-light, 1); }
 .node img { width: 55%; height: 55%; }
 .node.project, .node.hub { border-radius: 50%; }
 
@@ -101,7 +107,7 @@ canvas, #levels, .level { position: absolute; inset: 0; width: 100%; height: 100
 .node.hub span { pointer-events: none; }
 .node.hub:not([data-id]) .projects-artwork { width: 95%; height: 95%; }
 .node.highlight, .node:is(:focus-visible, .pressed) { color: var(--active); }
-.node:is(.highlight, .pressed) img { filter: drop-shadow(0 0 5px var(--glow)); }
+.node:focus-visible { z-index: 100001 !important; }
 .node.pressed { background: var(--app-accent-surface); }
 .node.hub.project { background: transparent; }
 .node span {
@@ -116,8 +122,12 @@ canvas, #levels, .level { position: absolute; inset: 0; width: 100%; height: 100
     white-space: nowrap;
     border-radius: 5px;
     opacity: var(--labels, 1);
+    transform: scale(var(--label-scale, 1));
+    transform-origin: top center;
 }
 .node:is(.highlight, .pressed, :focus-visible) span, #back { color: var(--active); }
+.node span { pointer-events: var(--label-hit, auto); }
+.node:not(.hub):focus-visible span { opacity: 1; }
 .level:has(.model-pane) { isolation: isolate; }
 .model-pane {
     position: absolute;

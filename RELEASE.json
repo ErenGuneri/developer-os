@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "sourceCommit": "d03318e121fb829a677b872c6c4e2877c750fe5d",
-  "sourceTree": "924b7c97d678c5b9355640e97c9a588fd428c709",
+  "sourceCommit": "ad315ce137869448969868e6838e81df6be04d0c",
+  "sourceTree": "32a94c5b24f8bdf538384a8ae84c5b9c1882b9e3",
   "transform": "disable-loopback-preview-entry-points-v1",
   "files": [
     {
@@ -91,8 +91,8 @@
     },
     {
       "path": "css/mobile-playground.css",
-      "bytes": 11114,
-      "sha256": "069d1a54ce305009df406779f40ebc2700ea4e451207ddfe8c00ef314eef79b8"
+      "bytes": 11524,
+      "sha256": "8d8bfa8ece9dd56ce55ef93699e81c205dd7300c590d6d3ce706f3542079d365"
     },
     {
       "path": "css/projects.css",
@@ -325,6 +325,16 @@
       "sha256": "b99e2b32470e0eeb76e7a1eed747f62780714cabe958438a7eba3aaca6f788a7"
     },
     {
+      "path": "js/mobile/AccentParticles.js",
+      "bytes": 2057,
+      "sha256": "742b5e9213e1b2212e8912472a11b033da76ab2022cc3e5e733351feaee3d42d"
+    },
+    {
+      "path": "js/mobile/Constellation.js",
+      "bytes": 4540,
+      "sha256": "d8f84f395b4d066e90d3be3ce276a2769fedb13c10468704de1a8de698126bfd"
+    },
+    {
       "path": "js/mobile/DetailScroll.js",
       "bytes": 12752,
       "sha256": "1fea111e159cf35d8bc46316acf1bad80622810ae4e3f73a5e8270ab4ccbd579"
@@ -341,28 +351,28 @@
     },
     {
       "path": "js/mobile/gestures.js",
-      "bytes": 4318,
-      "sha256": "6f4c796b578ea2a9faaf1c4b6de60c65110b4bef480741ee0ed1da246cb2de99"
+      "bytes": 5543,
+      "sha256": "c061c018141db1f1fca70a032a40f2ba1a3072f56b3896589d20acf7b842b509"
     },
     {
       "path": "js/mobile/lab.js",
-      "bytes": 6537,
-      "sha256": "b6c28b3cfc5f23215c339dc38de72a7c50bc00877d551859674307908ff5a616"
+      "bytes": 7880,
+      "sha256": "fbca00f65936313482d438b7195ff171cc0d0bf53b71944cb69522372a982a31"
     },
     {
       "path": "js/mobile/main.js",
-      "bytes": 10351,
-      "sha256": "c2e7c23262d3893249f71f057d3cfded70dedf6df56104c7e98eca59587d3e0c"
+      "bytes": 13980,
+      "sha256": "8ec3fc103b84c76f67708db13c9d40a17a8f2217fedbf283f3c06b2e63c40216"
     },
     {
       "path": "js/mobile/network.js",
-      "bytes": 9237,
-      "sha256": "7845cef5d2b837d3624d3ed4cb3a459def5751b6c34c610b1d886e2e74dea85a"
+      "bytes": 10408,
+      "sha256": "f2e4051e1149b2db6343752fa7356338dc803195ef78345d72efc4d5db498ecb"
     },
     {
       "path": "js/mobile/render.js",
-      "bytes": 4749,
-      "sha256": "4321ac7c4b387c0b1dd06c06d3b0e937e80522e7271e487be133878fa5f9440c"
+      "bytes": 10582,
+      "sha256": "32ff76b844198719aa60e4b36032468a89c5cc9d236bf9afab106e6d61248fae"
     },
     {
       "path": "js/mountExperience.js",
@@ -406,8 +416,8 @@
     },
     {
       "path": "mobile-shell.html",
-      "bytes": 1234,
-      "sha256": "eef6e5775888e3e99eada196a93d4532339dabb4f03ac8dbe5939fbbc8551cd0"
+      "bytes": 1235,
+      "sha256": "7cc47b402d36bf81f3ddb8ad2b8d3f94f0158b58abb074404edf3ed4e0976989"
     },
     {
       "path": "vendor/three/r187/LICENSE",
