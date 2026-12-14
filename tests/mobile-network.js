@@ -19,8 +19,8 @@ async function test() {
     const surface = doc.querySelector("#surface");
     const byId = id => doc.getElementById(id);
     const settled = async () => {
-        for (let i = 0; i < 180 && app.transition; i++) await tick();
-        check(!app.transition, "camera settled");
+        for (let i = 0; i < 360 && (app.transition || app.showcase?.returned); i++) await tick();
+        check(!app.transition && !app.showcase?.returned, "camera settled");
     };
     const resize = async (w, h) => {
         frame.style.width = w + "px";
@@ -29,8 +29,8 @@ async function test() {
         await tick();
         await tick();
     };
-    check(!win.performance.getEntriesByType("resource").some(r => /vendor|glb|WindowManager|CreatureShowcase/i.test(r.name)),
-        "mobile loads no desktop manager, showcase or 3D runtime");
+    check(!win.performance.getEntriesByType("resource").some(r => /vendor|glb|WindowManager|PointCloudCanvas/i.test(r.name)),
+        "mobile loads no desktop manager or 3D runtime");
     check(root.nodes.every(n => n.button instanceof win.HTMLButtonElement), "semantic nodes");
     for (const [w, h] of [[320,568], [360,800], [390,844], [430,932], [568,320], [844,390]]) {
         await resize(w, h);
@@ -79,12 +79,14 @@ async function test() {
         app.update(0.27);
         app.render();
         const { child, parent } = app.transition;
-        const a = first.button.getBoundingClientRect();
-        const matrix = new DOMMatrix(child.element.style.transform);
+        const { project } = await load(new URL("../js/mobile/network.js", import.meta.url).href);
+        const camera = project(parent, child, app.transition.progress, app.settings);
         const origin = surface.getBoundingClientRect();
-        check(parent.element.style.transform && Math.abs(origin.x + matrix.a * child.cx + matrix.e - a.x - a.width / 2) < 0.1 &&
-            Math.abs(origin.y + matrix.d * child.cy + matrix.f - a.y - a.height / 2) < 0.1,
-            "child origin meets selected node during approach");
+        const a = first.button.getBoundingClientRect();
+        check(child.hub === first.button && Math.abs(origin.x + camera.x - a.x - a.width / 2) < 0.1 &&
+            Math.abs(origin.y + camera.y - a.y - a.height / 2) < 0.1, "selected button becomes child origin");
+        check(!child.element.style.opacity && !parent.element.style.opacity &&
+            camera.zoom > 1 && camera.expansion < 1, "approach projects peers without blending worlds");
         // Headless tabs may all remain visible. Exercise the visibility handler deterministically.
         Object.defineProperty(doc, "hidden", { configurable: true, value: true });
         doc.dispatchEvent(new win.Event("visibilitychange"));
@@ -103,11 +105,65 @@ async function test() {
     await settled();
     const projects = app.current;
     check(projects.item.id === "projects" && projects.nodes.length === 3, "Projects child network");
+    const lumi = projects.nodes[0];
+    check(projects.hub === first.button && first.button.isConnected && first.artwork.isConnected, "same Projects icon");
+    check(!win.performance.getEntriesByType("resource").some(r => /vendor|glb|PointCloudCanvas/i.test(r.name)),
+        "overview networks require no Three or GLB");
+    check(lumi.artwork.querySelectorAll("circle").length === 320 &&
+        lumi.artwork.querySelector('[fill="#2585ff"]') && lumi.artwork.querySelector('[fill="#ff9500"]'),
+        "real two-color Lumiraptor artwork");
     projects.angle = 1.23;
     projects.nodes[0].button.click();
     await resize(844, 390);
     await settled();
     check(app.current.item.id === "space-odyssey" && doc.querySelector(".leaf"), "resized individual project");
+    const sc = app.showcase;
+    const wait = async predicate => {
+        const until = performance.now() + 18000;
+        while (!predicate()) {
+            if (sc.error || performance.now() > until) throw Error(sc.error ?? "showcase timed out at " + sc.phase);
+            await tick();
+        }
+    };
+    check(app.current.hub === lumi.button && sc.artwork === lumi.artwork, "one shared node in detail");
+    await wait(() => sc.phase === "model");
+    const view = sc.view, pool = view.model;
+    check(view.external && view.dpr <= 1.5 && view.settings.count === 3000 && view.settings.zoom === 1.65 &&
+        view.cycle.current === "lumiraptor" && view.cycle.hold.lumiraptor === 8 && view.cycle.hold.skywhale === 8,
+        "external shared creature runtime and mobile budget");
+    check(lumi.artwork.style.visibility === "hidden" && !view.presentationHidden, "3D takes ownership of the symbol");
+    if (!app.reduced) {
+        for (const key of ["skywhale", "lumiraptor"]) {
+            for (let i = 0; i < 162; i++) sc.update(0.05);
+            await wait(() => view.cycle.current === key);
+            check(view.presentation.transition?.duration === 2.3, key + " Orbit timing");
+            for (let i = 0; i < 47; i++) sc.update(0.05);
+            check(!view.presentation.transition && view.model === pool && view.presentation.source === sc.sources.get(key),
+                key + " settled on the same pool");
+        }
+        check(sc.sources.size === 2 && !sc.loads.size, "bounded two-source cache");
+    } else {
+        check(!view.cycle.enabled && !sc.handoff && sc.sources.size === 1, "static reduced presentation");
+    }
+    Object.defineProperty(doc, "hidden", { value: true, configurable: true });
+    doc.dispatchEvent(new win.Event("visibilitychange"));
+    const time = view.animated.time;
+    await tick();
+    await tick();
+    check(!app.frame && !view.gpu && view.animated.time === time, "hidden model drops GPU and stops");
+    delete doc.hidden;
+    doc.dispatchEvent(new win.Event("visibilitychange"));
+    await tick();
+    byId("back").click();
+    if (!app.reduced) check(sc.handoff?.goal === 0, "particle return precedes reverse camera");
+    await settled();
+    check(lumi.artwork.isConnected && !lumi.artwork.style.visibility && !view.visible && !view.gpu,
+        "original lightweight node restored with GPU released");
+    lumi.button.click();
+    await settled();
+    await wait(() => sc.phase === "model" || sc.phase === "handoff");
+    check(sc.view === view && view.model === pool && doc.querySelectorAll(".projects-creature-canvas").length === 1,
+        "reopen reuses a single renderer and pool");
     byId("back").click();
     await settled();
     check(app.current === projects && app.current.angle === 1.23, "child orientation restored");
@@ -118,11 +174,11 @@ async function test() {
     const inputs = doc.querySelectorAll("#controls input, #controls select");
     for (const input of inputs) {
         if (input.name === "grid") continue;
-        input.value = input.max || "Linear";
+        input.value = input.type === "color" ? "#66bbcc" : input.max || "Linear";
         input.dispatchEvent(new win.Event("input"));
         if (String(app.settings[input.name]) !== input.value) throw Error(input.name);
     }
-    check(inputs.length === 25 && app.field.points === points && app.current === projects, "live tuning reuses grid and navigation");
+    check(inputs.length === 32 && app.field.points === points && app.current === projects, "live tuning reuses grid and navigation");
     const grid = doc.querySelector('[name="grid"]');
     grid.value = 10;
     grid.dispatchEvent(new win.Event("input"));
@@ -130,9 +186,10 @@ async function test() {
     Object.defineProperty(win.navigator, "clipboard", { configurable: true, value: undefined });
     byId("copy").click();
     await tick();
-    check(JSON.parse(byId("preset").value).mobile.grid === 10 && !byId("preset").hidden, "selectable clipboard fallback");
+    const values = JSON.parse(byId("preset").value).mobile;
+    check(values.grid === 10 && values.accent === "#66bbcc" && values.framing === 1.85 && values.budget === 3600 && !byId("preset").hidden, "selectable clipboard fallback");
     byId("reset").click();
-    check(app.settings.grid === 16 && app.settings.easing === "Smooth" && projects.angle === 1.23, "reset without state loss");
+    check(app.settings.grid === 20 && app.settings.accent === "#2585ff" && app.settings.budget === 3000 && app.settings.easing === "Smooth" && projects.angle === 1.23, "reset without state loss");
     byId("toggle").click();
     byId("back").click();
     await settled();

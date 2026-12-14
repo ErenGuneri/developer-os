@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — M01 Mobile Network Foundation is implemented in the standalone `mobile-playground.html` on main. Owner visual tuning and approval are pending. See the final section for controls, measurements and release confirmation. The approved mobile direction uses nested spatial networks instead of the earlier single-window idea.
+Current handoff (14 December 2026) — The owner reviewed M01 and requested a stronger desktop identity and continuous travel through nested networks. M01.1 is implemented in the standalone `mobile-playground.html` on main. Owner visual review and tuning are pending. See the final section for the scene, shared Space Odyssey presentation, controls and validation.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -978,3 +978,60 @@ Headless desktop Chrome 158 on Ryzen 5 5600X, mobile viewport emulation at DPR 2
 | 844×390 | 1,248 | 0.5ms | 0.7ms |
 
 Implementation is complete. Owner visual tuning and approval remain pending. Rotate the root, enter Projects, rotate again, open a project and use Back twice. Try reversing during entry and adjust the lab before copying a preferred preset. Recheck spacing when changing the provisional grouping or labels. Stop at M01 pending a new request.
+
+## M01.1 — Shared Visual Identity & Continuous Spatial Network
+
+14 December 2026. After reviewing M01 the owner retained the Orbit direction and requested closer visual continuity with Developer OS and a shared Space Odyssey example. Fetched origin/main at `4868740` with clean main and 0/0 ahead/behind. This remains an experimental playground. The desktop entry, release manifest, published branch, domain and routing are unchanged.
+
+### Identity and scene
+
+- `mobile-playground.html` and `css/mobile-playground.css` use the existing application tokens, system type, Developer OS credit, white desktop app icons and dotted launcher outlines. The root core is the desktop Project Index particle artwork. Project buttons call `mountProjectVisual` with the actual registry records, including the original 320-dot blue and orange Lumiraptor. The accent targets selection, navigation and connection signals. Adjusting it leaves creature colors unchanged.
+- In `js/mobile/network.js` each node retains its button, artwork, local anchor and lazily created child branch. `main.js` moves the selected button itself into the child as its inert hub. Back restores the same object to its original tab order. The current branch and its immediate neighbor during travel are the only mounted levels. Suspended branches keep angle, floating phase and packet clocks. The six root choices remain provisional.
+- `project()` samples the same clock in either direction. The selected center anchors a logarithmic camera zoom. An aspect- and pose-dependent lower bound clears all peer centers plus a margin. Child distances grow from zero about that anchor. `render.js` applies both local projections directly to HTML hit targets and Canvas endpoints. Sibling icon growth is bounded. Link detail and labels recede with depth, and child labels and credits appear late. Neither network container is alpha blended. Back during entry changes direction at the current progress. Resize recomputes local geometry at that progress.
+- `ParticleField.js` retains spring homes. The background travels in the camera direction by whole cells with a smaller depth excursion and wraps at the field edges. Idle springs skip simulation. A settled leaf leaves the grid intact while the independent creature surface updates. The existing shared RAF parks for static content, hidden documents and reduced motion. Resize, loading, model invalidation and input wake it as needed.
+
+### Space Odyssey
+
+Selecting the creature record calls the existing `CreatureShowcase.prepare()` during approach. The host activates only at camera arrival. The original SVG remains mounted and visible through slow or failed loads. The shared 0.85s `CreatureVisualHandoff` maps its actual colored dot centers to the current model projection inside the same presentation pool. Back completes that handoff in reverse before reversing the camera. The original symbol remains the anchor across orientation changes. The production request counter prevents obsolete work attaching. A shared fetch can complete into the two-source cache after leaving.
+
+The mobile controller supplies the optional profile, minimum count and invalidation wake. `PointCloudCanvas` can wake an external scheduler when asynchronous GPU, resize or input state changes. The desktop host keeps its window observer, 3,000-point base, adaptive tiers, 1.70 framing and existing scheduler. The mobile minimum is evenly distributed across the surface so a low budget still covers both meshes. Higher counts use the existing progressive order and participation fade. Count growth waits during Orbit. One active renderer uses accelerated Three.js or Canvas fallback. GPU resources are released when inactive, hidden or offscreen.
+
+The original GLBs, AnimatedSurfaceCloud, PointCloudMorph, AnimatedModelCycle, 8s visible dwell, 2.3s Orbit, 2s inspection and 1.5s orientation recovery are shared unchanged. The model accepts drag inside its own canvas. The separate native scroll region uses the project title, credits and attribution links from projectData. On wide landscape surfaces it sits beside the model. Other destinations remain lightweight. No mobile boot, audio, final app layouts or deployment.
+
+### Mobile lab defaults
+
+32 live settings, schema 1 Copy Preset and Reset Defaults in `js/mobile/lab.js`. Keep the other M01 layout, motion and touch values. The new or revised controls are below.
+
+| Group | Experimental values |
+| --- | --- |
+| Identity and signals | #2585ff, accent intensity 0.85, signal intensity 0.9 (existing packet brightness) |
+| Background | #080808, 20px spacing, 1.2px radius, 0.26 white opacity approximating #484848, DPR limit 2 |
+| Approach | 1.2s Smooth, strength 4 with adaptive viewport clearance, child emergence at 32% of eased travel, expansion exponent 1.3, detail reveal at 72% |
+| Creature | 3,000 displayed points, selectable 1,500–3,600, zoom 1.65 adjustable 1.15–1.85, balanced quality capped at DPR 1.5 |
+
+### Validation
+
+Chrome 158 on Windows. `tests/mobile-network.html` passed 58 checks at DPR 1 and 2, 49 with reduced motion and 58 with WebGL disabled. Checks include full turns, hit geometry, original button and artwork identities, no overview GLB or Three loads, reversal, orientation, cycle timing, both Orbit directions, source and pool bounds, reopening, preset export and simulated visibility suspension. Captured portrait 320×568, 360×800, 390×844, 430×932 and landscape 568×320 and 844×390. Compared forward and reverse artwork bounds at 0/25/50/66/75/100% through both camera paths. Corresponding bounds matched. Inspected the particle handoff in both directions and the two animated morphs. At 390×844 the maximum measured SVG to projected particle center error at the symbol endpoint was below 0.001 CSS px.
+
+Chrome touch emulation at 320×568 exercised orbit dragging, blocked GLB loading with artwork retained, Back before completion, re-entry and interrupted camera travel. Model drag changed yaw and pitch while the content stayed fixed. Scrolling credits kept the inspected pose and elapsed dwell while skeletal time advanced. X returned to 1° and dwell resumed. Also checked the 1,500-point setting, live framing, landscape resize during return and forced WebGL context loss into Canvas. The visibility fixture dispatches visibilitychange with document.hidden overridden. Real phone backgrounding, physical touch, other browsers and hardware performance remain unverified.
+
+Regression passes include desktop 364, launcher 34, Projects 46, local particles 122, showcase 56 on GPU at DPR 1 and 2, 55 Canvas and 32 reduced Canvas, 3D morph 154, animated cloud 119, cloud 54, WebGL 28 and disabled fallback 4. Reduced Canvas also passed Projects 33 and 3D morph 145. The temporary preview server initially returned HTTP 404 for beacon.obj, causing two OBJ checks to fail. Serving the repository fixture bytes at that URL in the browser test runner fixed both. No source asset or parser changed.
+
+### Performance and next review
+
+Headless desktop Chrome 158 on Ryzen 5 5600X, 390×844 mobile emulation at DPR 2, 390×383 CSS pane at effective DPR 1.5, 3,000 displayed points. After both sources were prepared, discarded 12 callbacks and sampled through both automatic cycles. CPU update excludes the cloud render call. Render covers that call plus mobile scene submission. Total percentiles are measured across individual callbacks, including callbacks without a fresh skeletal sample. Phase is classified at the start of each callback, so a morph launch is charged to its preceding dwell. Times in milliseconds.
+
+| Backend and phase | Samples | Update p95 | Render p95 | Total median | Total p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Three Lumiraptor | 1,349 | 3.0 | 0.4 | 0.4 | 3.3 |
+| Three → Skywhale | 413 | 2.2 | 0.7 | 1.4 | 2.7 |
+| Three Skywhale | 1,442 | 2.4 | 0.4 | 0.4 | 2.7 |
+| Three → Lumiraptor | 413 | 2.2 | 0.6 | 1.5 | 2.7 |
+| Canvas Lumiraptor | 360 | 4.1 | 6.4 | 8.9 | 10.2 |
+| Canvas → Skywhale | 113 | 2.7 | 8.6 | 7.5 | 9.8 |
+| Canvas Skywhale | 375 | 3.0 | 5.9 | 7.8 | 8.8 |
+| Canvas → Lumiraptor | 113 | 2.7 | 7.2 | 7.3 | 8.9 |
+
+Cold download, parsing and first pose construction can still stall a frame. The warm measurements exclude those costs, fenced GPU execution and physical display FPS. The slowest sampled Canvas callback reached 21.5ms. Physical device profiling remains important.
+
+Implementation complete, owner visual review pending. Open `mobile-playground.html`, rotate the root, select Projects and then Space Odyssey. Try Back during entry, wait through both creatures, drag and release, scroll credits and return twice. Tune the lab and copy a preferred preset. Stop here until the owner requests further work.

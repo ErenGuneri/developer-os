@@ -1,14 +1,9 @@
+import { mountProjectVisual } from "../apps/projects/projectVisuals.js";
 import { projects } from "../apps/projects/projectData.js";
 import { projectMotion } from "../apps/projects/projectMotionSettings.js";
 
 // Importing desktop/applications.js also loads the desktop Projects UI. Keep the
 // experimental root independent and share only the icon files and project records.
-const symbols = {
-    orbit: '<circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="11" ry="3" transform="rotate(-32 12 12)"/>',
-    pair: '<path d="M2 12l7-8 7 8-7 8zM8 12l7-8 7 8-7 8z"/>',
-    lattice: '<path d="M12 2l10 10-10 10L2 12zM12 7l5 5-5 5-5-5z"/>'
-};
-
 export const root = {
     id: "root", title: "Root network",
     children: [
@@ -29,28 +24,36 @@ function makeNode(item, index, count) {
     const button = document.createElement("button");
     button.className = "node";
     button.dataset.id = item.id;
-    button.classList.toggle("highlight", index === 0);
+    let artwork;
     if (item.symbol) {
-        button.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24">${symbols[item.symbol]}</svg>`;
+        button.classList.add("project");
+        artwork = mountProjectVisual(button, item, "node");
     } else {
-        const image = document.createElement("img");
-        image.src = new URL(`../../assets/icons/${item.id}.svg`, import.meta.url);
-        image.alt = "";
-        button.append(image);
+        artwork = document.createElement("img");
+        artwork.src = new URL(`../../assets/icons/${item.id}.svg`, import.meta.url);
+        artwork.alt = "";
+        button.append(artwork);
     }
     const label = document.createElement("span");
     label.textContent = item.title;
     button.append(label);
-    return { item, button, anchor: index * tau / count - Math.PI / 2,
+    return { item, button, artwork, anchor: index * tau / count - Math.PI / 2,
         phase: index * 2.39996 + count, x: 0, y: 0, scale: 1 };
 }
 
 export class Level {
-    constructor(item) {
+    constructor(item, origin = null) {
+        this.origin = origin;
+        this.hub = origin?.button ?? document.createElement("div");
+        if (!origin) {
+            this.hub.className = "node hub";
+            mountProjectVisual(this.hub, { symbol: "index" }, "hub");
+        }
         this.item = item;
         this.time = this.angle = this.velocity = this.signal = 0;
         this.element = document.createElement("div");
         this.element.className = "level";
+        if (!origin) this.element.append(this.hub);
         this.element.setAttribute("role", "group");
         this.element.setAttribute("aria-label", item.title);
         this.nodes = (item.children ?? []).map((child, i, list) => makeNode(child, i, list.length));
@@ -62,14 +65,40 @@ export class Level {
             const title = document.createElement("h2");
             title.tabIndex = -1;
             title.textContent = item.title;
-            const summary = document.createElement("p");
-            summary.textContent = item.description ?? "Application preview pending.";
-            article.append(title, summary);
+            article.append(title);
+            this.article = article;
+            if (item.visual?.showcase === "creatures") {
+                this.pane = document.createElement("div");
+                this.pane.className = "model-pane";
+                this.element.append(this.pane);
+                article.tabIndex = 0;
+                article.setAttribute("aria-label", item.title + " credits");
+                const heading = document.createElement("h3");
+                heading.textContent = "Credits";
+                article.append(heading);
+                for (const credit of item.credits) {
+                    const text = document.createElement("p");
+                    text.textContent = credit.text;
+                    article.append(text);
+                    for (const link of credit.links ?? []) {
+                        const anchor = document.createElement("a");
+                        anchor.textContent = link.label;
+                        anchor.href = link.url;
+                        article.append(anchor);
+                    }
+                }
+            } else {
+                const summary = document.createElement("p");
+                summary.textContent = item.description ?? "Application preview pending.";
+                article.append(summary);
+            }
             this.element.append(article);
         }
     }
 
     layout(width, height, settings) {
+        this.width = width;
+        this.height = height;
         this.cx = width / 2;
         this.cy = height / 2 - (this.nodes.length ? 13 : Math.min(46, height * 0.1));
         this.size = Math.min(settings.node, Math.max(46, height * 0.15), Math.max(46, width * 0.18));
@@ -89,6 +118,16 @@ export class Level {
         this.motionLimit = Math.max(motionRoom, clamp((Math.max(this.rx, this.ry) - 135) / 48) * 0.7);
         const inner = Math.min(this.rx - 22, this.ry - 39) - this.size / 2 - margin;
         this.core = Math.min(settings.core / 2, Math.max(21, inner), height * 0.14);
+        if (this.pane) {
+            const side = width > height * 1.3 && width >= 500;
+            const w = Math.round(side ? width * 0.54 : width);
+            const h = Math.round(side ? height : height * 0.58);
+            this.cx = w / 2;
+            this.cy = h / 2;
+            this.core = Math.min(165, Math.min(w, h) * 0.39);
+            Object.assign(this.pane.style, { width: w + "px", height: h + "px" });
+            this.article.style.inset = side ? `12% 4% 12% ${w}px` : `${h}px 5% 0`;
+        }
     }
 
     advance(dt, settings, reduced) {
@@ -115,13 +154,31 @@ export class Level {
     }
 }
 
-// A single reversible clock drives both the old world and the emerging child.
-// The child origin always coincides with the projected parent button.
-export function project(child, selected, progress, settings) {
+const ramp = (p, start, end) => projectMotion.panEase(clamp((p - start) / (end - start)));
+
+// Project both local coordinate systems through the selected point. Compute the
+// minimum final magnification which puts even a rotated parent's nearest peer
+// outside this viewport. The user's zoom then controls the approach above it.
+export function project(parent, child, progress, settings) {
+    const node = child.origin;
     const p = ease[settings.easing](progress);
-    const scale = Math.exp(Math.log(settings.zoom) * p);
-    const x = selected.x + (child.cx - selected.x) * p;
-    const y = selected.y + (child.cy - selected.y) * p;
-    const reveal = projectMotion.panEase(clamp((p - 0.38) / 0.62));
-    return { scale, x, y, alpha: 1 - reveal, childScale: scale / settings.zoom, reveal };
+    const x = node.x + (child.cx - node.x) * p;
+    const y = node.y + (child.cy - node.y) * p;
+    const dx = Math.max(child.cx, child.width - child.cx) + 120;
+    const dy = Math.max(child.cy, child.height - child.cy) + 120;
+    const exit = (a, b) => 1 / Math.max(Math.abs(a - node.x) / dx, Math.abs(b - node.y) / dy);
+    let far = exit(parent.cx, parent.cy);
+    for (const peer of parent.nodes) {
+        if (peer !== node) far = Math.max(far, exit(peer.x, peer.y));
+    }
+    const zoom = Math.pow(Math.max(2, far) + settings.zoom - 2, p);
+    const expansion = ramp(p, settings.emerge / 100, 1) ** settings.expansion;
+    const detail = ramp(p, settings.detail / 100, 1);
+    return {
+        node, p, x, y, zoom, expansion, detail,
+        parentX: x + (parent.cx - node.x) * zoom,
+        parentY: y + (parent.cy - node.y) * zoom,
+        diameter: node.scale * parent.size * (1 - p) + child.core * 2 * p,
+        links: 1 - ramp(p, 0.58, 1)
+    };
 }

@@ -1,5 +1,11 @@
+export const minimumCount = 1500;
+
 // key, label, default, minimum, maximum, step, unit
 const groups = {
+    Identity: [
+        ["accent", "Accent color", "#2585ff", "color"],
+        ["intensity", "Accent intensity", 0.85, 0, 1, 0.05]
+    ],
     Layout: [
         ["radius", "Orbit radius", 94, 65, 100, 1, "%"],
         ["core", "Core diameter", 106, 60, 150, 2, "px"],
@@ -16,7 +22,7 @@ const groups = {
         ["opacity", "Line opacity", 0.36, 0, 1, 0.01],
         ["packetSpeed", "Packet speed", 65, 20, 200, 5, "px/s"],
         ["frequency", "Packet frequency", 0.34, 0, 1, 0.02, "Hz"],
-        ["brightness", "Packet brightness", 0.9, 0, 1, 0.05]
+        ["brightness", "Signal intensity", 0.9, 0, 1, 0.05]
     ],
     Touch: [
         ["reach", "Interaction radius", 86, 20, 180, 2, "px"],
@@ -27,14 +33,21 @@ const groups = {
         ["damping", "Momentum damping", 4.5, 2, 10, 0.1, "/s"]
     ],
     Navigation: [
-        ["duration", "Camera duration", 0.9, 0.2, 2, 0.05, "s"],
-        ["zoom", "Zoom strength", 2.6, 1.4, 5, 0.1, "×"],
+        ["duration", "Camera duration", 1.2, 0.2, 2, 0.05, "s"],
+        ["zoom", "Approach strength", 4, 2, 7, 0.1, "×"],
+        ["emerge", "Child emergence", 32, 10, 60, 1, "%"],
+        ["expansion", "Expansion exponent", 1.3, 0.6, 2.4, 0.1],
+        ["detail", "Detail reveal", 72, 55, 90, 1, "%"],
         ["easing", "Easing", "Smooth", ["Smooth", "Quintic", "Linear"]]
     ],
+    "Space Odyssey": [
+        ["budget", "Creature particles", 3000, minimumCount, 3600, 100],
+        ["framing", "Creature framing", 1.65, 1.15, 1.85, 0.05, "×"]
+    ],
     Rendering: [
-        ["grid", "Particle spacing", 16, 10, 32, 1, "px"],
-        ["size", "Particle radius", 0.85, 0.5, 2, 0.05, "px"],
-        ["light", "Particle brightness", 0.24, 0, 0.8, 0.02],
+        ["grid", "Particle spacing", 20, 10, 32, 1, "px"],
+        ["size", "Particle radius", 1.2, 0.5, 2, 0.05, "px"],
+        ["light", "Particle brightness", 0.26, 0, 0.8, 0.02],
         ["dpr", "DPR limit", 2, 1, 3, 0.25, "×"]
     ]
 };
@@ -78,7 +91,8 @@ export function setupLab(settings, refresh) {
             value.setAttribute("aria-hidden", "true");
             if (select) {
                 for (const option of min) input.add(new Option(option));
-            } else Object.assign(input, { type: "range", min, max, step });
+            } else if (min === "color") input.type = "color";
+            else Object.assign(input, { type: "range", min, max, step });
             input.name = key;
             const display = () => {
                 input.value = settings[key];
@@ -88,7 +102,7 @@ export function setupLab(settings, refresh) {
                 }
             };
             input.oninput = () => {
-                settings[key] = select ? input.value : input.valueAsNumber;
+                settings[key] = input.type === "range" ? input.valueAsNumber : input.value;
                 display();
                 changed();
             };

@@ -1,14 +1,15 @@
-html { background: #050505; }
+html { background: #080808; }
 body.application-ui {
-    --app-focus: 2px solid white;
+    --active: color-mix(in srgb, var(--app-accent) var(--signal), var(--app-text));
+    --glow: color-mix(in srgb, var(--app-accent) var(--signal), transparent);
     display: flex;
     flex-direction: column;
     height: 100vh;
     height: 100dvh;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     margin: 0;
-    background: #050505;
-    accent-color: white;
+    background: #080808;
+    accent-color: var(--app-accent);
 }
 main {
     display: grid;
@@ -22,13 +23,9 @@ header, .position, h1, button, .actions, #hint { display: flex; align-items: cen
 header, footer { margin-inline: var(--edge); }
 header, .position { justify-content: space-between; }
 header { padding-top: clamp(8px, 2.6vh, 28px); }
-.application-ui h1 { gap: 12px; font-size: 19px; letter-spacing: -.65px; }
-.mark {
-    width: 24px;
-    height: 24px;
-    background: radial-gradient(circle, #fff 1.75px, transparent 2px) 0 0 / 6px 6px;
-    mask-image: linear-gradient(45deg, #fff 38%, transparent 115%);
-}
+.branding { color: #fff; opacity: 0.7; }
+.application-ui h1 { font-size: var(--app-size-heading); font-weight: 750; letter-spacing: -.9px; }
+.branding p { margin-top: 3px; font-size: 13px; opacity: 0.75; }
 button {
     border: none;
     background: none;
@@ -40,11 +37,11 @@ button {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-button svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+button > svg:not(.projects-artwork) { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #toggle, #back { font-size: 14px; font-weight: 500; }
 #toggle { position: relative; padding-inline: 14px; }
-#toggle::after { content: ""; position: absolute; inset: 4px 0; border: 1px solid #474747; border-radius: 30px; }
-#toggle[aria-expanded="true"]::after { border-color: white; }
+#toggle::after { content: ""; position: absolute; inset: 4px 0; border: 1px solid #474747; border-radius: var(--app-radius); }
+#toggle[aria-expanded="true"]::after { border-color: var(--active); }
 #surface {
     position: relative;
     overflow: hidden;
@@ -56,36 +53,75 @@ button svg { width: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; s
 #surface:active { cursor: grabbing; }
 #surface[data-leaf] { touch-action: auto; cursor: auto; }
 canvas, #levels, .level { position: absolute; inset: 0; width: 100%; height: 100%; }
-.level { transform-origin: 0 0; }
 .node {
     width: var(--size);
     height: var(--size);
     position: absolute;
     top: 0;
     left: 0;
-    border-radius: 50%;
-    background: #0b0b0b;
-    border: 1px solid #aaa;
-    box-shadow: 0 0 0 4px #050505, 0 0 0 5px #ffffff1a;
+    background: var(--app-background);
+    color: var(--app-text);
     will-change: transform;
 }
-.node img, .node svg { width: 49%; height: 49%; pointer-events: none; -webkit-user-drag: none; }
-.node.highlight, .node:is(:focus-visible, .pressed) { background: #fff; border-color: white; }
-.node.highlight img, .node.highlight svg, .node:is(:focus-visible, .pressed) :is(img, svg) { filter: invert(1); }
-.node.pressed { box-shadow: 0 0 0 5px #ffffff40, 0 0 24px #ffffff60; }
+.node:not(.project)::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 2px dotted #888;
+}
+.node.highlight::before, .node:is(:focus-visible, .pressed)::before { border-color: var(--active); }
+.node img, .node svg { pointer-events: none; -webkit-user-drag: none; }
+.node img { width: 55%; height: 55%; }
+.node.project, .node.hub { border-radius: 50%; }
+.node.hub[data-id]:not(.project) { border-radius: 0; }
+.node .projects-artwork { display: block; width: 100%; height: 100%; fill: currentColor; }
+.node.hub {
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    color: var(--app-secondary);
+}
+.node.hub:not([data-id])::before { content: none; }
+.node.hub:not([data-id]) .projects-artwork { width: 95%; height: 95%; }
+.node.highlight, .node:is(:focus-visible, .pressed) { color: var(--active); }
+.node:is(.highlight, .pressed) img { filter: drop-shadow(0 0 5px var(--glow)); }
+.node.pressed { background: var(--app-accent-surface); }
+.node.hub.project { background: transparent; }
 .node span {
     position: absolute;
     top: calc(100% + 9px);
     padding: 1px 4px 3px;
-    color: #fafafa;
-    background: #050505;
+    color: #dedede;
+    background: #080808;
     font-size: clamp(12px, 3.5vw, 14px);
     line-height: 1.25;
-    font-weight: 500;
+    font-weight: 400;
     white-space: nowrap;
     border-radius: 5px;
     opacity: var(--labels, 1);
 }
+.node:is(.highlight, .pressed, :focus-visible) span, #back { color: var(--active); }
+.model-pane {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+.model-pane .projects-creature-canvas { touch-action: none; pointer-events: auto; cursor: grab; }
+.model-pane .projects-creature-canvas:active { cursor: grabbing; }
+.model-pane + .leaf {
+    padding: 18px 12px;
+    text-align: left;
+    background: var(--app-background);
+    border-top: 1px solid var(--app-divider);
+    overscroll-behavior: contain;
+}
+.model-pane + .leaf h2 { margin: 0; }
+.leaf h3 { margin-top: 22px; }
+.leaf a { display: inline-block; color: var(--app-accent-text); padding: 12px 14px 12px 0; }
 .leaf {
     position: absolute;
     inset: 60% 5% 0;
@@ -95,7 +131,8 @@ canvas, #levels, .level { position: absolute; inset: 0; width: 100%; height: 100
     user-select: text;
     -webkit-user-select: text;
 }
-.leaf h2 { width: fit-content; margin-inline: auto; font-size: 24px; letter-spacing: -.6px; outline: none; }
+.leaf h2 { width: fit-content; margin-inline: auto; font-size: 24px; letter-spacing: -.6px; }
+.application-ui .leaf h2:focus { outline: none; }
 .leaf p { margin-top: 8px; color: var(--app-secondary); }
 footer { padding-bottom: clamp(6px, 2vh, 20px); }
 #hint { justify-content: center; gap: 14px; color: #b8b8b8; font-size: 13px; padding-bottom: 2.6vh; }
@@ -117,7 +154,7 @@ footer { padding-bottom: clamp(6px, 2vh, 20px); }
     letter-spacing: 1.3px;
 }
 #location { display: flex; align-items: center; gap: 10px; }
-#back[hidden] + #location::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: white; box-shadow: 0 0 8px #fff8; }
+#back[hidden] + #location::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--active); box-shadow: 0 0 8px var(--glow); }
 #count { color: #aaa; }
 #back { font-family: var(--app-font-system); }
 #lab {
@@ -143,6 +180,8 @@ footer { padding-bottom: clamp(6px, 2vh, 20px); }
 }
 @media (max-height: 600px) {
     header { padding-top: 3px; }
+    .application-ui h1 { font-size: 22px; }
+    .branding p { display: none; }
     footer { padding-bottom: 0; }
     #hint { display: none; }
     .position { min-height: 45px; }
@@ -160,21 +199,21 @@ footer { padding-bottom: clamp(6px, 2vh, 20px); }
     header, footer {
         position: absolute;
         inset-inline: 0;
-        z-index: 1;
+        z-index: 3;
         pointer-events: none;
     }
     header { top: 0; }
     footer { bottom: 0; }
-    header button, footer button { pointer-events: auto; background: #050505; }
+    header button, footer button { pointer-events: auto; background: #080808; }
     #lab { flex-basis: min(42%, 300px); padding-inline: 12px; border: 0; }
     .position { border: 0; }
     .node span { top: calc(100% + 6px); }
     #back:not([hidden]) + #location,
     body:has(#lab:not([hidden])) #location { position: absolute; clip-path: inset(100%); }
     #count { margin-left: auto; }
-    body:has(#lab:not([hidden])) h1 { font-size: 0; }
+    body:has(#lab:not([hidden])) .branding { visibility: hidden; }
 }
 @media (orientation: landscape) and (max-height: 460px) and (max-width: 680px) {
-    .application-ui h1 { font-size: 0; }
+    .branding { visibility: hidden; }
     #location { position: absolute; clip-path: inset(100%); }
 }
