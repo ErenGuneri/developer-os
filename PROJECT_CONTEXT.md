@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — M02 is implemented for the owner-authorized canonical phone evaluation. M01.5 is the prior visually approved release.
+Current handoff (14 December 2026) — M02 is live at the canonical root for the owner-authorized phone evaluation. M01.5 is the prior visually approved release.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1117,4 +1117,6 @@ Experimental defaults are 1× width, height and depth spread, 42° field of view
 
 Chrome at DPR 2 passed 45 Constellation checks, 40 with reduced motion and 104 in the existing Orbit regression. Coverage includes 390×844 and 568×320 framing, projected depth and packet alignment, interrupted travel, core identity, Space Odyssey return, appearance and Lab presets. The release integrity fixture passed.
 
-The owner authorizes deployment to the canonical root for phone evaluation. Camera framing and accent settings await physical-device feedback and owner visual approval. Revisit those values only after that feedback.
+Source `ad315ce137869448969868e6838e81df6be04d0c` was published as `7fdf4d051ee80c39cb9ccd1e992e2c59cfeb7fba`. The [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49366070210) succeeded. The canonical root returned the reviewed index, and the live manifest and all 90 listed SHA-256 hashes matched. The byte changes since M01.5 are limited to mobile files. Reviewed portrait, compact landscape and Soft Glow captures. Chrome touch emulation and desktop Projects passed at the strict root, nested mount and live root. The strict desktop fixture passed 38 checks after its synthetic drag was updated to supply the capture element.
+
+Camera framing, accent appearance, Safari behavior and device performance await physical-phone feedback. Owner visual approval remains pending.

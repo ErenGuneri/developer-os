@@ -48,7 +48,7 @@ try{
         v.cycle.elapsed=7.99;await wait(()=>v.animated.clipName==='rig.001|rig.001|rig.001Action'&&!v.presentation.transition,'released automatic forward Orbit');
         v.cycle.elapsed=7.99;await wait(()=>v.animated.clipName==='LumiWalk'&&!v.presentation.transition,'released automatic reverse Orbit');
         check(v.model===pool&&sc.sources.size===2,'both automatic directions retain one pool and two prepared sources');
-        const update=sc.update.bind(sc);sc.update=()=>{};v.cycle.elapsed=3.2;v.drag={id:7,time:0};v.orientationRecovery.interact(true);
+        const update=sc.update.bind(sc);sc.update=()=>{};v.cycle.elapsed=3.2;v.drag={id:7,time:0,capture:v.canvas};v.orientationRecovery.interact(true);
         const time=v.animated.time;for(let i=0;i<4;i++)update(0.05);check(v.cycle.elapsed===3.2&&v.animated.time!==time,'released drag holds dwell while skeletal animation continues');
         v.endDrag(null,true);for(let i=0;i<38;i++)update(0.05);check(v.cycle.elapsed===3.2,'released two-second inspection preserves accumulated dwell');
         for(let i=0;i<34;i++)update(0.05);check(v.cycle.elapsed>3.2&&Math.abs(v.orientation.x-Math.PI/180)<1e-6,'released recovery resumes dwell without resetting yaw');sc.update=update;
