@@ -12,7 +12,9 @@ const densityFadeSeconds = 0.35;
 
 // Lightweight production adapter. Importing Projects never loads Three or GLBs.
 export class CreatureShowcase {
-    constructor(host) {
+    constructor(host, { profile, wake, minimumCount = baseCount } = {}) {
+        // An external surface can supply a bounded budget and wake a parked tick.
+        this.profile=profile;this.wake=wake;this.minimumCount=minimumCount;
         this.host=host;this.sources=new Map();this.loads=new Map();this.requestId=0;
         this.densityTier=0;
         this.observer=new MutationObserver(()=>this.visibility());
@@ -22,7 +24,7 @@ export class CreatureShowcase {
         window.addEventListener("pagehide",this.onPageHide);
     }
     bindWindow() {
-        if(this.panel)return;
+        if(this.panel||this.profile)return;
         this.panel=this.host.closest(".window-preview");
         if(this.panel)this.observer.observe(this.panel,{attributes:true,attributeFilter:["hidden","inert"]});
     }
@@ -60,10 +62,10 @@ export class CreatureShowcase {
             const element=document.createElement("canvas");element.className="projects-creature-canvas";
             element.setAttribute("aria-label","Animated Space Odyssey creature. Drag to rotate.");element.setAttribute("role","img");
             this.host.append(element);
-            const appearance={...presets.creaturePresets.lumiraptor.appearance,count:baseCount,zoom:showcaseZoom};
-            this.view=new canvas.PointCloudCanvas(element,{external:true,...appearance});
+            const appearance={...presets.creaturePresets.lumiraptor.appearance,count:baseCount,zoom:showcaseZoom,...this.profile};
+            this.view=new canvas.PointCloudCanvas(element,{external:true,onInvalidate:this.wake,...appearance});
             this.view.presentAnimated(model,{appearance},morph.PointCloudMorph);
-            for(let i=0;i<this.view.model.length;i++) this.view.model[i].participation=Number(i<baseCount);
+            for(let i=0;i<this.view.model.length;i++) this.view.model[i].participation=Number(i<appearance.count);
             this.view.presentation.releaseSource=()=>{}; // Bounded owner cache; inactive sources receive no tick.
             this.view.setOrientation(...presets.creatureOrientation);
             this.view.configureAutoReturn({x:presets.creatureOrientation[0],y:presets.creatureOrientation[1],z:0});
@@ -74,7 +76,7 @@ export class CreatureShowcase {
             this.view.setPresentationHidden(true);this.phase="symbol";this.visibility();
             this.error=null;
         } catch(error){this.error=error.message;}
-        finally{this.loading=false;}
+        finally{this.loading=false;if(!this.disposed)this.wake?.();}
     }
     async prepared(key) {
         if(this.sources.has(key))return this.sources.get(key);
@@ -84,7 +86,7 @@ export class CreatureShowcase {
             const preset=this.modules.creaturePresets[key],asset=await acquireAnimatedAsset(preset.url);
             if(this.disposed){asset.release();throw Error("Disposed showcase");}
             let source;
-            try{source=new this.modules.AnimatedSurfaceCloud(asset,{clip:preset.clip,stableBaseCount:baseCount});source.setAppearance(preset.material);}
+            try{source=new this.modules.AnimatedSurfaceCloud(asset,{clip:preset.clip,stableBaseCount:this.minimumCount});source.setAppearance(preset.material);}
             catch(error){asset.release();throw error;}
             this.sources.set(key,source);return source;
         })();
@@ -125,6 +127,11 @@ export class CreatureShowcase {
     updateDensity(dt) {
         const view = this.view;
         if (view.layoutPaused) return;
+        if (this.profile) {
+            if (this.profile.zoom !== view.settings.zoom) view.configure({zoom:this.profile.zoom});
+            this.applyDensity(this.profile.count, dt);
+            return;
+        }
         const shortEdge = Math.min(view.width, view.height);
         while (this.densityTier < densityTiers.length - 1 &&
             shortEdge >= densityTiers[this.densityTier + 1].shortEdge + densityHysteresis) {
@@ -136,7 +143,10 @@ export class CreatureShowcase {
         const pixels = view.width * view.height * view.dpr ** 2;
         const tier = densityTiers[this.densityTier];
         const gpuCount = pixels > 2_000_000 ? Math.min(tier.gpuCount, 6400) : tier.gpuCount;
-        const target = view.gpu ? gpuCount : tier.canvasCount;
+        this.applyDensity(view.gpu ? gpuCount : tier.canvasCount, dt);
+    }
+    applyDensity(target, dt) {
+        const view = this.view;
         const morphing = Boolean(view.presentation.transition);
         let count = view.settings.count;
         if (target === this.densityTarget && !this.densityFading && (count === target || morphing)) return;
@@ -150,7 +160,7 @@ export class CreatureShowcase {
         }
         const delta = view.motion.matches ? 1 : Math.min(dt / densityFadeSeconds, 1);
         let changed = false, hasFadingTail = false, fading = false;
-        for (let i = baseCount; i < count; i++) {
+        for (let i = this.minimumCount; i < count; i++) {
             const point = view.model[i];
             const previous = point.participation;
             const wanted = i < target;
@@ -174,6 +184,7 @@ export class CreatureShowcase {
         if(this.phase!=="model")v.update(0);
         if(!v.canDraw||!v.width){if(!v.intersecting&&(v.gpu||v.loadingGPU))v.releaseGPU();return;}
         if(this.phase==="symbol") {
+            if(this.profile && v.settings.zoom !== this.profile.zoom)v.configure({zoom:this.profile.zoom});
             if(v.motion.matches){this.phase="model";this.artwork.style.visibility="hidden";v.setPresentationHidden(false);}
             else this.startHandoff(true);
         }

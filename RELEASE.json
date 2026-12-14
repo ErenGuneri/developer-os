@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "sourceCommit": "437afca19f29affd17aec4f0b9ea5a14cba59d36",
-  "sourceTree": "d858b14e80f752ef46c8053ae575c0cb62599ad4",
+  "sourceCommit": "d6428153bec7fc7f1d05bfb5ab74956d264373a5",
+  "sourceTree": "42cf40e5a044b1e09ab6b178e5063d307754eb40",
   "transform": "disable-loopback-preview-entry-points-v1",
   "files": [
     {
@@ -90,6 +90,11 @@
       "sha256": "db3d58c1cecf59b168c62e75a0ed085c83e904f1bf5bc94619ac2314f1acecd7"
     },
     {
+      "path": "css/mobile-playground.css",
+      "bytes": 11602,
+      "sha256": "16db68416134d46ba06d799db9d650a9da3c0d285c53bb50fb579905538fd65b"
+    },
+    {
       "path": "css/projects.css",
       "bytes": 11219,
       "sha256": "0c6f44f38fd0bf7d7802e9fd236b9945d9cfe412967a9098b8c3fa752fc2b663"
@@ -106,8 +111,8 @@
     },
     {
       "path": "js/apps/projects/CreatureShowcase.js",
-      "bytes": 11630,
-      "sha256": "a187b38ec0ff9af415d0a906879fdc53dd33f6dbd1f53c047a3f18c0778a654d"
+      "bytes": 12345,
+      "sha256": "1f8146b8e40ca37eb1690bba428f64329691db5bcb847448792879f0fc52475b"
     },
     {
       "path": "js/apps/projects/CreatureVisualHandoff.js",
@@ -266,8 +271,8 @@
     },
     {
       "path": "js/local/PointCloudCanvas.js",
-      "bytes": 24620,
-      "sha256": "c8eb89e7933b8177f32095e7f21711c9b037f36aff80fb0e789a0e96b96fb3ae"
+      "bytes": 24732,
+      "sha256": "b126323879b68e245b44319e0efa6e60460e586ad85484d8fba29e2efd699b3a"
     },
     {
       "path": "js/local/PointCloudFrameStats.js",
@@ -310,6 +315,41 @@
       "sha256": "b99e2b32470e0eeb76e7a1eed747f62780714cabe958438a7eba3aaca6f788a7"
     },
     {
+      "path": "js/mobile/DetailScroll.js",
+      "bytes": 11295,
+      "sha256": "d7ab5048f4c5b8a7f279e8e7adcb4da68034041ba6a1188ba84b215066d29171"
+    },
+    {
+      "path": "js/mobile/ParticleField.js",
+      "bytes": 4934,
+      "sha256": "41a49d552e478bd35e8f10d7ac2e819eebc7adff73cda911ac9e2a29a958fc78"
+    },
+    {
+      "path": "js/mobile/gestures.js",
+      "bytes": 3837,
+      "sha256": "0d98dbe346087437182c1a2adbcc513b608faba579ed0fac185b8c0e0938fccf"
+    },
+    {
+      "path": "js/mobile/lab.js",
+      "bytes": 6158,
+      "sha256": "13c6394f69af88dcf0b152377b6f849c2fbeff4ec5e3abbb6942a03969be1305"
+    },
+    {
+      "path": "js/mobile/main.js",
+      "bytes": 9377,
+      "sha256": "0cc2fe33fa5859a9c61c8da3351d8ca8489878a6b1e0d0c6f9214c160b670f5b"
+    },
+    {
+      "path": "js/mobile/network.js",
+      "bytes": 7508,
+      "sha256": "3bcf852c94408ae1a7bd08c4757f9d2ef87275b9d09504bc6150be8a5d642151"
+    },
+    {
+      "path": "js/mobile/render.js",
+      "bytes": 4126,
+      "sha256": "46162cfc4eab88fb732cb92822e2ea264268d0bf91148fb3ed153b7d07c98ee3"
+    },
+    {
       "path": "js/ui/tabs.js",
       "bytes": 1271,
       "sha256": "720b5467cbeef75d3e64b9c8c90314e565614032edefe5314218cbb1f5dcf935"
@@ -338,6 +378,11 @@
       "path": "js/workspace.js",
       "bytes": 3008,
       "sha256": "b00566dd8b793db649e4db4b676d6f6a6557215fed5f79ef4b262e4277473a95"
+    },
+    {
+      "path": "mobile-playground.html",
+      "bytes": 2124,
+      "sha256": "03f7ec22e2d4fcdbf8c4bf0a5f65fa2fdded8c47558bfb3e37eab428de932338"
     },
     {
       "path": "vendor/three/r187/LICENSE",

@@ -33,10 +33,11 @@ function validated(settings) {
 }
 
 export class PointCloudCanvas {
-    constructor(canvas, { external = false, onRender, loadGPU = () => import("./ThreePointCloudRenderer.js"), ...settings } = {}) {
+    constructor(canvas, { external = false, onRender, onInvalidate, loadGPU = () => import("./ThreePointCloudRenderer.js"), ...settings } = {}) {
         this.canvas = canvas;
         this.external = external;
         this.onRender = onRender;
+        this.onInvalidate = onInvalidate;
         this.loadGPU = loadGPU;
         this.frames = new PointCloudFrameStats();
         this.backendRevision = 0;
@@ -103,6 +104,7 @@ export class PointCloudCanvas {
         if (this.disposed) return;
         this.dirty = true;
         if (!this.external) localParticleScheduler.wake();
+        else this.onInvalidate?.();
     }
     configure(patch) {
         const next = validated({ ...this.settings, ...patch });
@@ -441,7 +443,7 @@ export class PointCloudCanvas {
         this.renderer.dispose();
         this.model = [];
         this.buffer.records.length = this.buffer.visible.length = 0;
-        this.pendingSize = this.onRender = null;
+        this.pendingSize = this.onRender = this.onInvalidate = null;
         this.canvas.width = this.canvas.height = 0;
     }
 }
