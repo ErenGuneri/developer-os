@@ -24,7 +24,10 @@ export function validateFiles(files) {
     if (files.get('CNAME').toString().trim() !== 'erenguneri.com') throw Error('Unexpected custom domain.');
     for (const [file, hash] of Object.entries(hashes)) if (!files.has(file) || sha256(files.get(file)) !== hash) throw Error(`Model hash changed: ${file}`);
     for (const [file, bytes] of files) {
-        if (file.startsWith('/') || file.includes('..') || file.includes('\\') || /(^|\/)(tests|scripts|\.git|\.github)(\/|$)|playground|PROJECT_CONTEXT|AGENTS|\.browser/i.test(file)) throw Error(`Development/unsafe release path: ${file}`);
+        const preview = file === 'mobile-playground.html' || file === 'css/mobile-playground.css';
+        if (file.startsWith('/') || file.includes('..') || file.includes('\\') || /(^|\/)(tests|scripts|\.git|\.github)(\/|$)|PROJECT_CONTEXT|AGENTS|\.browser/i.test(file) ||
+            (!preview && /playground/i.test(file))) throw Error(`Development/unsafe release path: ${file}`);
+        if (file === 'mobile-playground.html' && !bytes.toString().includes('<meta name="robots" content="noindex">')) throw Error('Mobile preview requires noindex.');
         if (!/\.(js|css|html)$/.test(file)) continue;
         const source = bytes.toString('utf8');
         if (/file:\/\/(?:[A-Za-z]:|\/[A-Za-z])|[A-Za-z]:[\\/](?:Users|developer-os)[\\/]/.test(source)) throw Error(`Local filesystem dependency: ${file}`);

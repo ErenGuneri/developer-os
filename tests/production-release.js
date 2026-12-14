@@ -76,7 +76,8 @@ try{
     check(resourcePaths().filter(p=>p.endsWith('.glb')).length=== (reduced?1:2),'release assets load from the local production tree');
     check(!win.__releaseErrors?.length,'no released page runtime/console errors');
     const manifest=await (await fetch(prefix+'/RELEASE.json')).json();
-    check(manifest.sourceCommit.length===40&&manifest.files.length===74,'release records its exact source and reviewed file set');
+    check(manifest.sourceCommit.length===40&&manifest.files.length===83,'release records its exact source and reviewed file set');
+    check(!doc.querySelector('[href*="mobile-playground"]') && (await fetch(prefix+'/mobile-playground.html')).ok,'direct mobile preview without desktop promotion');
     for(const file of ['CNAME','.nojekyll','THIRD_PARTY_ASSETS.md','vendor/three/r187/LICENSE','assets/models/space-odyssey/README.md'])check((await fetch(prefix+'/'+file)).ok,`production includes ${file}`);
     for(const file of ['tests/projects.html','point-cloud-playground.html','PROJECT_CONTEXT.md','AGENTS.md','scripts/release.mjs'])check((await fetch(prefix+'/'+file)).status===404,`production excludes ${file}`);
     await checkFullscreenDensity(6000,3600,'Explorer');

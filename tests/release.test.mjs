@@ -28,11 +28,18 @@ test('reviewed release is complete, immutable, case-sensitive and preserves publ
             assert.equal((await fetch(url+'/')).status,200);assert.equal((await fetch(url+'/developer-os/index.html')).status,200);
             assert.equal((await fetch(url+'/assets/models/space-odyssey/skywhale.glb')).status,404);
             assert.equal((await fetch(url+'/tests/projects.html')).status,404);
+            assert.equal((await fetch(url+'/playground.html')).status,404);
+            assert.equal((await fetch(url+'/developer-os/mobile-playground.html')).status,200);
             assert.equal((await fetch(url+'/vendor/three/r187/LICENSE')).status,200);
         }finally{await new Promise(resolve=>server.close(resolve));}
         const files=releaseFiles(repo,source);assert.equal(files.has('tests/projects.js'),false);assert.equal(files.has('AGENTS.md'),false);
         assert.doesNotMatch(files.get('js/main.js').toString(),/windowPreview\.js|pointCloudWindow\.js|const localPreview/);
         assert.match(await fs.readFile(path.join(repo,'js/main.js'),'utf8'),/const localPreview/);
+        for(const file of ['playground.html','extra/mobile-playground.html','css/other-playground.css'])
+            assert.throws(()=>validateFiles(new Map(files).set(file,Buffer.from(''))),/unsafe/);
+        assert.throws(()=>validateFiles(new Map(files).set('mobile-playground.html',Buffer.from(''))),/noindex/);
+        const incomplete=new Map(files);incomplete.delete('js/mobile/DetailScroll.js');
+        assert.throws(()=>validateFiles(incomplete),/case-mismatched/);
         const caseMismatch=new Map(files);caseMismatch.set('js/local/pointcloudrenderer.js',caseMismatch.get('js/local/PointCloudRenderer.js'));caseMismatch.delete('js/local/PointCloudRenderer.js');
         assert.throws(()=>validateFiles(caseMismatch),/case-mismatched/);
         const missing=new Map(files);missing.delete('vendor/three/r187/LICENSE');assert.throws(()=>validateFiles(missing),/Missing required/);
