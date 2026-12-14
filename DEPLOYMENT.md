@@ -8,6 +8,8 @@ The **ErenGuneri/developer-os** repository uses `main` for development and `gh-p
 
 The shared mobile entry starts Network Genesis + Signal Ignition at the canonical root and in the standalone playground. Check the centered opening dot, live Constellation handoff, tap/Escape skip, reduced motion, and `?boot=off` on the exact artifact. Only the playground exposes replay and tuning. The owner authorized direct production delivery for phone evaluation. Timing and validation are recorded in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
+Source `b38340bff66f4a85a950c9dd05283e88a0dd1652` is live from publishing commit `143d2f0dedb3c1db6751d7750815183064643101`. Pages succeeded, the canonical root and exact manifest matched the reviewed artifact, and all 91 listed file hashes verified. Physical phone verification is pending. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49377234195)
+
 ## M01.3 — Public mobile preview, 14 December 2026
 
 The owner visually approved M01.2 at `9c1c82946521f1ac6515faafc5f97fbe59291326` and authorized this device-testing preview. [Mobile preview](https://erenguneri.com/mobile-playground.html) is direct-only with noindex and all 42 lab controls. Keep desktop at the root without routing or promotion. The explicit allowlist exception covers only mobile-playground.html, css/mobile-playground.css and seven named js/mobile modules. Preserve existing shared dependencies and desktop defaults. Wait for owner phone testing before further development. No physical device was tested.

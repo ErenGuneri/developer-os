@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — M03 implements the owner-approved mobile boot concept for physical-phone evaluation. The approved M02.1 Constellation preset remains the settled mobile scene.
+Current handoff (14 December 2026) — M03 is live at the canonical root for physical-phone evaluation. The approved M02.1 Constellation preset remains the settled mobile scene.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1138,3 +1138,5 @@ The conceptual direction is owner-approved. The implementation holds the centere
 The standalone Lab exposes 2.7s duration, 32° initial yaw, 0.05s node stagger, 0.9s grid wave, 0.04s signal stagger and 0.3s HUD reveal. Replay requires a settled Constellation root and starts from the default orientation. Reset restores both sets of defaults. Copy keeps the 54-value schema-1 `mobile` object and adds an optional sibling `boot` object.
 
 Chrome touch emulation reviewed five portrait phase captures and compact landscape ignition. Checks covered initial paint with delayed startup, a 2.69s run, exact final pose, stable scene identities, tap/Escape, reduced motion, `boot=off`, resize during simulated visibility suspension, Replay/Reset/Copy, a failed shell request, Space Odyssey and desktop boot. An 80-sample synthetic landscape run measured 0.3ms median and 0.5ms p95 for synchronous JS update and render submission. Physical phone timing, compositor cost and visual approval of this implementation await owner review.
+
+Source `b38340bff66f4a85a950c9dd05283e88a0dd1652` published as `143d2f0dedb3c1db6751d7750815183064643101`. The release integrity fixture and focused Chrome checks passed on the strict artifact. On the canonical root, the release manifest and all 91 listed SHA-256 hashes matched. Live browser checks passed for the 2.69s mobile boot, skip/bypass, Space Odyssey return and desktop boot. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49377234195)
