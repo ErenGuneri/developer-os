@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — M01.4 mobile touch, packet and depth updates are live at the shared root. See the final release record.
+Current handoff (14 December 2026) — M01.5 is ready for local composition review. Production remains on M01.4.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1100,3 +1100,9 @@ The owner's phone feedback led to softer signal packets, persistent background m
 The native article covers the model. A 9px movement threshold and 1.15 horizontal dominance start touch yaw and inspection. Vertical input remains with the browser scrollport, including momentum and pointer cancellation. The dock tap and desktop pitch/yaw are retained. Chrome mobile checks passed 92 regular, 80 reduced and 92 Canvas at DPR 2. The fixture covered both morph directions, exact background restoration and Lab defaults/export. Native touch emulation and desktop mouse checks passed on the strict artifact and live root, including diagonal arbitration, dock tap, Back and inspection recovery.
 
 Source `7cad2097bdf929b0f64430a6deef595cebf3e5a9` published as `c717b2e38d4a09d91bf01f88718fe916a1e63595`. Pages reported built and the HTTPS manifest matched the 89-file release exactly. The new behavior awaits physical-phone verification.
+
+## M01.5 — Full Bleed and Interactive Core
+
+The shared mobile shell now floats branding and Lab over the full safe-area field. Name and node count follow the core. Its promoted node blends into a blue arrow and dotted ring near the end of the approach, with the same progress in reverse. The arrow accepts pointer and keyboard navigation through the existing reverse transition. Space Odyssey uses the leaf-only bottom-left Back, with clearance reserved for its reading layer and dock. Four-sided SVG dots replace the application CSS dotted border.
+
+Chrome 158 at DPR 2 passed 103 mobile checks and 90 reduced-motion checks. Reviewed portrait and compact landscape screenshots and sampled rotation clearance at default settings. Touch and keyboard emulation covered core tap, drag discrimination, Back, focus restoration, model yaw, vertical swipe, dock tap and recovery. The physical Safari cause and the new rendering on physical Safari remain unverified. Local review is pending and this stage was pushed to main only.

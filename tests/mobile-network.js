@@ -36,9 +36,18 @@ async function test() {
     check(!win.performance.getEntriesByType("resource").some(r => /vendor|glb|WindowManager|PointCloudCanvas/i.test(r.name)),
         "mobile loads no desktop manager or 3D runtime");
     check(root.nodes.every(n => n.button instanceof win.HTMLButtonElement), "semantic nodes");
+    root.hub.click();
+    check(app.current === root && root.hub.tabIndex === -1 && byId("back").hidden, "root core has no parent action");
+    check(root.nodes.every(({ button }) => {
+        const dots = [...button.querySelectorAll(".node-outline circle")];
+        return dots.length === 48 && ["cx", "cy"].every(axis =>
+            ["8", "92"].every(edge => dots.filter(dot => dot.getAttribute(axis) === edge).length === 13));
+    }), "node outlines include four explicit edges and shared corners");
     for (const [w, h] of [[320,568], [360,800], [390,844], [430,932], [568,320], [844,390]]) {
         await resize(w, h);
         const rect = surface.getBoundingClientRect();
+        check(rect.height === h && rect.top === 0 && doc.querySelector("header").getBoundingClientRect().bottom < rect.bottom,
+            "HUD overlays full-height field");
         check(doc.documentElement.scrollWidth === w && rect.width === app.width, `${w}×${h} fitted`);
         const canvas = surface.querySelector("canvas");
         check(canvas.width * canvas.height < 1803000 && app.field.points.length <= 3200, "bounded canvas and field");
@@ -47,7 +56,8 @@ async function test() {
             root.time = i * 0.42;
             app.update(0);
             app.render();
-            const boxes = [];
+            const boxes = [root.hub, root.status, ...doc.querySelector("header").children]
+                .map(element => element.getBoundingClientRect());
             for (const node of root.nodes) {
                 const button = node.button.getBoundingClientRect();
                 if (button.width < 43.99 || Math.abs(button.left + button.width / 2 - rect.x - node.x) > 0.1 ||
@@ -102,7 +112,11 @@ async function test() {
         delete doc.hidden;
         doc.dispatchEvent(new win.Event("visibilitychange"));
         await tick();
-        byId("back").click();
+        check(byId("back").hidden, "network transitions use the promoted core");
+        app.transition.progress = 0.8;
+        app.render();
+        child.hub.click();
+        child.hub.click();
         await settled();
         check(app.current === root && root.angle === angle, "interrupted approach restored original world");
         check(Object.keys(rootCamera).every(key => rootCamera[key] === app.field.camera[key]),
@@ -119,6 +133,10 @@ async function test() {
     }
     await settled();
     const projects = app.current;
+    check(projects.hub.getAttribute("aria-label") === "Back to Root network" &&
+        Number(projects.hub.style.getPropertyValue("--return")) === 1 &&
+        byId("back").hidden && projects.status.textContent === "Projects03 nodes",
+        "Projects shows the interactive arrow core and local status");
     const projectsCamera = { ...app.field.camera };
     check(projectsCamera.zoom === 1.35, "persistent Projects magnification");
     app.field.ripple(130, 160);
@@ -129,6 +147,26 @@ async function test() {
     check(projects.item.id === "projects" && projects.nodes.length === 3, "Projects child network");
     const lumi = projects.nodes[0];
     check(projects.hub === first.button && first.button.isConnected && first.artwork.isConnected, "same Projects icon");
+    for (const [w, h] of [[320,568], [390,844], [568,320]]) {
+        await resize(w, h);
+        for (let i = 0; i < 24; i++) {
+            projects.angle = i * Math.PI / 12;
+            projects.time = i * 0.42;
+            app.update(0);
+            app.render();
+            const hud = [projects.status, ...doc.querySelector("header").children].map(el => el.getBoundingClientRect());
+            for (const { button } of projects.nodes) {
+                for (const el of [button, button.querySelector("span")]) {
+                    const r = el.getBoundingClientRect();
+                    if (hud.some(b => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top)) {
+                        throw Error(`Projects HUD overlap at ${w}×${h}, step ${i}`);
+                    }
+                }
+            }
+        }
+    }
+    await resize(390, 844);
+    check(true, "rotating Projects nodes clear the HUD and core status");
     check(!win.performance.getEntriesByType("resource").some(r => /vendor|glb|PointCloudCanvas/i.test(r.name)),
         "overview networks require no Three or GLB");
     check(lumi.artwork.querySelectorAll("circle").length === 320 &&
@@ -277,7 +315,7 @@ async function test() {
         "reading defaults restored");
     check(app.settings.grid === 20 && app.settings.accent === "#2585ff" && app.settings.budget === 3000 && app.settings.easing === "Smooth" && projects.angle === 1.23, "reset without state loss");
     byId("toggle").click();
-    byId("back").click();
+    projects.hub.click();
     await settled();
     check(Object.keys(rootCamera).every(key => rootCamera[key] === app.field.camera[key]), "Back restores root grid identity");
     check(app.current === root && root.angle === angle && doc.activeElement === first.button && byId("back").hidden,

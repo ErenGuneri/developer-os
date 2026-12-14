@@ -66,6 +66,15 @@ export function drawLevel(ctx, level, settings, reduced, selected, camera = null
     if (camera) place(hub, x, y, 1);
     else drawHub(level);
     hub.style.setProperty("--labels", camera && !outgoing ? Math.max(0, 1 - camera.p * 4) : 0);
+    if (level.status) {
+        const morph = camera && !outgoing ? Math.max(0, Math.min(1, (camera.p - 0.55) / 0.4)) : 1;
+        const opacity = camera && outgoing ? Math.max(0, 1 - camera.p / 0.28) : morph;
+        const smooth = morph * morph * (3 - 2 * morph);
+        hub.style.setProperty("--return", smooth);
+        level.status.style.opacity = opacity;
+        level.status.style.visibility = opacity ? "visible" : "hidden";
+        level.status.style.transform = `translate(${x}px,${y + size / 2}px) translateX(-50%)`;
+    }
     if (article) {
         (level.detail?.layer ?? article).style.opacity = labels;
         if (level.detail) level.detail.backdrop.style.opacity = level.detail.shade * labels;

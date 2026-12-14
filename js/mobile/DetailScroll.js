@@ -143,10 +143,9 @@ export class DetailScroll {
         article.scrollTo({ top: article.scrollTop, behavior: "instant" });
     }
 
-    layout(width, height, settings) {
+    layout(width, height, settings, hudHeight) {
         const side = width >= 450 && width > height * 1.3;
         const compact = height < 400;
-        const overlay = matchMedia("(orientation: landscape) and (max-height: 460px)").matches;
         const gutter = Math.min(32, Math.round(width * 0.065));
         const w = Math.round(side ? width * 0.5 : width);
         const h = Math.round(Math.min(height, height * settings.showcaseHeight / 100 * (side ? 1.5 : 1)));
@@ -159,7 +158,8 @@ export class DetailScroll {
         const titleLimit = width * (side ? 0.34 : 0.49);
         const desiredX = (side ? width * 0.16 : radius) + settings.dockX;
         const dockX = Math.max(radius - 10, Math.min(desiredX, titleLimit - radius * 0.92));
-        const dockY = Math.max(radius - 10, radius + settings.dockY + (side ? 42 : 0));
+        const dockInset = side ? Math.max(42, hudHeight - 16) : Math.max(0, hudHeight - 22);
+        const dockY = Math.max(radius - 10, radius + settings.dockY + dockInset);
         const titleTop = side ? height * 0.37 : Math.min(height - 115, h - Math.min(settings.overlap, h * 0.16));
         const titleLeft = side ? width * 0.5 - settings.overlap / 2 : gutter;
         const endLeft = side ? titleLimit : dockX + radius * 0.92;
@@ -178,7 +178,6 @@ export class DetailScroll {
         this.layer.style.setProperty("--range", this.range + "px");
         this.fade.effect.updateTiming({ duration: settings.indicatorFade / 0.55 });
         this.layer.style.setProperty("--reading-top", (final - 10) + "px");
-        this.layer.style.setProperty("--reading-bottom", overlay ? "44px" : "0px");
         this.copy.style.width = side ? (width - titleLeft - gutter) + "px" : "100%";
         this.heading.style.fontSize = Math.min(34, width * 0.085, side ? width * 0.045 : 34, compact ? 26 : 34) + "px";
         Object.assign(this.pane.style, { width: w + "px", height: h + "px" });
