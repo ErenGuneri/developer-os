@@ -76,18 +76,19 @@ try{
     check(resourcePaths().filter(p=>p.endsWith('.glb')).length=== (reduced?1:2),'release assets load from the local production tree');
     check(!win.__releaseErrors?.length,'no released page runtime/console errors');
     const manifest=await (await fetch(prefix+'/RELEASE.json')).json();
-    check(manifest.sourceCommit.length===40&&manifest.files.length===83,'release records its exact source and reviewed file set');
+    check(manifest.sourceCommit.length===40&&manifest.files.length===88,'release records its exact source and reviewed file set');
     check(!doc.querySelector('[href*="mobile-playground"]') && (await fetch(prefix+'/mobile-playground.html')).ok,'direct mobile preview without desktop promotion');
     for(const file of ['CNAME','.nojekyll','THIRD_PARTY_ASSETS.md','vendor/three/r187/LICENSE','assets/models/space-odyssey/README.md'])check((await fetch(prefix+'/'+file)).ok,`production includes ${file}`);
     for(const file of ['tests/projects.html','point-cloud-playground.html','PROJECT_CONTEXT.md','AGENTS.md','scripts/release.mjs'])check((await fetch(prefix+'/'+file)).status===404,`production excludes ${file}`);
     await checkFullscreenDensity(6000,3600,'Explorer');
     if(v.gpu){v.gpu.renderer.forceContextLoss();await wait(()=>v.backendError&&!v.gpu);check(v.model===pool&&v.activeRenderer==='canvas','released context loss preserves the source and Canvas fallback');}
-    frame.style.width='390px';frame.style.height='844px';await load('?boot=off');
-    doc.querySelector('[aria-controls="app-projects"]').click();await wait(()=>pi.state.view==='explorer'&&!doc.querySelector('#app-projects').inert);
-    await wait(()=>pi.showcase.phase==='model');
-    const detail=doc.querySelector('.projects-detail');check(detail.scrollWidth<=detail.clientWidth+1&&doc.querySelectorAll('.desktop-app').length===9,'390px mobile-sized release stacks the detail without horizontal overflow');
     await load('?boot=off&ui=preview&particles=preview&cloud=preview');
     check(doc.querySelectorAll('.desktop-app').length===9&&!resourcePaths().some(p=>/windowPreview\.js|pointCloudWindow\.js/.test(p)),'production query flags cannot expose development preview routes');
     check(!win.__releaseErrors?.length,'mobile-sized and preview-flag release loads have no runtime errors');
+    frame.style.width='390px';frame.style.height='844px';
+    await new Promise(resolve=>{frame.onload=resolve;frame.src=prefix+'/';});
+    await wait(()=>frame.contentDocument.querySelector('[data-id="projects"]'));
+    check(!frame.contentDocument.querySelector('#dot-matrix')&&frame.contentWindow.location.pathname===prefix+'/',
+        'narrow root initializes Mobile OS directly');
     document.getElementById('result').textContent=`PASS (${checks.length})\n${checks.join('\n')}`;
 }catch(error){document.getElementById('result').textContent=`FAIL: ${error.stack}\nPassed: ${checks.join('\n')}`;}

@@ -14,6 +14,7 @@ async function test() {
     });
     const win = frame.contentWindow, doc = win.document;
     const load = win.Function("url", "return import(url)");
+    await load(new URL("../js/mobile/entry.js", import.meta.url).href);
     const { network: app } = await load(new URL("../js/mobile/main.js", import.meta.url).href);
     const root = app.current;
     const surface = doc.querySelector("#surface");

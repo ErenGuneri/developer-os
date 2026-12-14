@@ -3,6 +3,8 @@
 This repository is Eren Güneri's personal game developer portfolio, built as a fictional operating system. Read `PROJECT_CONTEXT.md` before implementing changes; it records the design direction, architecture, roadmap and handoff status. Inspect the actual repository to confirm the current state and settings before editing.
 
 ## Workflow
+
+Prompts should remain detailed and precise, but implementation workflows must be token-efficient. Avoid redundant approvals, intermediate releases, unnecessary refactoring, unrelated regression testing and excessive polling. When the owner approves a feature and requests deployment, proceed directly with focused validation and production release.
 - Work directly in the existing repository, incrementally, one roadmap stage at a time. Do not rebuild the project from scratch.
 - The owner prefers concise Turkish communication, informal tone, English technical terminology, and fast implementation over long explanations. He has experience with Unity, Unreal Engine, C#, C++ and Verse, but is new to web development. Explain web-specific concepts briefly only when needed or asked.
 - Make targeted, modular changes. Preserve existing working behavior and user-tuned values unless the task explicitly requires changing them.
