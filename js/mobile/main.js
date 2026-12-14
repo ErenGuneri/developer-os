@@ -41,6 +41,21 @@ class MobileNetwork {
         window.addEventListener("keydown", event => {
             if (event.key === "Escape" && !event.repeat) this.back();
         });
+        new ResizeObserver(() => this.fit()).observe(surface);
+        window.addEventListener("resize", () => this.fit());
+        document.addEventListener("visibilitychange", () => {
+            this.cancel();
+            cancelAnimationFrame(this.frame);
+            this.frame = 0;
+            this.last = null;
+            this.wake();
+        });
+        motion.addEventListener("change", () => this.wake());
+        this.status();
+        this.fit();
+    }
+
+    enableLab() {
         setupLab(this.settings, () => {
             if (this.fittedLayout !== this.settings.layout) this.cancel();
             this.fit();
@@ -54,18 +69,6 @@ class MobileNetwork {
                 this.wake();
             }
         });
-        new ResizeObserver(() => this.fit()).observe(surface);
-        window.addEventListener("resize", () => this.fit());
-        document.addEventListener("visibilitychange", () => {
-            this.cancel();
-            cancelAnimationFrame(this.frame);
-            this.frame = 0;
-            this.last = null;
-            this.wake();
-        });
-        motion.addEventListener("change", () => this.wake());
-        this.status();
-        this.fit();
     }
 
     get reduced() { return motion.matches; }

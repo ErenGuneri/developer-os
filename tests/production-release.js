@@ -90,5 +90,7 @@ try{
     await wait(()=>frame.contentDocument.querySelector('[data-id="projects"]'));
     check(!frame.contentDocument.querySelector('#dot-matrix')&&frame.contentWindow.location.pathname===prefix+'/',
         'narrow root initializes Mobile OS directly');
+    check(!frame.contentDocument.querySelector('#toggle,#lab,#controls,template[data-mobile-lab]'),
+        'production mobile root mounts no Design Lab');
     document.getElementById('result').textContent=`PASS (${checks.length})\n${checks.join('\n')}`;
 }catch(error){document.getElementById('result').textContent=`FAIL: ${error.stack}\nPassed: ${checks.join('\n')}`;}

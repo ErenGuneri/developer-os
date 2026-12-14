@@ -28,7 +28,7 @@ Prompts should remain detailed and precise, but implementation workflows must be
 
 ## Current task
 
-M02 adds Constellation and Solid as the shared mobile defaults. Keep Orbit and Soft Glow available in the Lab. Constellation uses fixed per-level XYZ anchors, a yaw/pitch camera and CSS/Canvas billboards and links. Preserve the promoted return core, per-layout orientation, frozen parent phases and the 1.35× field zoom per depth. Use the same accent and Gaussian spread for packets and accent SVG dots. The owner authorized a canonical release for phone testing. Record visual approval separately after phone feedback.
+M02.1 records the owner's physical-phone approval of Organic Constellation and applies the shared tuned preset. Keep Constellation and Soft Glow as defaults, with intensity 1, frequency 0.12 Hz, signal brightness 1, packet radius 2.25px, glow intensity 0.75, glow spread 3px and ripple strength 4px. The standalone playground alone mounts the 54-control Lab, including Orbit, Solid, Reset and Copy. The canonical mobile root shows branding and the network. Preserve the existing XYZ anchors, camera, return core, frozen phases and 1.35× field zoom per depth.
 
 M01.5 was visually approved and deployed at the owner's request. Keep the full-bleed field, floating HUD and status beneath the core. Root retains its neutral symbol. Nested networks reuse the promoted node for the blue arrow core and reverse through the same camera. Leaf details keep the bottom-left Back and the existing scroll and model gestures. Application outlines use explicit SVG dots. See PROJECT_CONTEXT.md for the release record. Any future deployment requires an explicit request.
 

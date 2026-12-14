@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — M02 is live at the canonical root for the owner-authorized phone evaluation. M01.5 is the prior visually approved release.
+Current handoff (14 December 2026) — The owner visually approved Organic Constellation on a physical phone. M02.1 applies the approved preset and moves the Lab to the standalone playground.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1119,4 +1119,12 @@ Chrome at DPR 2 passed 45 Constellation checks, 40 with reduced motion and 104 i
 
 Source `ad315ce137869448969868e6838e81df6be04d0c` was published as `7fdf4d051ee80c39cb9ccd1e992e2c59cfeb7fba`. The [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49366070210) succeeded. The canonical root returned the reviewed index, and the live manifest and all 90 listed SHA-256 hashes matched. The byte changes since M01.5 are limited to mobile files. Reviewed portrait, compact landscape and Soft Glow captures. Chrome touch emulation and desktop Projects passed at the strict root, nested mount and live root. The strict desktop fixture passed 38 checks after its synthetic drag was updated to supply the capture element.
 
-Camera framing, accent appearance, Safari behavior and device performance await physical-phone feedback. Owner visual approval remains pending.
+M02 shipped for owner review. The subsequent physical-phone approval and tuning are recorded below.
+
+## M02.1 — Owner-approved mobile preset
+
+The owner approved the layout and appearance on a physical phone and authorized direct production release. The shared 54-value preset retains Constellation and changes accent intensity to 1, packet frequency to 0.12 Hz, signal intensity to 1, accent rendering to Soft Glow, packet radius to 2.25px, glow intensity to 0.75, glow spread to 3px and ripple strength to 4px. Both entries use the same defaults as Lab Reset and schema-1 Copy Preset.
+
+The shared shell holds branding and the full-bleed network. The standalone playground supplies the Lab template and enables its controls. Canonical mobile starts without Lab DOM. Camera, navigation, creature detail and desktop code keep their existing behavior.
+
+Focused Chrome checks matched all 54 values against the supplied preset in both entries and after Reset and Copy. They exercised the Lab alternatives, camera reset, portrait and compact landscape HUD bounds, the Projects → Space Odyssey → Back flow and desktop Projects startup.

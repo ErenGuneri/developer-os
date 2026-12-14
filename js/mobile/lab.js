@@ -4,7 +4,7 @@ export const minimumCount = 1500;
 const groups = {
     Identity: [
         ["accent", "Accent color", "#2585ff", "color"],
-        ["intensity", "Accent intensity", 0.85, 0, 1, 0.05]
+        ["intensity", "Accent intensity", 1, 0, 1, 0.05]
     ],
     Layout: [
         ["layout", "Network layout", "Constellation", ["Orbit", "Constellation"]],
@@ -30,19 +30,19 @@ const groups = {
     Connections: [
         ["opacity", "Line opacity", 0.36, 0, 1, 0.01],
         ["packetSpeed", "Packet speed", 65, 20, 200, 5, "px/s"],
-        ["frequency", "Packet frequency", 0.34, 0, 1, 0.02, "Hz"],
-        ["brightness", "Signal intensity", 0.9, 0, 1, 0.05]
+        ["frequency", "Packet frequency", 0.12, 0, 1, 0.02, "Hz"],
+        ["brightness", "Signal intensity", 1, 0, 1, 0.05]
     ],
     Appearance: [
-        ["accentRendering", "Accent rendering", "Solid", ["Solid", "Soft Glow"]],
-        ["packetRadius", "Packet radius", 1.05, 0.25, 5, 0.05, "px"],
-        ["glowIntensity", "Shared glow intensity", 0.28, 0, 0.75, 0.01],
-        ["glowSpread", "Shared glow spread", 1.4, 0.5, 3, 0.1, "px"]
+        ["accentRendering", "Accent rendering", "Soft Glow", ["Solid", "Soft Glow"]],
+        ["packetRadius", "Packet radius", 2.25, 0.25, 5, 0.05, "px"],
+        ["glowIntensity", "Shared glow intensity", 0.75, 0, 0.75, 0.01],
+        ["glowSpread", "Shared glow spread", 3, 0.5, 3, 0.1, "px"]
     ],
     Touch: [
         ["reach", "Interaction radius", 86, 20, 180, 2, "px"],
         ["repulsion", "Repulsion strength", 24, 0, 60, 1, "px"],
-        ["ripple", "Ripple strength", 9, 0, 28, 1, "px"],
+        ["ripple", "Ripple strength", 4, 0, 28, 1, "px"],
         ["propagation", "Ripple speed", 340, 100, 800, 10, "px/s"],
         ["sensitivity", "Rotation sensitivity", 1, 0.4, 2, 0.05, "×"],
         ["damping", "Momentum damping", 4.5, 2, 10, 0.1, "/s"]

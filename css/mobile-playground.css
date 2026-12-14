@@ -22,6 +22,7 @@ header {
     position: absolute;
     z-index: 3;
     inset: 8px var(--edge) auto;
+    min-height: 44px;
     justify-content: space-between;
     pointer-events: none;
 }

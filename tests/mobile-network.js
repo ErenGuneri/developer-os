@@ -49,8 +49,8 @@ async function test() {
         return dots.length === 48 && ["cx", "cy"].every(axis =>
             ["8", "92"].every(edge => dots.filter(dot => dot.getAttribute(axis) === edge).length === 13));
     }), "node outlines include four explicit edges and shared corners");
-    check(app.settings.layout === "Constellation" && app.settings.accentRendering === "Solid",
-        "Constellation and Solid are initial defaults");
+    check(app.settings.layout === "Constellation" && app.settings.accentRendering === "Soft Glow",
+        "Constellation and Soft Glow are initial defaults");
     if (location.search.includes("constellation")) {
         await testConstellation(app, root, doc, surface, resize, settled, setControl);
         return;
@@ -321,9 +321,10 @@ async function test() {
         "packet geometry and depth tuning exported independently");
     check(values.grid === 10 && values.accent === "#66bbcc" && values.framing === 1.85 && values.budget === 3600 && !byId("preset").hidden, "selectable clipboard fallback");
     byId("reset").click();
-    check(app.settings.layout === "Constellation" && app.settings.accentRendering === "Solid" &&
-        app.settings.glowIntensity === 0.28 && app.settings.glowSpread === 1.4 &&
-        app.settings.packetRadius === 1.05 && app.settings.backgroundZoom === 1.35,
+    check(app.settings.layout === "Constellation" && app.settings.accentRendering === "Soft Glow" &&
+        app.settings.intensity === 1 && app.settings.frequency === 0.12 && app.settings.brightness === 1 &&
+        app.settings.glowIntensity === 0.75 && app.settings.glowSpread === 3 && app.settings.ripple === 4 &&
+        app.settings.packetRadius === 2.25 && app.settings.backgroundZoom === 1.35,
         "packet and depth defaults restored");
     check(app.settings.dockScale === 0.45 && app.settings.scrollRange === 260 && app.settings.indicatorFade === 360,
         "reading defaults restored");
