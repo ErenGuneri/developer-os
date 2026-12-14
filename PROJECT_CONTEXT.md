@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — The owner approved the Spatial Dock + Layered Canvas direction for the standalone mobile Space Odyssey detail. M01.2 is implemented on development main in `mobile-playground.html`. Owner visual review of the result and tuning are pending. See the final section for implementation, tests and limitations. No deployment.
+Current handoff (14 December 2026) — M01.2 visually approved. M01.3 standalone public preview pushed for physical device testing. See the final release record. Wait for owner feedback before further work.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1074,3 +1074,15 @@ The Reading transition group participates in Reset Defaults and schema 1 Copy Pr
 - Ryzen 5 5600X, Chrome 158, Three, 390×844 at DPR 2 with effective creature DPR 1.5, 3,000 points. Two scripted down/up sweeps during Lumiraptor playback retained the same GPU renderer, pool and 585×594 backing. Across 239 changed updates the scroll controller took about 0.1ms p95. Across 241 shared update/render callbacks the median was 0.5ms and p95 3.7ms. These CPU samples exclude cold model loading, deferred browser layout/compositing, GPU completion and displayed FPS. Shrinking via CSS keeps the original render budget while docked.
 
 For review, open `mobile-playground.html` over HTTP, select Projects → Space Odyssey, swipe up on the credits, rotate the small creature, tap it and try Back from the dock. Compare the Reading transition settings in the lab. Stop at M01.2 pending owner review.
+
+## M01.3 — Public mobile preview, 14 December 2026
+
+The owner visually approved M01.2 at `9c1c82946521f1ac6515faafc5f97fbe59291326` and authorized this device-testing preview. [Mobile preview](https://erenguneri.com/mobile-playground.html) is direct-only with noindex and all 42 lab controls. Keep desktop at the root without routing or promotion. The explicit allowlist exception covers only mobile-playground.html, css/mobile-playground.css and seven named js/mobile modules. Preserve existing shared dependencies and desktop defaults. Wait for owner phone testing before further development. No physical device was tested.
+
+Source `d6428153bec7fc7f1d05bfb5ab74956d264373a5` published as `af80a52c75c118a3d640409dbb946d134d36f3d8`, directly after a275018. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49268844372) succeeded and Pages reported built. Both entry points and RELEASE.json returned HTTPS 200. The live manifest matched exactly and all 81 checked public files matched SHA-256. Chrome touch emulation and desktop Projects passed live. Strict artifact tests passed at root and under /developer-os/ with mobile 82 regular, 73 reduced, 82 Canvas and desktop release 38 regular, 35 reduced.
+
+The owner recovered the third release using `gh api --method POST repos/ErenGuneri/developer-os/pages/builds`. For an authorized deployment, inspect the workflow, latest Pages build and live manifest first. Only for a confirmed stale deployment request one rebuild, then recheck `gh api repos/ErenGuneri/developer-os/pages/builds/latest` and the canonical manifest. No recovery was needed for M01.3.
+
+The 84-file artifact includes 83 allowlisted files and the manifest. Local hashes and prepare verified all bytes, including CNAME and .nojekyll which were excluded from live hash requests. Compared to release three, the nine new files accompany the earlier M01.1 optional profile and invalidation changes in CreatureShowcase and PointCloudCanvas. No M01.3 renderer or visual changes. Release integrity fixture passed. Development Chrome passed mobile 82, desktop 364 and shared showcase 56. Artifact mobile ran at DPR 1 and nested DPR 2 across six sizes, both morph directions, dock and reverse, lab reset and export fallback, reduced motion at DPR 2 and disabled WebGL at DPR 1. The first nested test overlay returned 404 for the test harness itself. Encoding its mount query fixed the harness without changing the artifact. Desktop release ran at DPR 1 and nested reduced DPR 2.
+
+Local and live emulated gestures checked momentum, interrupted entry, handoff, drag, native swipe, tap restoration and Back from dock. Live unrelated playgrounds, mobile test page and context returned 404. HTTP apex and HTTPS www redirected to HTTPS apex. No hosting changes. Pending phone checks include touch latency, safe areas, thermal behavior, clipboard permissions and real browser performance.

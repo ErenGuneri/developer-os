@@ -26,7 +26,17 @@ This repository is Eren Güneri's personal game developer portfolio, built as a 
 
 ## Current task
 
-**M01.2 — Mobile Project Detail Scroll Choreography** implements the owner-approved Spatial Dock + Layered Canvas direction for Space Odyssey in `mobile-playground.html`. Visual approval of the implementation and experimental settings is pending. Stop here until the owner requests further work. No deployment or changes to production desktop behavior.
+## M01.3 — Public mobile preview, 14 December 2026
+
+The owner visually approved M01.2 at `9c1c82946521f1ac6515faafc5f97fbe59291326` and authorized this device-testing preview. [Mobile preview](https://erenguneri.com/mobile-playground.html) is direct-only with noindex and all 42 lab controls. Keep desktop at the root without routing or promotion. The explicit allowlist exception covers only mobile-playground.html, css/mobile-playground.css and seven named js/mobile modules. Preserve existing shared dependencies and desktop defaults. Wait for owner phone testing before further development. No physical device was tested.
+
+Source `d6428153bec7fc7f1d05bfb5ab74956d264373a5` published as `af80a52c75c118a3d640409dbb946d134d36f3d8`, directly after a275018. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49268844372) succeeded and Pages reported built. Both entry points and RELEASE.json returned HTTPS 200. The live manifest matched exactly and all 81 checked public files matched SHA-256. Chrome touch emulation and desktop Projects passed live. Strict artifact tests passed at root and under /developer-os/ with mobile 82 regular, 73 reduced, 82 Canvas and desktop release 38 regular, 35 reduced.
+
+The owner recovered the third release using `gh api --method POST repos/ErenGuneri/developer-os/pages/builds`. For an authorized deployment, inspect the workflow, latest Pages build and live manifest first. Only for a confirmed stale deployment request one rebuild, then recheck `gh api repos/ErenGuneri/developer-os/pages/builds/latest` and the canonical manifest. No recovery was needed for M01.3.
+
+## Approved mobile detail
+
+**M01.2 — Mobile Project Detail Scroll Choreography** implements the owner-approved Spatial Dock + Layered Canvas direction for Space Odyssey in `mobile-playground.html`. The owner visually approved M01.2 at 9c1c829 and authorized the standalone M01.3 public preview for device testing.
 
 `js/mobile/DetailScroll.js` derives one reversible pose from native scroll progress on the existing mobile tick. Keep a stable scrollport, transformed reading copy, accessible credits and links, transient indicator and a shared center and scale for the SVG and live creature. Preserve the canvas backing dimensions while scrolling, the docked handoff on Back, a fresh showcase on re-entry, drag inspection, tap to return, the keyboard button, safe areas and reduced motion. The short credits still need a full transition range. Longer content scrolls after the dock.
 

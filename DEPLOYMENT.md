@@ -4,6 +4,16 @@ The **ErenGuneri/developer-os** repository uses `main` for development and `gh-p
 
 ## Release history
 
+## M01.3 — Public mobile preview, 14 December 2026
+
+The owner visually approved M01.2 at `9c1c82946521f1ac6515faafc5f97fbe59291326` and authorized this device-testing preview. [Mobile preview](https://erenguneri.com/mobile-playground.html) is direct-only with noindex and all 42 lab controls. Keep desktop at the root without routing or promotion. The explicit allowlist exception covers only mobile-playground.html, css/mobile-playground.css and seven named js/mobile modules. Preserve existing shared dependencies and desktop defaults. Wait for owner phone testing before further development. No physical device was tested.
+
+Source `d6428153bec7fc7f1d05bfb5ab74956d264373a5` published as `af80a52c75c118a3d640409dbb946d134d36f3d8`, directly after a275018. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49268844372) succeeded and Pages reported built. Both entry points and RELEASE.json returned HTTPS 200. The live manifest matched exactly and all 81 checked public files matched SHA-256. Chrome touch emulation and desktop Projects passed live. Strict artifact tests passed at root and under /developer-os/ with mobile 82 regular, 73 reduced, 82 Canvas and desktop release 38 regular, 35 reduced.
+
+The owner recovered the third release using `gh api --method POST repos/ErenGuneri/developer-os/pages/builds`. For an authorized deployment, inspect the workflow, latest Pages build and live manifest first. Only for a confirmed stale deployment request one rebuild, then recheck `gh api repos/ErenGuneri/developer-os/pages/builds/latest` and the canonical manifest. No recovery was needed for M01.3.
+
+### Earlier releases
+
 The first public release published source `4f05be6221463fd1d90887b4240d7e653069c978` as publishing root `3c0ffaf439b236c10f7b0eeec41f941482b5ffe1` (74 files). On 13 December 2026, GitHub repository metadata showed that the repository is public and Pages is enabled. The HTTPS home page and live `RELEASE.json` returned HTTP 200 with the first source, and both plain HTTP and HTTPS `www` returned 301 to the HTTPS apex. The publishing branch includes `RELEASE.json` with the exact source SHA and each file's SHA-256 and size. Release records and validation are in `PROJECT_CONTEXT.md`.
 
 The second public release introduces the owner-approved Settled Sequential + Fast preset and launcher toggle. Source `628f590d2d5633bb33484dcf3f79a7941b5f188d` was pushed to `gh-pages` as `1e74948d6824877ed41f48d0bad6c1f839b30b7d`, a direct child of the first publishing commit. The reviewed production tree contains 75 files. [Second GitHub Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49152789497)
