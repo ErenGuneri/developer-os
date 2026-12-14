@@ -1,3 +1,4 @@
+import { DetailScroll } from "./DetailScroll.js";
 import { mountProjectVisual } from "../apps/projects/projectVisuals.js";
 import { projects } from "../apps/projects/projectData.js";
 import { projectMotion } from "../apps/projects/projectMotionSettings.js";
@@ -42,7 +43,7 @@ function makeNode(item, index, count) {
 }
 
 export class Level {
-    constructor(item, origin = null) {
+    constructor(item, origin = null, wake) {
         this.origin = origin;
         this.hub = origin?.button ?? document.createElement("div");
         if (!origin) {
@@ -68,31 +69,14 @@ export class Level {
             article.append(title);
             this.article = article;
             if (item.visual?.showcase === "creatures") {
-                this.pane = document.createElement("div");
-                this.pane.className = "model-pane";
-                this.element.append(this.pane);
-                article.tabIndex = 0;
-                article.setAttribute("aria-label", item.title + " credits");
-                const heading = document.createElement("h3");
-                heading.textContent = "Credits";
-                article.append(heading);
-                for (const credit of item.credits) {
-                    const text = document.createElement("p");
-                    text.textContent = credit.text;
-                    article.append(text);
-                    for (const link of credit.links ?? []) {
-                        const anchor = document.createElement("a");
-                        anchor.textContent = link.label;
-                        anchor.href = link.url;
-                        article.append(anchor);
-                    }
-                }
+                this.detail = new DetailScroll(this, title, wake);
+                this.pane = this.detail.pane;
             } else {
                 const summary = document.createElement("p");
                 summary.textContent = item.description ?? "Application preview pending.";
                 article.append(summary);
+                this.element.append(article);
             }
-            this.element.append(article);
         }
     }
 
@@ -118,16 +102,7 @@ export class Level {
         this.motionLimit = Math.max(motionRoom, clamp((Math.max(this.rx, this.ry) - 135) / 48) * 0.7);
         const inner = Math.min(this.rx - 22, this.ry - 39) - this.size / 2 - margin;
         this.core = Math.min(settings.core / 2, Math.max(21, inner), height * 0.14);
-        if (this.pane) {
-            const side = width > height * 1.3 && width >= 500;
-            const w = Math.round(side ? width * 0.54 : width);
-            const h = Math.round(side ? height : height * 0.58);
-            this.cx = w / 2;
-            this.cy = h / 2;
-            this.core = Math.min(165, Math.min(w, h) * 0.39);
-            Object.assign(this.pane.style, { width: w + "px", height: h + "px" });
-            this.article.style.inset = side ? `12% 4% 12% ${w}px` : `${h}px 5% 0`;
-        }
+        this.detail?.layout(width, height, settings);
     }
 
     advance(dt, settings, reduced) {

@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — The owner reviewed M01 and requested a stronger desktop identity and continuous travel through nested networks. M01.1 is implemented in the standalone `mobile-playground.html` on main. Owner visual review and tuning are pending. See the final section for the scene, shared Space Odyssey presentation, controls and validation.
+Current handoff (14 December 2026) — The owner approved the Spatial Dock + Layered Canvas direction for the standalone mobile Space Odyssey detail. M01.2 is implemented on development main in `mobile-playground.html`. Owner visual review of the result and tuning are pending. See the final section for implementation, tests and limitations. No deployment.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1035,3 +1035,42 @@ Headless desktop Chrome 158 on Ryzen 5 5600X, 390×844 mobile emulation at DPR 2
 Cold download, parsing and first pose construction can still stall a frame. The warm measurements exclude those costs, fenced GPU execution and physical display FPS. The slowest sampled Canvas callback reached 21.5ms. Physical device profiling remains important.
 
 Implementation complete, owner visual review pending. Open `mobile-playground.html`, rotate the root, select Projects and then Space Odyssey. Try Back during entry, wait through both creatures, drag and release, scroll credits and return twice. Tune the lab and copy a preferred preset. Stop here until the owner requests further work.
+
+## M01.2 — Mobile Project Detail Scroll Choreography
+
+The owner approved Spatial Dock + Layered Canvas as the direction. Only the standalone Space Odyssey detail changed. The implementation and experimental defaults await owner visual review. No desktop, deployment, audio, production routing or other application work.
+
+### Scene and input
+
+The M01.1 credits had about 20px of native travel at 390×844 and none at 430×932. `js/mobile/DetailScroll.js` now reserves a transition range even with these short credits. A focusable native article drives the camera-relative pose, with a stable viewport and enough track for the transition plus any remaining text. The copy transform compensates for the difference between scroll distance and visual rise. After docking, ordinary scrolling continues to the attribution links. The heading, gradient backdrop and project credits are open layers over the field. Keep the existing registry attribution and links intact.
+
+Scroll events flag a change for the shared mobile tick. Resize and reflow refresh geometry and indicator travel. The same pose transforms the existing canvas host and positions the original SVG for the return handoff. No per-scroll canvas resizing, model replacement, new frame loop or timeout. Back interrupts the scroll and returns from the displayed pose. Re-entry opens at the top. The original inspection, recovery, dwell, morph, sampling and GPU lifecycle remain shared. Wide screens use a side layout, with room reserved for the bottom overlay in short landscape. Narrow widths limit dock scale and offsets to leave the title clear.
+
+A short primary tap on the docked model (at least 80% progress, within 8px and 450ms) returns to the showcase. A drag continues to rotate the creature. The labelled arrow button works in both directions. Reduced motion uses direct scroll progress, instant button/tap navigation and the existing static creature. A 2px mark tracks scroll and fades via a reused Web Animation. Forced colors restores native scrollbar styling.
+
+### Mobile Design Lab
+
+The Reading transition group participates in Reset Defaults and schema 1 Copy Preset along with the earlier 32 settings. Live range changes preserve progress and any distance beyond the dock.
+
+| Setting | Default | Lab range |
+| --- | --- | --- |
+| Showcase height | 60% | 48–70% |
+| Docked scale | 0.45× | 0.36–0.58× |
+| Dock X offset | 0px | −12–32px |
+| Dock Y offset | 0px | −12–36px |
+| Content expansion | 1× | 0.65–1.10× |
+| Showcase overlap | 36px | 0–72px |
+| Scroll transition range | 260px | 120–420px |
+| Title shift | 1× | 0.6–1.4× |
+| Reading backdrop | 0.96 | 0.60–1 |
+| Indicator fade | 360ms | 100–900ms |
+
+### Validation and limitations
+
+- Chrome 158 headless, `tests/mobile-network.html` passed 82 checks at DPR 1 and 2, 73 reduced-motion checks at DPR 2 and 82 with WebGL disabled at DPR 2. The original 360-frame timeout failed once during the combined return. A repeat took 358 frames for 2.04s. The fixture now uses elapsed time with a 10s ceiling. Production timings are unchanged.
+- Existing checks passed for the creature showcase (56, DPR 2), desktop (364) and Projects (46), the latter two at DPR 1 with WebGL and GPU disabled.
+- Inspected 320×568, 360×800, 390×844, 430×932, 568×320 and 844×390. Captured before/after frames, 0/25/50/75/100% progress at 390×844, both creatures, short-screen overflow and emulated safe areas (47/34px top/bottom or 45px sides and 21px bottom). Checked reverse travel, orientation changes, lab extremes, range changes at 50%, arrow hit targets, keyboard Tab/Home/End, last-link access, transient indicator, docked Back, re-entry and Back during smooth scrolling.
+- Chrome touch emulation confirmed that dragging changes orientation without moving the credits, a native swipe preserves the inspected pose and dwell, a docked drag keeps the dock, and a tap returns to the showcase. Pitch recovered to 1° and dwell resumed. Physical touch, phone browser chrome, real insets, screen readers, other browsers and device performance still require manual verification.
+- Ryzen 5 5600X, Chrome 158, Three, 390×844 at DPR 2 with effective creature DPR 1.5, 3,000 points. Two scripted down/up sweeps during Lumiraptor playback retained the same GPU renderer, pool and 585×594 backing. Across 239 changed updates the scroll controller took about 0.1ms p95. Across 241 shared update/render callbacks the median was 0.5ms and p95 3.7ms. These CPU samples exclude cold model loading, deferred browser layout/compositing, GPU completion and displayed FPS. Shrinking via CSS keeps the original render budget while docked.
+
+For review, open `mobile-playground.html` over HTTP, select Projects → Space Odyssey, swipe up on the credits, rotate the small creature, tap it and try Back from the dock. Compare the Reading transition settings in the lab. Stop at M01.2 pending owner review.

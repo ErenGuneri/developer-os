@@ -44,6 +44,11 @@ function link(ctx, level, node, x, y, dx, dy, settings, reduced, active, visibil
     }
 }
 
+// The SVG and the cloud share a center and scale even during a docked return.
+export function drawHub(level) {
+    place(level.hub, level.cx, level.cy, level.detail?.scale ?? 1);
+}
+
 // Local -> screen projection is shared by the DOM, hit regions and Canvas.
 // A promoted button is only placed once, as the hub of the incoming branch.
 export function drawLevel(ctx, level, settings, reduced, selected, camera = null, outgoing = false) {
@@ -54,14 +59,16 @@ export function drawLevel(ctx, level, settings, reduced, selected, camera = null
     const symbols = Math.min(2, scale);
     const links = camera ? (outgoing ? camera.links : scale) : 1;
     const labels = camera ? (outgoing ? Math.max(0, 1 - camera.p * 3) : camera.detail) : 1;
-    const size = camera && !outgoing ? camera.diameter : level.core * 2 * symbols;
+    const size = camera && !outgoing ? camera.diameter : level.detail?.diameter ?? level.core * 2 * symbols;
     if (camera || hub.style.width !== size + "px") {
         hub.style.width = hub.style.height = size + "px";
     }
-    place(hub, x, y, 1);
+    if (camera) place(hub, x, y, 1);
+    else drawHub(level);
     hub.style.setProperty("--labels", camera && !outgoing ? Math.max(0, 1 - camera.p * 4) : 0);
     if (article) {
-        article.style.opacity = labels;
+        (level.detail?.layer ?? article).style.opacity = labels;
+        if (level.detail) level.detail.backdrop.style.opacity = level.detail.shade * labels;
         return;
     }
     if (scale > 0) {

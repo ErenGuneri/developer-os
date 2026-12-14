@@ -19,7 +19,9 @@ async function test() {
     const surface = doc.querySelector("#surface");
     const byId = id => doc.getElementById(id);
     const settled = async () => {
-        for (let i = 0; i < 360 && (app.transition || app.showcase?.returned); i++) await tick();
+        // The handoff and reverse camera take 2.05s even above 175 Hz.
+        const until = performance.now() + 10000;
+        while ((app.transition || app.showcase?.returned) && performance.now() < until) await tick();
         check(!app.transition && !app.showcase?.returned, "camera settled");
     };
     const resize = async (w, h) => {
@@ -132,6 +134,56 @@ async function test() {
         view.cycle.current === "lumiraptor" && view.cycle.hold.lumiraptor === 8 && view.cycle.hold.skywhale === 8,
         "external shared creature runtime and mobile budget");
     check(lumi.artwork.style.visibility === "hidden" && !view.presentationHidden, "3D takes ownership of the symbol");
+    const { detail, article, pane } = app.current;
+    const scroll = async fraction => {
+        article.scrollTop = fraction * detail.range;
+        await tick();
+        await tick();
+        await tick();
+    };
+    const canvas = pane.querySelector("canvas");
+    for (const [w, h] of [[320,568], [360,800], [390,844], [430,932], [568,320], [844,390]]) {
+        await resize(w, h);
+        await scroll(0);
+        const start = pane.getBoundingClientRect();
+        const backing = [canvas.width, canvas.height];
+        let previous = start;
+        let copyY = detail.copy.getBoundingClientRect().top;
+        for (const fraction of [0.25, 0.5, 0.75, 1]) {
+            await scroll(fraction);
+            const pose = pane.getBoundingClientRect();
+            const heading = detail.heading.getBoundingClientRect();
+            const credits = detail.copy.getBoundingClientRect();
+            const jump = detail.jump.getBoundingClientRect();
+            const target = doc.elementFromPoint(jump.x + jump.width / 2, jump.y + jump.height / 2);
+            if (Math.abs(detail.progress - fraction) > 0.01 || pose.width >= previous.width ||
+                pose.x + pose.width / 2 >= previous.x + previous.width / 2 ||
+                pose.y + pose.height / 2 >= previous.y + previous.height / 2 ||
+                credits.top >= copyY || heading.bottom > credits.top + 10 || !detail.jump.contains(target)) {
+                throw Error(`detail geometry or hit target at ${w}×${h}, ${fraction}`);
+            }
+            previous = pose;
+            copyY = credits.top;
+        }
+        check(previous.width >= start.width * 0.4 && canvas.width === backing[0] && canvas.height === backing[1] &&
+            view.model === pool && !view.presentationHidden, `${w}×${h} dock, rising credits and stable backing`);
+        await scroll(2);
+        check(detail.copy.querySelector("a:last-child").getBoundingClientRect().bottom <= article.getBoundingClientRect().bottom,
+            "last attribution link reachable");
+        await scroll(0.5);
+        await scroll(0);
+        check(detail.progress === 0 && pane.getBoundingClientRect().width === start.width, "reverse restores showcase");
+    }
+    detail.jump.click();
+    await wait(() => detail.progress === 1);
+    check(detail.jump.getAttribute("aria-label") === "Return to showcase" && detail.fade.playState === "running",
+        "native jump switches direction and signals scroll");
+    await detail.fade.finished;
+    check(win.getComputedStyle(detail.mark).opacity === "0", "indicator fades without scrolling");
+    await resize(390, 844);
+    const dock = pane.getBoundingClientRect(), symbol = lumi.button.getBoundingClientRect();
+    check(detail.progress === 1 && Math.abs(dock.x + dock.width / 2 - symbol.x - symbol.width / 2) < 0.1 &&
+        Math.abs(dock.y + dock.height / 2 - symbol.y - symbol.height / 2) < 0.1, "docked SVG anchor follows rotation");
     if (!app.reduced) {
         for (const key of ["skywhale", "lumiraptor"]) {
             for (let i = 0; i < 162; i++) sc.update(0.05);
@@ -162,6 +214,7 @@ async function test() {
     lumi.button.click();
     await settled();
     await wait(() => sc.phase === "model" || sc.phase === "handoff");
+    check(article.scrollTop === 0 && detail.progress === 0, "reopen starts at the showcase");
     check(sc.view === view && view.model === pool && doc.querySelectorAll(".projects-creature-canvas").length === 1,
         "reopen reuses a single renderer and pool");
     byId("back").click();
@@ -178,7 +231,7 @@ async function test() {
         input.dispatchEvent(new win.Event("input"));
         if (String(app.settings[input.name]) !== input.value) throw Error(input.name);
     }
-    check(inputs.length === 32 && app.field.points === points && app.current === projects, "live tuning reuses grid and navigation");
+    check(inputs.length === 42 && app.field.points === points && app.current === projects, "live tuning reuses grid and navigation");
     const grid = doc.querySelector('[name="grid"]');
     grid.value = 10;
     grid.dispatchEvent(new win.Event("input"));
@@ -187,8 +240,12 @@ async function test() {
     byId("copy").click();
     await tick();
     const values = JSON.parse(byId("preset").value).mobile;
+    check(values.dockScale === 0.58 && values.scrollRange === 420 && values.indicatorFade === 900 &&
+        Object.keys(values).length === 42, "reading controls exported");
     check(values.grid === 10 && values.accent === "#66bbcc" && values.framing === 1.85 && values.budget === 3600 && !byId("preset").hidden, "selectable clipboard fallback");
     byId("reset").click();
+    check(app.settings.dockScale === 0.45 && app.settings.scrollRange === 260 && app.settings.indicatorFade === 360,
+        "reading defaults restored");
     check(app.settings.grid === 20 && app.settings.accent === "#2585ff" && app.settings.budget === 3000 && app.settings.easing === "Smooth" && projects.angle === 1.23, "reset without state loss");
     byId("toggle").click();
     byId("back").click();

@@ -103,8 +103,10 @@ canvas, #levels, .level { position: absolute; inset: 0; width: 100%; height: 100
     opacity: var(--labels, 1);
 }
 .node:is(.highlight, .pressed, :focus-visible) span, #back { color: var(--active); }
+.level:has(.model-pane) { isolation: isolate; }
 .model-pane {
     position: absolute;
+    transform-origin: 0 0;
     top: 0;
     left: 0;
     z-index: 2;
@@ -112,16 +114,6 @@ canvas, #levels, .level { position: absolute; inset: 0; width: 100%; height: 100
 }
 .model-pane .projects-creature-canvas { touch-action: none; pointer-events: auto; cursor: grab; }
 .model-pane .projects-creature-canvas:active { cursor: grabbing; }
-.model-pane + .leaf {
-    padding: 18px 12px;
-    text-align: left;
-    background: var(--app-background);
-    border-top: 1px solid var(--app-divider);
-    overscroll-behavior: contain;
-}
-.model-pane + .leaf h2 { margin: 0; }
-.leaf h3 { margin-top: 22px; }
-.leaf a { display: inline-block; color: var(--app-accent-text); padding: 12px 14px 12px 0; }
 .leaf {
     position: absolute;
     inset: 60% 5% 0;
@@ -134,6 +126,132 @@ canvas, #levels, .level { position: absolute; inset: 0; width: 100%; height: 100
 .leaf h2 { width: fit-content; margin-inline: auto; font-size: 24px; letter-spacing: -.6px; }
 .application-ui .leaf h2:focus { outline: none; }
 .leaf p { margin-top: 8px; color: var(--app-secondary); }
+.reading-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    overflow: clip;
+}
+.reading-backdrop {
+    position: absolute;
+    inset: 0;
+    height: calc(100% + 76px);
+    pointer-events: none;
+    background: linear-gradient(transparent, var(--app-background) 112px);
+}
+.reading-backdrop[data-wide] {
+    background: linear-gradient(90deg, transparent, var(--app-background) 104px);
+}
+.story-heading {
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: auto 44px;
+    column-gap: 10px;
+    align-items: center;
+    transform-origin: 0 0;
+    color: var(--app-text);
+}
+.story-index, .story-copy h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: var(--app-size-meta)/1.4 var(--app-font-mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+.story-index { grid-column: 1/-1; color: var(--app-accent-text); }
+.story-index::before {
+    content: "";
+    width: 22px;
+    height: 2px;
+    background: var(--app-accent);
+}
+.application-ui .story-heading h2 {
+    font-size: 1em;
+    font-weight: var(--app-weight-heading);
+    letter-spacing: -.04em;
+    white-space: nowrap;
+    outline: none;
+}
+.story-jump { position: relative; pointer-events: auto; color: var(--app-accent-text); }
+.story-jump::before { content: ""; position: absolute; inset: -12px; }
+.story-jump > svg:not(.projects-artwork) { width: 22px; }
+.leaf.story {
+    inset: var(--reading-top) 0 var(--reading-bottom);
+    padding: 0;
+    pointer-events: auto;
+    text-align: left;
+    overflow: hidden auto;
+    overflow-anchor: none;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(transparent, black 10px);
+}
+.story::-webkit-scrollbar { display: none; }
+.leaf.story:focus-visible { outline-offset: -3px; }
+.story-track {
+    min-height: calc(100% + var(--range));
+    padding-top: var(--range);
+    overflow: clip;
+}
+.story-copy { padding: 10px var(--gutter) 26px; }
+.reading-layer[data-wide] .story-copy { padding-inline: 0; }
+.story-copy h3 { color: var(--app-secondary); }
+.story-copy h3::after { content: ""; flex: 1; height: 1px; background: var(--app-divider); }
+.story-copy section { margin-top: 22px; }
+.story-copy h4 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 1.1rem;
+    letter-spacing: -.02em;
+    font-weight: var(--app-weight-heading);
+}
+.story-copy h4::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    color: #2585ff;
+    background: radial-gradient(circle, currentColor 1.3px, transparent 1.5px) 0 0 / 4px 4px;
+    filter: drop-shadow(0 0 4px currentColor);
+}
+.story-copy section + section h4::before { color: #b026ff; }
+.story-copy p {
+    margin: 6px 0 0;
+    color: #dedede;
+    font-size: 1rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+}
+.story-copy a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 6px;
+    margin: 12px 20px 0 0;
+    color: var(--app-accent-text);
+    font-weight: var(--app-weight-medium);
+    text-decoration: none;
+}
+.story-copy a::after { content: "↗"; }
+.story-copy a:hover { text-decoration: underline; }
+.scroll-mark {
+    position: absolute;
+    top: calc(var(--reading-top) + 12px);
+    right: 5px;
+    width: 2px;
+    height: 28px;
+    border-radius: 2px;
+    background: var(--app-secondary);
+    opacity: 0;
+}
+@media (forced-colors: active) {
+    .leaf.story { scrollbar-width: auto; }
+    .story::-webkit-scrollbar { display: revert; }
+}
 footer { padding-bottom: clamp(6px, 2vh, 20px); }
 #hint { justify-content: center; gap: 14px; color: #b8b8b8; font-size: 13px; padding-bottom: 2.6vh; }
 #hint::before, #hint::after {
@@ -189,6 +307,9 @@ footer { padding-bottom: clamp(6px, 2vh, 20px); }
 }
 @media (max-width: 759px) {
     #lab { flex-basis: clamp(128px, 100dvh - 398px, 38%); }
+    body:has(.model-pane):has(#lab:not([hidden])) main {
+        min-height: min(398px, 100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    }
     body:has(#lab:not([hidden])) #hint { display: none; }
     body:has(#lab:not([hidden])) :is(header, footer) { padding: 0; }
 }
@@ -196,6 +317,7 @@ footer { padding-bottom: clamp(6px, 2vh, 20px); }
     body.application-ui { flex-direction: row; }
     main { position: relative; display: block; min-height: 295px; --edge: 12px; }
     #surface { height: 100%; }
+    body:has(.model-pane):has(#lab:not([hidden])) main { min-height: 0; }
     header, footer {
         position: absolute;
         inset-inline: 0;

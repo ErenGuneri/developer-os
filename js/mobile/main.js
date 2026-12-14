@@ -1,7 +1,7 @@
 import { Level, root, clamp, project } from "./network.js";
 import { CreatureShowcase } from "../apps/projects/CreatureShowcase.js";
 import { ParticleField } from "./ParticleField.js";
-import { drawLevel } from "./render.js";
+import { drawHub, drawLevel } from "./render.js";
 import { bindGestures } from "./gestures.js";
 import { defaults, minimumCount, setupLab } from "./lab.js";
 
@@ -85,7 +85,7 @@ class MobileNetwork {
         if (this.transition || !this.current.nodes.includes(node)) return;
         const parent = this.current;
         parent.velocity = 0;
-        const child = node.branch ??= new Level(node.item, node);
+        const child = node.branch ??= new Level(node.item, node, () => this.wake());
         // Move ownership of the exact same button, label and SVG. Only the
         // two adjacent branches are mounted while the camera travels.
         child.element.prepend(node.button);
@@ -113,6 +113,8 @@ class MobileNetwork {
         } else if (this.current.pane) {
             const sc = this.showcase;
             if (sc.returned) return;
+            this.current.detail.stopScroll();
+            this.current.element.inert = true;
             sc.view?.stopMovement();
             sc.returnToNetwork(() => this.start(1, -1));
         } else this.start(1, -1);
@@ -126,6 +128,7 @@ class MobileNetwork {
         parent.element.inert = child.element.inert = true;
         if (direction === 1) {
             host.append(child.element);
+            child.detail?.open();
         } else {
             host.prepend(parent.element);
         }
@@ -178,7 +181,10 @@ class MobileNetwork {
                 this.current.advance(reduced ? 0 : dt, settings, reduced);
                 this.current.position(settings, reduced);
             }
-            if (this.current.pane) this.showcase.update(dt);
+            if (this.current.pane) {
+                if (this.current.detail.update(reduced)) drawHub(this.current);
+                this.showcase.update(dt);
+            }
         }
     }
 

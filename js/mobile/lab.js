@@ -44,6 +44,18 @@ const groups = {
         ["budget", "Creature particles", 3000, minimumCount, 3600, 100],
         ["framing", "Creature framing", 1.65, 1.15, 1.85, 0.05, "×"]
     ],
+    "Reading transition": [
+        ["showcaseHeight", "Showcase height", 60, 48, 70, 1, "%"],
+        ["dockScale", "Docked scale", 0.45, 0.36, 0.58, 0.01, "×"],
+        ["dockX", "Dock X offset", 0, -12, 32, 1, "px"],
+        ["dockY", "Dock Y offset", 0, -12, 36, 1, "px"],
+        ["expansionStrength", "Content expansion", 1, 0.65, 1.1, 0.01, "×"],
+        ["overlap", "Showcase overlap", 36, 0, 72, 2, "px"],
+        ["scrollRange", "Scroll transition range", 260, 120, 420, 10, "px"],
+        ["titleShift", "Title shift", 1, 0.6, 1.4, 0.05, "×"],
+        ["backdrop", "Reading backdrop", 0.96, 0.6, 1, 0.02],
+        ["indicatorFade", "Indicator fade", 360, 100, 900, 20, "ms"]
+    ],
     Rendering: [
         ["grid", "Particle spacing", 20, 10, 32, 1, "px"],
         ["size", "Particle radius", 1.2, 0.5, 2, 0.05, "px"],
