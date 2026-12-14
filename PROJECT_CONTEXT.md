@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — M02.1 is live at the canonical root with the physically approved Organic Constellation preset. The Lab lives in the standalone playground.
+Current handoff (14 December 2026) — M03 implements the owner-approved mobile boot concept for physical-phone evaluation. The approved M02.1 Constellation preset remains the settled mobile scene.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1130,3 +1130,11 @@ The shared shell holds branding and the full-bleed network. The standalone playg
 Focused Chrome checks matched all 54 values against the supplied preset in both entries and after Reset and Copy. They exercised the Lab alternatives, camera reset, portrait and compact landscape HUD bounds, the Projects → Space Odyssey → Back flow and desktop Projects startup.
 
 Source `8852f1f4f291c9783a2d58c3e0af68c23c9ab078` was published as `d526a1ae930a22487956c33580ee323b945602f2`. The release integrity fixture passed. The canonical root, exact manifest and all 90 listed SHA-256 hashes matched the reviewed artifact. Focused Chrome checks passed on the strict artifact and live site. The six changed public files are limited to the mobile entry, settings, initializer, stylesheet and shells. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49373994511)
+
+## M03 — Mobile Network Genesis + Signal Ignition
+
+The conceptual direction is owner-approved. The implementation holds the centered 3px white dot through 0.4s, forms the neutral SVG core and starts a radial grid reveal, expands the actual XYZ anchors at about 1.0–1.8s, and sends accent ignition packets at about 1.8–2.4s. The HUD and normal organic motion settle by 2.7s. `MobileBootSequence.js` draws through the existing scene, camera and scheduler. The opening dot hands off to the actual center circle of the root SVG. The boot clock runs on visible frames and pauses when hidden. Tap or Escape skips, and reduced motion and `boot=off` bypass the introduction. Resize updates geometry at the current phase. Creature loading still starts with project entry.
+
+The standalone Lab exposes 2.7s duration, 32° initial yaw, 0.05s node stagger, 0.9s grid wave, 0.04s signal stagger and 0.3s HUD reveal. Replay requires a settled Constellation root and starts from the default orientation. Reset restores both sets of defaults. Copy keeps the 54-value schema-1 `mobile` object and adds an optional sibling `boot` object.
+
+Chrome touch emulation reviewed five portrait phase captures and compact landscape ignition. Checks covered initial paint with delayed startup, a 2.69s run, exact final pose, stable scene identities, tap/Escape, reduced motion, `boot=off`, resize during simulated visibility suspension, Replay/Reset/Copy, a failed shell request, Space Odyssey and desktop boot. An 80-sample synthetic landscape run measured 0.3ms median and 0.5ms p95 for synchronous JS update and render submission. Physical phone timing, compositor cost and visual approval of this implementation await owner review.

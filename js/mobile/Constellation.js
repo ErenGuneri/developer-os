@@ -41,23 +41,23 @@ export function positionConstellation(level, settings, reduced) {
 }
 
 export class ConstellationCamera {
-    configure(level, settings, p = 0, child = null) {
+    configure(level, settings, p = 0, child = null, boot = null) {
         const short = Math.min(level.width, level.height);
         const distance = short * 1.3 * settings.cameraDistance;
         const anchor = child?.origin.world;
-        const yaw = child ? level.yaw + angleDelta(level.yaw, child.yaw) * p : level.yaw;
-        const pitch = child ? lerp(level.pitch, child.pitch, p) : level.pitch;
+        const yaw = child ? level.yaw + angleDelta(level.yaw, child.yaw) * p : level.yaw + (boot?.yaw ?? 0);
+        const pitch = child ? lerp(level.pitch, child.pitch, p) : level.pitch + (boot?.pitch ?? 0);
         this.cosY = Math.cos(yaw);
         this.sinY = Math.sin(yaw);
         this.cosP = Math.cos(pitch);
         this.sinP = Math.sin(pitch);
-        this.distance = distance * childScale ** p;
+        this.distance = distance * childScale ** p * (boot?.cameraScale ?? 1);
         this.focal = short / (2 * Math.tan(settings.cameraFov * Math.PI / 360));
         this.tx = (anchor?.x ?? 0) * p;
         this.ty = (anchor?.y ?? 0) * p;
         this.tz = (anchor?.z ?? 0) * p;
         this.cx = level.cx;
-        this.cy = child ? lerp(level.cy, child.cy, p) : level.cy;
+        this.cy = child ? lerp(level.cy, child.cy, p) : (boot?.y ?? level.cy);
         this.near = this.distance * 0.15;
         this.reference = distance / this.focal;
         this.framingDistance = distance;
@@ -78,13 +78,14 @@ export class ConstellationCamera {
         out.visible = depth > this.near;
     }
 
-    level(level, anchor = null) {
+    level(level, anchor = null, boot = null) {
         const x = anchor?.x ?? 0, y = anchor?.y ?? 0, z = anchor?.z ?? 0;
         const scale = anchor ? childScale : 1;
         this.project(level.projection, x, y, z, scale);
-        for (const node of level.nodes) {
-            this.project(node.projection, x + scale * node.world.x, y + scale * node.world.y,
-                z + scale * node.world.z, scale);
+        for (const [index, node] of level.nodes.entries()) {
+            const spread = boot?.nodes[index].spread ?? 1;
+            this.project(node.projection, x + scale * node.world.x * spread, y + scale * node.world.y * spread,
+                z + scale * node.world.z * spread, scale);
             node.x = node.projection.x;
             node.y = node.projection.y;
         }

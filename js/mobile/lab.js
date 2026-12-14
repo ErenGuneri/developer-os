@@ -1,3 +1,5 @@
+import { bootControls, bootDefaults } from "./MobileBootSequence.js";
+
 export const minimumCount = 1500;
 
 // key, label, default, minimum, maximum, step, unit
@@ -84,7 +86,7 @@ export const defaults = Object.freeze(Object.fromEntries(
     Object.values(groups).flat().map(([key, , value]) => [key, value])
 ));
 
-export function setupLab(settings, refresh, resetCamera) {
+export function setupLab(settings, refresh, resetCamera, boot, replayBoot) {
     const toggle = document.querySelector("#toggle");
     const panel = document.querySelector("#lab");
     const feedback = panel.querySelector("#feedback");
@@ -108,7 +110,9 @@ export function setupLab(settings, refresh, resetCamera) {
         for (const input of glowInputs) input.disabled = settings.accentRendering === "Solid";
         refresh();
     }
-    for (const [group, controls] of Object.entries(groups)) {
+    for (const [group, controls] of Object.entries({ ...groups, "Boot sequence": bootControls })) {
+        const bootGroup = controls === bootControls;
+        const values = bootGroup ? boot : settings;
         const field = document.createElement("fieldset");
         const legend = document.createElement("legend");
         legend.textContent = group;
@@ -123,20 +127,20 @@ export function setupLab(settings, refresh, resetCamera) {
                 for (const option of min) input.add(new Option(option));
             } else if (min === "color") input.type = "color";
             else Object.assign(input, { type: "range", min, max, step });
-            input.name = key;
+            input.name = bootGroup ? "boot-" + key : key;
             if (key === "glowIntensity" || key === "glowSpread") {
                 glowInputs.push(input);
                 input.disabled = settings.accentRendering === "Solid";
             }
             const display = () => {
-                input.value = settings[key];
+                input.value = values[key];
                 if (!select) {
                     value.textContent = input.value + unit;
                     input.setAttribute("aria-valuetext", value.textContent);
                 }
             };
             input.oninput = () => {
-                settings[key] = input.type === "range" ? input.valueAsNumber : input.value;
+                values[key] = input.type === "range" ? input.valueAsNumber : input.value;
                 display();
                 changed();
             };
@@ -156,16 +160,25 @@ export function setupLab(settings, refresh, resetCamera) {
             };
             field.append(button);
         }
+        if (bootGroup) {
+            const button = document.createElement("button");
+            button.className = "ui-button";
+            button.id = "replay-boot";
+            button.textContent = "Replay Boot";
+            button.onclick = () => { feedback.textContent = replayBoot(); };
+            field.append(button);
+        }
         panel.querySelector("#controls").append(field);
     }
     panel.querySelector("#reset").onclick = () => {
         Object.assign(settings, defaults);
+        Object.assign(boot, bootDefaults);
         for (const display of sync) display();
         changed();
         feedback.textContent = "Defaults restored";
     };
     panel.querySelector("#copy").onclick = async () => {
-        const json = JSON.stringify({ schema: 1, mobile: settings }, null, 2);
+        const json = JSON.stringify({ schema: 1, mobile: settings, boot }, null, 2);
         try {
             await navigator.clipboard.writeText(json);
             preset.hidden = true;

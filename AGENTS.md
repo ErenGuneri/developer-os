@@ -28,6 +28,8 @@ Prompts should remain detailed and precise, but implementation workflows must be
 
 ## Current task
 
+M03 implements the owner-approved Network Genesis + Signal Ignition direction. Mobile starts with one white dot and assembles the real Constellation scene in 2.7s on the existing tick. Preserve tap/Escape skip, reduced-motion and `boot=off` bypass, and hidden-document suspension. The playground alone exposes six boot controls and root-only Replay. Keep the approved 54 visual settings intact. The owner authorized direct release for physical-phone evaluation.
+
 M02.1 records the owner's physical-phone approval of Organic Constellation and applies the shared tuned preset. Keep Constellation and Soft Glow as defaults, with intensity 1, frequency 0.12 Hz, signal brightness 1, packet radius 2.25px, glow intensity 0.75, glow spread 3px and ripple strength 4px. The standalone playground alone mounts the 54-control Lab, including Orbit, Solid, Reset and Copy. The canonical mobile root shows branding and the network. Preserve the existing XYZ anchors, camera, return core, frozen phases and 1.35× field zoom per depth.
 
 M01.5 was visually approved and deployed at the owner's request. Keep the full-bleed field, floating HUD and status beneath the core. Root retains its neutral symbol. Nested networks reuse the promoted node for the blue arrow core and reverse through the same camera. Leaf details keep the bottom-left Back and the existing scroll and model gestures. Application outlines use explicit SVG dots. See PROJECT_CONTEXT.md for the release record. Any future deployment requires an explicit request.

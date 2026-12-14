@@ -70,6 +70,7 @@
   "js/mobile/AccentParticles.js",
   "js/mobile/Constellation.js",
   "js/mobile/DetailScroll.js",
+  "js/mobile/MobileBootSequence.js",
   "js/mobile/ParticleField.js",
   "js/mobile/gestures.js",
   "js/mobile/lab.js",

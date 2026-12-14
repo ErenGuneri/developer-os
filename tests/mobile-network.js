@@ -10,7 +10,7 @@ const tick = () => new Promise(requestAnimationFrame);
 async function test() {
     await new Promise(resolve => {
         frame.onload = resolve;
-        frame.src = "../mobile-playground.html";
+        frame.src = "../mobile-playground.html?boot=off";
     });
     const win = frame.contentWindow, doc = win.document;
     const load = win.Function("url", "return import(url)");
@@ -298,7 +298,7 @@ async function test() {
     await tick();
     await tick();
     const points = app.field.points;
-    const inputs = doc.querySelectorAll("#controls input, #controls select");
+    const inputs = doc.querySelectorAll('#controls input:not([name^="boot-"]), #controls select');
     for (const input of inputs) {
         if (input.name === "grid") continue;
         input.value = input.type === "color" ? "#66bbcc" : input.max || input.options[input.options.length - 1].value;
