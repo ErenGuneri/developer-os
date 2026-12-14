@@ -3,7 +3,17 @@ const tau = Math.PI * 2;
 
 export function bindGestures(surface, network) {
     const contacts = new Set();
-    const find = target => network.current.nodes.find(node => node.button.contains(target));
+    const find = target => {
+        const level = network.current;
+        if (level.nodes.length && level.origin && level.hub.contains(target) &&
+            (!network.transition || Number(level.hub.style.getPropertyValue("--return")) > 0)) return level.origin;
+        if (!network.transition) return level.nodes.find(node => node.button.contains(target));
+    };
+    const activate = node => {
+        if (!node) return;
+        if (node === network.current.origin) network.back();
+        else network.enter(node);
+    };
 
     function cancel() {
         const pointer = network.pointer;
@@ -21,7 +31,9 @@ export function bindGestures(surface, network) {
     }
 
     surface.addEventListener("pointerdown", event => {
-        if (event.button !== 0 || network.transition || !network.current.nodes.length) return;
+        if (event.button !== 0) return;
+        const node = find(event.target);
+        if (network.transition && !node) return;
         contacts.add(event.pointerId);
         if (!event.isPrimary || contacts.size > 1) {
             cancel();
@@ -29,7 +41,8 @@ export function bindGestures(surface, network) {
         }
         const rect = surface.getBoundingClientRect();
         const x = event.clientX - rect.left, y = event.clientY - rect.top;
-        const node = find(event.target);
+        network.ripple(x, y);
+        if (!network.current.nodes.length) return;
         network.current.velocity = 0;
         network.pointer = {
             id: event.pointerId, node, rect, x, y, startX: x, startY: y,
@@ -37,7 +50,6 @@ export function bindGestures(surface, network) {
         };
         node?.button.classList.add("pressed");
         surface.setPointerCapture(event.pointerId);
-        if (!network.reduced) network.field.ripple(x, y);
         network.wake();
     });
 
@@ -49,6 +61,7 @@ export function bindGestures(surface, network) {
         if (!p.dragging && Math.hypot(p.x - p.startX, p.y - p.startY) < slop) return;
         p.dragging = true;
         p.node?.button.classList.remove("pressed");
+        if (network.transition) return;
         const next = angle(p.x, p.y);
         if (next !== null && p.angle !== null) {
             const delta = (next - p.angle + 1.5 * tau) % tau - Math.PI;
@@ -70,7 +83,7 @@ export function bindGestures(surface, network) {
         if (event.pointerId !== p?.id) return;
         move(event);
         cancel();
-        if (!p.dragging && p.node) network.enter(p.node);
+        if (!p.dragging && p.node) activate(p.node);
         else if (!network.reduced && event.timeStamp - p.time < 90) network.current.velocity = p.speed;
     });
     window.addEventListener("pointercancel", event => {
@@ -82,7 +95,7 @@ export function bindGestures(surface, network) {
     });
     // Pointer activation is decided on release. Preserve native keyboard and AT clicks.
     surface.addEventListener("click", event => {
-        if (!event.detail && !network.pointer) network.enter(find(event.target));
+        if (!event.detail && !network.pointer) activate(find(event.target));
     });
     surface.addEventListener("contextmenu", event => {
         if (network.pointer) {

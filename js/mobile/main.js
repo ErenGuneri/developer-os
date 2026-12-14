@@ -10,6 +10,7 @@ const canvas = surface.querySelector("canvas");
 const ctx = canvas.getContext("2d");
 const host = surface.querySelector("#levels");
 const back = document.querySelector("#back");
+const hud = document.querySelector("header");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
 class MobileNetwork {
@@ -57,9 +58,11 @@ class MobileNetwork {
         document.body.style.setProperty("--signal", intensity * 100 + "%");
         Object.assign(this.profile, { count: budget, zoom: framing });
         const width = surface.clientWidth, height = surface.clientHeight;
+        const hudHeight = hud.offsetTop + hud.offsetHeight + 4;
         if (width !== this.width || height !== this.height) this.cancel();
         this.width = width;
         this.height = height;
+        this.hudHeight = hudHeight;
         const dpr = Math.min(devicePixelRatio, this.settings.dpr, Math.sqrt(1800000 / (width * height)));
         const w = Math.round(width * dpr), h = Math.round(height * dpr);
         if (canvas.width !== w || canvas.height !== h) {
@@ -68,8 +71,8 @@ class MobileNetwork {
             ctx.setTransform(w / width, 0, 0, h / height, 0, 0);
         }
         this.field.fit(width, height, this.settings.grid);
-        for (const { parent } of this.history) parent.layout(width, height, this.settings);
-        this.current.layout(width, height, this.settings);
+        for (const { parent } of this.history) parent.layout(width, height, this.settings, hudHeight);
+        this.current.layout(width, height, this.settings, hudHeight);
         this.staticLeaf = null;
         // Reposition the SVG before the next handoff reads its screen anchors.
         if (!this.transition && this.current.pane) this.render();
@@ -77,12 +80,9 @@ class MobileNetwork {
     }
 
     status() {
-        const { nodes, item } = this.current;
-        back.hidden = !this.transition && !this.history.length;
-        document.querySelector("#location").textContent = item.title;
-        document.querySelector("#count").textContent = nodes.length ? String(nodes.length).padStart(2, "0") + " nodes" : "";
-        document.querySelector("#hint").classList.toggle("quiet", !nodes.length);
-        surface.toggleAttribute("data-leaf", !nodes.length && !this.transition);
+        const leaf = !!this.current.article && !this.transition;
+        back.hidden = !leaf;
+        surface.toggleAttribute("data-leaf", leaf);
     }
 
     enter(node) {
@@ -94,7 +94,11 @@ class MobileNetwork {
         // two adjacent branches are mounted while the camera travels.
         child.element.prepend(node.button);
         node.button.classList.add("hub");
-        node.button.inert = true;
+        node.button.inert = !child.nodes.length;
+        if (child.nodes.length) {
+            node.button.classList.add("return-hub");
+            node.button.setAttribute("aria-label", `Back to ${parent.item.title}`);
+        }
         if (child.pane) {
             this.showcase ??= new CreatureShowcase(child.pane, {
                 profile: this.profile, minimumCount,
@@ -103,7 +107,7 @@ class MobileNetwork {
             child.detail.showcase = this.showcase;
             this.showcase.prepare();
         }
-        child.layout(this.width, this.height, this.settings);
+        child.layout(this.width, this.height, this.settings, this.hudHeight);
         this.history.push({ parent, node, anchorX: node.x / this.width, anchorY: node.y / this.height });
         this.current = child;
         this.start(0, 1);
@@ -113,6 +117,7 @@ class MobileNetwork {
         if (!this.history.length) return;
         this.cancel();
         if (this.transition) {
+            if (this.transition.direction === -1) return;
             if (this.current.pane) this.showcase.context(this.current.item, false, this.current.origin.artwork);
             this.transition.direction = -1;
         } else if (this.current.pane) {
@@ -130,15 +135,16 @@ class MobileNetwork {
         const child = this.current;
         this.transition = { parent, child, node, progress, direction };
         this.staticLeaf = null;
-        parent.element.inert = child.element.inert = true;
+        parent.element.inert = true;
+        child.element.inert = !child.nodes.length;
+        for (const peer of child.nodes) peer.button.inert = true;
         if (direction === 1) {
             host.append(child.element);
             child.detail?.open();
         } else {
             host.prepend(parent.element);
         }
-        back.hidden = false;
-        surface.removeAttribute("data-leaf");
+        this.status();
         parent.position(this.settings, this.reduced);
         child.position(this.settings, this.reduced);
         this.render();
@@ -156,7 +162,8 @@ class MobileNetwork {
         } else {
             const index = parent.nodes.indexOf(node);
             parent.element.insertBefore(node.button, parent.nodes[index + 1]?.button ?? null);
-            node.button.classList.remove("hub");
+            node.button.classList.remove("hub", "return-hub");
+            node.button.removeAttribute("aria-label");
             node.button.inert = false;
             node.button.style.width = node.button.style.height = "";
             child.element.remove();
@@ -165,11 +172,19 @@ class MobileNetwork {
             focus = node.button;
         }
         this.current.element.inert = false;
+        for (const peer of this.current.nodes) peer.button.inert = false;
         this.status();
         // Give the handoff a fully laid-out SVG anchor even on an instant
         // reduced-motion entry with an already prepared presentation.
         if (this.current.pane) this.wake();
         focus.focus({ preventScroll: true });
+    }
+
+    ripple(x, y) {
+        if (this.reduced) return;
+        this.field.ripple(x, y);
+        this.staticLeaf = null;
+        this.wake();
     }
 
     update(dt) {

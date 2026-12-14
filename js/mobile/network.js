@@ -21,6 +21,24 @@ const tau = 2 * Math.PI;
 export const clamp = x => Math.max(0, Math.min(1, x));
 const ease = { Smooth: projectMotion.panEase, Quintic: projectMotion.zoomEase, Linear: t => t };
 
+function dotOutline(className, points, arrow = "") {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", className);
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.55"/>`).join("") + arrow;
+    return svg;
+}
+
+const squareDots = Array.from({ length: 48 }, (_, index) => {
+    const offset = (index % 12) * 7;
+    return [[8 + offset, 8], [92, 8 + offset], [92 - offset, 92], [8, 92 - offset]][Math.floor(index / 12)];
+});
+const ringDots = Array.from({ length: 52 }, (_, i) => {
+    const angle = i * tau / 52;
+    return [50 + Math.cos(angle) * 45, 50 + Math.sin(angle) * 45];
+});
+
 function makeNode(item, index, count) {
     const button = document.createElement("button");
     button.className = "node";
@@ -30,10 +48,15 @@ function makeNode(item, index, count) {
         button.classList.add("project");
         artwork = mountProjectVisual(button, item, "node");
     } else {
+        button.append(dotOutline("node-outline", squareDots));
         artwork = document.createElement("img");
         artwork.src = new URL(`../../assets/icons/${item.id}.svg`, import.meta.url);
         artwork.alt = "";
         button.append(artwork);
+    }
+    artwork.classList.add("node-artwork");
+    if (item.children?.length) {
+        button.append(dotOutline("core-return", ringDots, '<path d="M48 35 33 50l15 15M34 50h33"/>'));
     }
     const label = document.createElement("span");
     label.textContent = item.title;
@@ -60,6 +83,12 @@ export class Level {
         this.nodes = (item.children ?? []).map((child, i, list) => makeNode(child, i, list.length));
         if (this.nodes.length) {
             for (const node of this.nodes) this.element.append(node.button);
+            this.status = document.createElement("div");
+            this.status.className = "core-status";
+            this.status.innerHTML = '<strong></strong><small></small>';
+            this.status.firstElementChild.textContent = item.title;
+            this.status.lastElementChild.textContent = `${String(this.nodes.length).padStart(2, "0")} nodes`;
+            this.element.append(this.status);
         } else {
             const article = document.createElement("article");
             article.className = "leaf";
@@ -80,29 +109,31 @@ export class Level {
         }
     }
 
-    layout(width, height, settings) {
+    layout(width, height, settings, hudHeight) {
         this.width = width;
         this.height = height;
         this.cx = width / 2;
-        this.cy = height / 2 - (this.nodes.length ? 13 : Math.min(46, height * 0.1));
+        const nodeLabelRoom = height < 420 ? 24 : 32;
+        this.cy = this.nodes.length ? (hudHeight + height - nodeLabelRoom) / 2 : height / 2 - Math.min(46, height * 0.1);
         this.size = Math.min(settings.node, Math.max(46, height * 0.15), Math.max(46, width * 0.18));
         this.element.style.setProperty("--size", this.size + "px");
         const margin = settings.amplitude * 1.4 + 5;
         const roomX = Math.max(1, this.cx - (this.item.id === "projects" ? 58 : 49) - margin);
-        const roomY = Math.max(1, this.cy - this.size / 2 - margin - 4);
+        const roomY = Math.max(1, this.cy - hudHeight - this.size / 2 - margin);
         const minor = Math.min(roomX, roomY, 265);
         const stretch = minor * settings.spacing;
+        const horizontalStretch = width > height * 1.3 ? stretch * 1.4 : stretch;
         // Keep sufficient chord length even when the lab compresses both axes.
         const scale = settings.radius / 100;
         const clearance = this.size + 70;
-        this.rx = Math.min(roomX, Math.max(clearance, Math.min(roomX, stretch, 385) * scale));
+        this.rx = Math.min(roomX, Math.max(clearance, Math.min(roomX, horizontalStretch, 385) * scale));
         this.ry = Math.min(roomY, Math.max(clearance + 15, Math.min(roomY, stretch, 350) * scale));
         const room = Math.min(this.rx, this.ry) + Math.max(this.rx, this.ry) * 0.3;
         const motionRoom = clamp((room - this.size - 85) / 55);
         this.motionLimit = Math.max(motionRoom, clamp((Math.max(this.rx, this.ry) - 135) / 48) * 0.7);
-        const inner = Math.min(this.rx - 22, this.ry - 39) - this.size / 2 - margin;
-        this.core = Math.min(settings.core / 2, Math.max(21, inner), height * 0.14);
-        this.detail?.layout(width, height, settings);
+        const inner = Math.min(this.rx - 22, this.ry - 41) - this.size / 2 - margin;
+        this.core = Math.min(settings.core / 2, Math.max(22, inner), Math.max(22, height * 0.14));
+        this.detail?.layout(width, height, settings, hudHeight);
     }
 
     advance(dt, settings, reduced) {

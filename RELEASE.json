@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "sourceCommit": "7cad2097bdf929b0f64430a6deef595cebf3e5a9",
-  "sourceTree": "133b8cf12ffda9a6c463784f2a7554d28640634b",
+  "sourceCommit": "d03318e121fb829a677b872c6c4e2877c750fe5d",
+  "sourceTree": "924b7c97d678c5b9355640e97c9a588fd428c709",
   "transform": "disable-loopback-preview-entry-points-v1",
   "files": [
     {
@@ -91,8 +91,8 @@
     },
     {
       "path": "css/mobile-playground.css",
-      "bytes": 11693,
-      "sha256": "60a7680233a80d65792fdea68e1121bc96fbfcc6aebfb3425022a75a88fb11d5"
+      "bytes": 11114,
+      "sha256": "069d1a54ce305009df406779f40ebc2700ea4e451207ddfe8c00ef314eef79b8"
     },
     {
       "path": "css/projects.css",
@@ -326,8 +326,8 @@
     },
     {
       "path": "js/mobile/DetailScroll.js",
-      "bytes": 12834,
-      "sha256": "cac3b3fac6a88078a5eb8674420ccbc9bba9ae13c034aa313209b4e267c15095"
+      "bytes": 12752,
+      "sha256": "1fea111e159cf35d8bc46316acf1bad80622810ae4e3f73a5e8270ab4ccbd579"
     },
     {
       "path": "js/mobile/ParticleField.js",
@@ -341,8 +341,8 @@
     },
     {
       "path": "js/mobile/gestures.js",
-      "bytes": 3837,
-      "sha256": "0d98dbe346087437182c1a2adbcc513b608faba579ed0fac185b8c0e0938fccf"
+      "bytes": 4318,
+      "sha256": "6f4c796b578ea2a9faaf1c4b6de60c65110b4bef480741ee0ed1da246cb2de99"
     },
     {
       "path": "js/mobile/lab.js",
@@ -351,18 +351,18 @@
     },
     {
       "path": "js/mobile/main.js",
-      "bytes": 9903,
-      "sha256": "a23060aaea040689158f0de796d9844d89db393d64d733c866ebfd72494d081a"
+      "bytes": 10351,
+      "sha256": "c2e7c23262d3893249f71f057d3cfded70dedf6df56104c7e98eca59587d3e0c"
     },
     {
       "path": "js/mobile/network.js",
-      "bytes": 7598,
-      "sha256": "a0d5a93b2c085ccb13f26dece7da11336abc67b9fb4ca3b53d5ffbc87f6789d0"
+      "bytes": 9237,
+      "sha256": "7845cef5d2b837d3624d3ed4cb3a459def5751b6c34c610b1d886e2e74dea85a"
     },
     {
       "path": "js/mobile/render.js",
-      "bytes": 4213,
-      "sha256": "3d7acc769f95220a779fa1cf0a037b2b40e0bde7bf7e073f4100a135638a9a58"
+      "bytes": 4749,
+      "sha256": "4321ac7c4b387c0b1dd06c06d3b0e937e80522e7271e487be133878fa5f9440c"
     },
     {
       "path": "js/mountExperience.js",
@@ -406,8 +406,8 @@
     },
     {
       "path": "mobile-shell.html",
-      "bytes": 1518,
-      "sha256": "a5b52a59cc302336b606e3b596aa310b27bd0d8ef9a41e2e929d36e0aadc5482"
+      "bytes": 1234,
+      "sha256": "eef6e5775888e3e99eada196a93d4532339dabb4f03ac8dbe5939fbbc8551cd0"
     },
     {
       "path": "vendor/three/r187/LICENSE",
