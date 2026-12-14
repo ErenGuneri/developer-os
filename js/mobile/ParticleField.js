@@ -111,19 +111,29 @@ export class ParticleField {
         }
     }
 
-    draw(ctx, settings) {
+    draw(ctx, settings, reveal = null) {
         const { x: offsetX, y: offsetY, zoom } = this.camera;
         const cx = this.width / 2, cy = this.height / 2;
         const worldX = (cx - offsetX) / zoom, worldY = (cy - offsetY) / zoom;
+        if (reveal && !reveal.front) return;
         ctx.fillStyle = "#fff";
         for (const dot of this.points) {
             // Choose the periodic copy nearest the viewport center, then apply its spring offset.
-            const x = cx + (nearest(dot.homeX - worldX, this.spanX) + dot.x - dot.homeX) * zoom;
-            const y = cy + (nearest(dot.homeY - worldY, this.spanY) + dot.y - dot.homeY) * zoom;
+            let x = cx + (nearest(dot.homeX - worldX, this.spanX) + dot.x - dot.homeX) * zoom;
+            let y = cy + (nearest(dot.homeY - worldY, this.spanY) + dot.y - dot.homeY) * zoom;
+            let emergence = 1;
+            if (reveal) {
+                const dx = x - reveal.x, dy = y - reveal.y;
+                const progress = Math.max(0, Math.min(1, (reveal.front - Math.hypot(dx, dy)) / 74));
+                if (!progress) continue;
+                emergence = progress * progress * (3 - 2 * progress);
+                x = reveal.x + dx * reveal.zoom;
+                y = reveal.y + dy * reveal.zoom;
+            }
             const fade = Math.max(0, Math.min(1, y / 38, (this.height - y) / 38, x / 24, (this.width - x) / 24));
             if (!fade) continue;
             const r = settings.size * (1 + dot.energy * 0.9) * zoom;
-            ctx.globalAlpha = fade * Math.min(1, settings.light + dot.energy * 0.7);
+            ctx.globalAlpha = emergence * fade * Math.min(1, settings.light + dot.energy * 0.7);
             ctx.beginPath();
             ctx.arc(x, y, r, 0, Math.PI * 2);
             ctx.fill();

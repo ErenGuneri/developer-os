@@ -11,7 +11,7 @@ function place(button, x, y, scale) {
 }
 
 function link(ctx, level, node, x, y, dx, dy, settings, reduced, active, visibility, radius, accent,
-    camera = null, origin = null, coreRadius = level.core * 0.65) {
+    camera = null, origin = null, coreRadius = level.core * 0.65, ignition = null, flow = 1) {
     const world = node.world;
     const length = camera ? Math.hypot(world.x, world.y, world.z) / camera.reference : Math.hypot(dx, dy);
     const pulse = 0.88 + 0.12 * Math.sin(level.time * 1.8 + node.phase);
@@ -19,17 +19,26 @@ function link(ctx, level, node, x, y, dx, dy, settings, reduced, active, visibil
     ctx.strokeStyle = "#eee";
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x + dx, y + dy);
+    const extent = ignition?.extent ?? 1;
+    ctx.lineTo(x + dx * extent, y + dy * extent);
     ctx.stroke();
-    if (active) {
+    const tint = ignition ? ignition.tint * (active ? 1 : 0.52) : Number(active);
+    if (tint) {
         ctx.strokeStyle = settings.accent;
-        ctx.globalAlpha = visibility * settings.intensity;
+        ctx.globalAlpha = visibility * settings.intensity * tint;
         ctx.stroke();
     }
-    if (reduced || !settings.frequency || !settings.brightness) return;
+    if (ignition?.pulse) {
+        camera.packet(packet, world, Math.min(extent, ignition.signal) * ignition.spread, origin);
+        if (packet.visible) {
+            ctx.globalAlpha = visibility * settings.brightness * settings.intensity * ignition.pulse;
+            accent.draw(ctx, packet.x, packet.y, facingScale(packet.scale));
+        }
+    }
+    if (reduced || !flow || !settings.frequency || !settings.brightness) return;
     const gap = Math.max(length / 14, settings.packetSpeed / settings.frequency);
     const offset = (level.signal + node.phase) % 1;
-    ctx.globalAlpha = visibility * settings.brightness * settings.intensity;
+    ctx.globalAlpha = visibility * settings.brightness * settings.intensity * flow;
     for (let d = offset * gap; d < length; d += gap) {
         const t = d / length;
         if (camera) {
@@ -152,12 +161,13 @@ function labelClear(level, node, size) {
     });
 }
 
-export function drawConstellation(ctx, level, settings, reduced, selected, accent, camera, travel = null, outgoing = false) {
+export function drawConstellation(ctx, level, settings, reduced, selected, accent, camera,
+    travel = null, outgoing = false, boot = null) {
     const { hub, nodes, article, projection } = level;
     const { x, y, visible } = projection;
     const p = travel?.p;
     const origin = travel && !outgoing ? level.origin.world : null;
-    const labels = travel ? (outgoing ? Math.max(0, 1 - p * 3) : travel.detail) : 1;
+    const labels = travel ? (outgoing ? Math.max(0, 1 - p * 3) : travel.detail) : boot?.hudReveal ?? 1;
     const size = travel && !outgoing ? travel.diameter :
         level.detail?.diameter ?? level.core * 2 * (outgoing ? Math.min(3, projection.scale) : 1);
     hub.style.width = hub.style.height = size + "px";
@@ -170,28 +180,32 @@ export function drawConstellation(ctx, level, settings, reduced, selected, accen
     if (!travel && level.detail) drawHub(level);
     else place(hub, x, y, 1);
     adornHub(level, x, y, size, labels, p, outgoing, visible);
+    if (boot) level.status.style.opacity = labels;
     if (article) return;
 
-    for (const node of nodes) {
+    for (const [index, node] of nodes.entries()) {
         const pose = node.projection;
         // Blend the presentation clamp into real perspective at either end.
         const blend = travel ? Math.min(1, (outgoing ? p : 1 - p) * 4) : 0;
         const rest = Math.max(44 / level.size, facingScale(pose.scale));
-        pose.diameter = level.size * (rest + (Math.min(3, pose.scale) - rest) * blend);
+        const scale = boot ? 0.22 + 0.78 * boot.nodes[index].spread : 1;
+        pose.diameter = scale * level.size * (rest + (Math.min(3, pose.scale) - rest) * blend);
     }
     ctx.save();
-    for (const node of nodes) {
+    for (const [index, node] of nodes.entries()) {
         const pose = node.projection;
+        const ignition = boot?.nodes[index];
         const active = node === selected || (!selected && node === nodes[0]);
         const dx = pose.x - x, dy = pose.y - y;
         const radius = pose.diameter / 2;
-        const showing = pose.visible && (!origin || Math.hypot(dx, dy) > size * 0.32 + radius * 0.5);
+        const showing = pose.visible && (!ignition || ignition.alpha > 0) &&
+            (!origin || Math.hypot(dx, dy) > size * 0.32 + radius * 0.5);
         const cue = facingScale(pose.scale);
         const range = outgoing ? rangeVisibility(pose, camera) : 1;
         const visibility = Math.min(1, cue * 0.85) * (outgoing ? travel.links * range : 1);
-        if (visible && showing) {
+        if (visible && showing && (!ignition || ignition.extent > 0)) {
             link(ctx, level, node, x, y, dx, dy, settings, reduced, active, visibility, radius, accent,
-                camera, origin, size * 0.36);
+                camera, origin, size * 0.36, ignition, boot?.flow);
         }
         if (outgoing && node === selected) continue;
         const { button } = node;
@@ -199,9 +213,13 @@ export function drawConstellation(ctx, level, settings, reduced, selected, accen
         const displayScale = button.classList.contains("pressed") ? Math.max(44 / level.size, scale * 0.93) : scale;
         button.classList.toggle("highlight", active);
         button.style.visibility = showing ? "" : "hidden";
-        button.style.opacity = outgoing ? range : "";
+        button.style.opacity = outgoing ? range : ignition?.alpha ?? "";
         button.style.zIndex = depthOrder(pose.depth, camera);
-        button.style.setProperty("--artwork-light", Math.min(1, 0.68 + cue * 0.28));
+        button.style.setProperty("--artwork-light", Math.min(1, 0.68 + cue * 0.28) * (ignition?.icon ?? 1));
+        if (ignition) {
+            button.style.setProperty("--boot-outline", ignition.outline);
+            button.style.setProperty("--boot-accent", ignition.tint * 100 + "%");
+        }
         const clear = labelClear(level, node, size);
         button.style.setProperty("--label-hit", clear ? "auto" : "none");
         button.style.setProperty("--label-scale", 1 / Math.max(0.78, Math.min(1, displayScale)));

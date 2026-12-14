@@ -12,7 +12,17 @@
     <meta property="og:description" content="Game development, game design and 3D art by Eren Güneri in an interactive fictional operating system.">
     <meta property="og:url" content="https://erenguneri.com/">
     <meta name="twitter:card" content="summary">
-    <style>html { background: #080808; } html[data-boot="pending"] { background: #fff; }</style>
+    <style>
+        html { background: #080808; }
+        html[data-boot="pending"] { background: #fff; }
+        html:is([data-mobile-boot="pending"], [data-mobile-boot="loading"]) main { opacity: 0; }
+        html[data-mobile-boot="pending"]::before {
+            content: ""; position: fixed; z-index: 10; width: 3px; height: 3px;
+            left: calc(50% + (env(safe-area-inset-left) - env(safe-area-inset-right)) / 2);
+            top: calc(50% + (env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2);
+            transform: translate(-50%, -50%); border-radius: 50%; background: #fff; pointer-events: none;
+        }
+    </style>
     <script type="module" src="./js/entry.js"></script>
 </head>
 <body></body>

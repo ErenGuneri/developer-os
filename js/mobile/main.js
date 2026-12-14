@@ -6,12 +6,14 @@ import { ConstellationCamera, facingScale } from "./Constellation.js";
 import { AccentParticles } from "./AccentParticles.js";
 import { bindGestures } from "./gestures.js";
 import { defaults, minimumCount, setupLab } from "./lab.js";
+import { MobileBootSequence } from "./MobileBootSequence.js";
 
 const surface = document.querySelector("#surface");
 const canvas = surface.querySelector("canvas");
 const ctx = canvas.getContext("2d");
 const host = surface.querySelector("#levels");
 const back = document.querySelector("#back");
+const skip = document.querySelector("#skip-mobile-boot");
 const hud = document.querySelector("header");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -23,6 +25,7 @@ class MobileNetwork {
     travelPose = {};
     transitionSettings = {};
     current = new Level(root);
+    boot = new MobileBootSequence(this.current, hud, skip);
     profile = { quality: "balanced" };
     history = [];
     pointer = null;
@@ -38,8 +41,14 @@ class MobileNetwork {
             this.current.detail?.cancelGesture();
         };
         back.onclick = () => this.back();
+        skip.onclick = () => this.finishBoot();
         window.addEventListener("keydown", event => {
-            if (event.key === "Escape" && !event.repeat) this.back();
+            if (event.key !== "Escape" || event.repeat) return;
+            if (!this.boot.active) this.back();
+            else {
+                event.preventDefault();
+                this.finishBoot();
+            }
         });
         new ResizeObserver(() => this.fit()).observe(surface);
         window.addEventListener("resize", () => this.fit());
@@ -50,7 +59,10 @@ class MobileNetwork {
             this.last = null;
             this.wake();
         });
-        motion.addEventListener("change", () => this.wake());
+        motion.addEventListener("change", () => {
+            if (this.reduced && this.boot.active) this.finishBoot();
+            this.wake();
+        });
         this.status();
         this.fit();
     }
@@ -68,7 +80,39 @@ class MobileNetwork {
                 level?.resetCamera();
                 this.wake();
             }
+        }, this.boot.settings, () => {
+            if (this.reduced) return "Replay is unavailable with reduced motion.";
+            if (!this.canBoot) return "Return to a settled Constellation root to replay.";
+            document.querySelector("#toggle").click();
+            this.fit();
+            this.startBoot();
+            return "";
         });
+    }
+
+    get canBoot() {
+        return !this.boot.active && !this.history.length && !this.transition && !this.pointer &&
+            !this.current.yawVelocity && !this.current.pitchVelocity && this.settings.layout === "Constellation";
+    }
+
+    startBoot() {
+        if (this.reduced || !this.canBoot) return false;
+        this.current.resetCamera();
+        this.boot.start();
+        this.last = null;
+        this.render();
+        document.documentElement.dataset.mobileBoot = "active";
+        this.wake();
+        return true;
+    }
+
+    finishBoot() {
+        if (!this.boot.active) return;
+        const focused = this.boot.finish();
+        this.current.position(this.settings, this.reduced);
+        this.render();
+        if (focused) this.current.nodes[0].button.focus({ preventScroll: true });
+        this.wake();
     }
 
     get reduced() { return motion.matches; }
@@ -116,7 +160,7 @@ class MobileNetwork {
     }
 
     enter(node) {
-        if (this.transition || !this.current.nodes.includes(node)) return;
+        if (this.boot.active || this.transition || !this.current.nodes.includes(node)) return;
         const parent = this.current;
         parent.stopCamera();
         const child = node.branch ??= new Level(node.item, node, () => this.wake());
@@ -226,7 +270,13 @@ class MobileNetwork {
     update(dt) {
         const { activeSettings: settings, reduced, transition } = this;
         this.updateBackgroundCamera();
-        this.field.update(dt, this.pointer, settings, reduced);
+        this.field.update(this.boot.active ? Math.min(dt, 0.05) : dt, this.pointer, settings, reduced);
+        if (this.boot.active) {
+            this.current.advance(this.boot.advance(dt), settings, reduced);
+            this.current.position(settings, reduced);
+            if (reduced || this.boot.elapsed >= this.boot.settings.duration) this.finishBoot();
+            return;
+        }
         if (transition) {
             let step = transition.direction * dt;
             if (!reduced && settings.layout === "Constellation" && transition.rate !== transition.direction) {
@@ -264,9 +314,10 @@ class MobileNetwork {
         if (this.staticLeaf === this.current) return;
         this.updateBackgroundCamera();
         ctx.clearRect(0, 0, this.width, this.height);
-        this.field.draw(ctx, settings);
+        const boot = this.boot.active ? this.boot.sample() : null;
+        this.field.draw(ctx, settings, boot && !boot.gridComplete ? boot.grid : null);
         if (settings.layout === "Constellation") {
-            this.renderConstellation(settings, reduced, transition);
+            this.renderConstellation(settings, reduced, transition, boot);
             if (!transition && this.current.article && !this.field.moving) this.staticLeaf = this.current;
             return;
         }
@@ -281,13 +332,13 @@ class MobileNetwork {
         drawLevel(ctx, child, settings, reduced, null, accentParticles, orbitCamera);
     }
 
-    renderConstellation(settings, reduced, transition) {
+    renderConstellation(settings, reduced, transition, boot) {
         const { camera, accentParticles, current, travelPose } = this;
         if (!transition) {
-            camera.configure(current, settings);
-            camera.level(current);
+            camera.configure(current, settings, 0, null, boot);
+            camera.level(current, null, boot);
             drawConstellation(ctx, current, settings, reduced, this.pointer?.dragging ? null : this.pointer?.node,
-                accentParticles, camera);
+                accentParticles, camera, null, false, boot);
             return;
         }
         const { parent, child, node, progress } = transition;
@@ -314,7 +365,8 @@ class MobileNetwork {
     tick = now => {
         this.frame = 0;
         if (document.hidden) return;
-        this.update(Math.min(0.05, (now - (this.last ?? now)) / 1000));
+        const dt = (now - (this.last ?? now)) / 1000;
+        this.update(this.boot.active ? dt : Math.min(0.05, dt));
         this.render();
         const active = this.transition || this.current.nodes.length || this.field.moving ||
             (this.current.pane && this.showcase.view?.canDraw);
