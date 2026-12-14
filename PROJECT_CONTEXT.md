@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — M01.5 is ready for local composition review. Production remains on M01.4.
+Current handoff (14 December 2026) — The owner approved M01.5 and it is live at the shared root.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1105,4 +1105,6 @@ Source `7cad2097bdf929b0f64430a6deef595cebf3e5a9` published as `c717b2e38d4a09d9
 
 The shared mobile shell now floats branding and Lab over the full safe-area field. Name and node count follow the core. Its promoted node blends into a blue arrow and dotted ring near the end of the approach, with the same progress in reverse. The arrow accepts pointer and keyboard navigation through the existing reverse transition. Space Odyssey uses the leaf-only bottom-left Back, with clearance reserved for its reading layer and dock. Four-sided SVG dots replace the application CSS dotted border.
 
-Chrome 158 at DPR 2 passed 103 mobile checks and 90 reduced-motion checks. Reviewed portrait and compact landscape screenshots and sampled rotation clearance at default settings. Touch and keyboard emulation covered core tap, drag discrimination, Back, focus restoration, model yaw, vertical swipe, dock tap and recovery. The physical Safari cause and the new rendering on physical Safari remain unverified. Local review is pending and this stage was pushed to main only.
+Chrome 158 at DPR 2 passed 103 mobile checks and 90 reduced-motion checks. Reviewed portrait and compact landscape screenshots and sampled rotation clearance at default settings. Touch and keyboard emulation covered core tap, drag discrimination, Back, focus restoration, model yaw, vertical swipe, dock tap and recovery. The physical Safari cause and the new rendering on physical Safari remain unverified.
+
+The owner approved publishing source `d03318e121fb829a677b872c6c4e2877c750fe5d`. The 89-file artifact was published as `60c66ba28e488ead7afcc095034576289362a806`, a direct child of the M01.4 release. Pages reported built and the live HTTPS manifest matched exactly. Focused Chrome checks passed on the strict local artifact and live root for the mobile arrow core, Space Odyssey Back and desktop Projects showcase.

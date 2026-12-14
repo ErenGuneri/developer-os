@@ -28,7 +28,7 @@ Prompts should remain detailed and precise, but implementation workflows must be
 
 ## Current task
 
-M01.5 is ready for local owner review in `mobile-playground.html` and the unified root. Keep the full-bleed field, floating HUD and status beneath the core. Root retains its neutral symbol. Nested networks reuse the promoted node for the blue arrow core and reverse through the same camera. Leaf details keep the bottom-left Back and the existing scroll and model gestures. Application outlines use explicit SVG dots. Production deployment requires a new request.
+M01.5 was visually approved and deployed at the owner's request. Keep the full-bleed field, floating HUD and status beneath the core. Root retains its neutral symbol. Nested networks reuse the promoted node for the blue arrow core and reverse through the same camera. Leaf details keep the bottom-left Back and the existing scroll and model gestures. Application outlines use explicit SVG dots. See PROJECT_CONTEXT.md for the release record. Any future deployment requires an explicit request.
 
 M01.4 follows physical phone feedback and is approved for direct release. Keep the five new Lab controls in Reset and Copy. Packet appearance defaults are 0.12 glow intensity, 3px glow radius, 1.6px packet radius and 0.75px core. Background zoom defaults to 1.35× per depth and retraces stored anchors on Back. The native article covers the model. Touch direction locks after 9 CSS px, with horizontal yaw and native vertical scrolling. A clean docked tap returns to the showcase. Preserve desktop mouse pitch and yaw.
 
