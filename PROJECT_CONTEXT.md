@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — The owner visually approved Organic Constellation on a physical phone. M02.1 applies the approved preset and moves the Lab to the standalone playground.
+Current handoff (14 December 2026) — M02.1 is live at the canonical root with the physically approved Organic Constellation preset. The Lab lives in the standalone playground.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1128,3 +1128,5 @@ The owner approved the layout and appearance on a physical phone and authorized 
 The shared shell holds branding and the full-bleed network. The standalone playground supplies the Lab template and enables its controls. Canonical mobile starts without Lab DOM. Camera, navigation, creature detail and desktop code keep their existing behavior.
 
 Focused Chrome checks matched all 54 values against the supplied preset in both entries and after Reset and Copy. They exercised the Lab alternatives, camera reset, portrait and compact landscape HUD bounds, the Projects → Space Odyssey → Back flow and desktop Projects startup.
+
+Source `8852f1f4f291c9783a2d58c3e0af68c23c9ab078` was published as `d526a1ae930a22487956c33580ee323b945602f2`. The release integrity fixture passed. The canonical root, exact manifest and all 90 listed SHA-256 hashes matched the reviewed artifact. Focused Chrome checks passed on the strict artifact and live site. The six changed public files are limited to the mobile entry, settings, initializer, stylesheet and shells. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49373994511)
