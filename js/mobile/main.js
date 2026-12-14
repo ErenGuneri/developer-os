@@ -1,4 +1,4 @@
-import { Level, root, clamp, project } from "./network.js";
+import { Level, root, clamp, project, cameraProgress } from "./network.js";
 import { CreatureShowcase } from "../apps/projects/CreatureShowcase.js";
 import { ParticleField } from "./ParticleField.js";
 import { drawHub, drawLevel } from "./render.js";
@@ -25,7 +25,11 @@ class MobileNetwork {
 
     constructor() {
         host.append(this.current.element);
-        this.cancel = bindGestures(surface, this);
+        const cancelOrbit = bindGestures(surface, this);
+        this.cancel = () => {
+            cancelOrbit();
+            this.current.detail?.cancelGesture();
+        };
         back.onclick = () => this.back();
         window.addEventListener("keydown", event => {
             if (event.key === "Escape" && !event.repeat) this.back();
@@ -96,10 +100,11 @@ class MobileNetwork {
                 profile: this.profile, minimumCount,
                 wake: () => this.wake()
             });
+            child.detail.showcase = this.showcase;
             this.showcase.prepare();
         }
         child.layout(this.width, this.height, this.settings);
-        this.history.push({ parent, node });
+        this.history.push({ parent, node, anchorX: node.x / this.width, anchorY: node.y / this.height });
         this.current = child;
         this.start(0, 1);
     }
@@ -169,6 +174,7 @@ class MobileNetwork {
 
     update(dt) {
         const { settings, reduced, transition } = this;
+        this.updateBackgroundCamera();
         this.field.update(dt, this.pointer, settings, reduced);
         if (transition) {
             transition.progress = clamp(transition.progress +
@@ -188,11 +194,17 @@ class MobileNetwork {
         }
     }
 
+    updateBackgroundCamera() {
+        const p = this.transition ? cameraProgress(this.transition.progress, this.settings) : 1;
+        this.field.setCamera(this.history, p, this.settings.backgroundZoom);
+    }
+
     render() {
         const { settings, reduced, transition } = this;
         // The external point cloud has its own surface. Leave the settled
         // background intact while playing the creature or scrolling credits.
         if (this.staticLeaf === this.current) return;
+        this.updateBackgroundCamera();
         ctx.clearRect(0, 0, this.width, this.height);
         if (!transition) {
             this.field.draw(ctx, settings);
@@ -202,7 +214,7 @@ class MobileNetwork {
         }
         const { parent, child, node, progress } = transition;
         const camera = project(parent, child, progress, settings);
-        this.field.draw(ctx, settings, camera, parent);
+        this.field.draw(ctx, settings);
         drawLevel(ctx, parent, settings, reduced, node, camera, true);
         drawLevel(ctx, child, settings, reduced, null, camera);
     }

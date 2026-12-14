@@ -304,13 +304,13 @@ export class PointCloudCanvas {
         if (this.gpu) this.gpu.canvas.style.visibility = value;
     }
     screenToLocal(x, y, out = {}) { return containedCanvasPoint(this.canvas, this.width, this.height, x, y, out); }
-    beginDrag(event) {
-        if (!this.canDraw || this.motionPaused || event.button !== 0 || this.drag) return;
-        this.inspectCycle();
-        this.screenToLocal(event.clientX, event.clientY, this.pointer);
+    beginDrag(event, { capture = this.canvas, yawOnly = false, origin = event } = {}) {
+        if (!this.canDraw || this.motionPaused || origin.button !== 0 || this.drag) return;
+        this.screenToLocal(origin.clientX, origin.clientY, this.pointer);
         if (this.pointer.x < 0 || this.pointer.y < 0 || this.pointer.x > this.width || this.pointer.y > this.height) return;
-        try { this.canvas.setPointerCapture(event.pointerId); } catch { return; }
-        this.drag = { id: event.pointerId, x: this.pointer.x, y: this.pointer.y, time: event.timeStamp };
+        try { capture.setPointerCapture(event.pointerId); } catch { return; }
+        this.inspectCycle();
+        this.drag = { id: event.pointerId, x: this.pointer.x, y: this.pointer.y, time: origin.timeStamp, capture, yawOnly };
         if(this.settings.motionMode === "auto" && this.orientationRecovery?.settings.enabled) this.orientationRecovery.interact(true);
         this.velocity.x = this.velocity.y = 0;
         this.hovering = false;
@@ -327,7 +327,8 @@ export class PointCloudCanvas {
             return;
         }
         const drag = this.drag, gain = 3.1 / Math.min(this.width, this.height);
-        const dx = (this.pointer.y - drag.y) * gain, dy = (this.pointer.x - drag.x) * gain;
+        const dx = drag.yawOnly ? 0 : (this.pointer.y - drag.y) * gain;
+        const dy = (this.pointer.x - drag.x) * gain;
         this.orientation.x = (this.orientation.x + dx) % tau;
         this.orientation.y = (this.orientation.y + dy) % tau;
         const dt = Math.max(0.008, (event.timeStamp - drag.time) / 1000);
@@ -337,10 +338,10 @@ export class PointCloudCanvas {
     }
     endDrag(event, cancel = false) {
         if (!this.drag || event && event.pointerId !== this.drag.id) return;
-        const { id, time } = this.drag;
+        const { id, time, capture } = this.drag;
         this.drag = null;
         if(this.orientationRecovery?.dragging) { this.orientationRecovery.release(); this.velocity.x = this.velocity.y = 0; }
-        if (this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
+        if (capture.hasPointerCapture(id)) capture.releasePointerCapture(id);
         if (cancel || this.motion.matches || event?.timeStamp - time > 110) this.velocity.x = this.velocity.y = 0;
         this.invalidate();
     }

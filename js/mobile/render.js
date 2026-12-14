@@ -34,13 +34,13 @@ function link(ctx, level, node, x, y, dx, dy, settings, reduced, active, visibil
         if (d < level.core * 0.65) continue;
         const px = x + dx * d / length, py = y + dy * d / length;
         ctx.fillStyle = settings.accent;
-        ctx.globalAlpha = brightness * settings.intensity * 0.24;
-        circle(ctx, px, py, 5);
+        ctx.globalAlpha = brightness * settings.intensity * settings.packetGlowIntensity;
+        circle(ctx, px, py, settings.packetGlowRadius);
         ctx.globalAlpha = brightness * settings.intensity;
-        circle(ctx, px, py, 2.3);
+        circle(ctx, px, py, settings.packetRadius);
         ctx.fillStyle = "#fff";
         ctx.globalAlpha = brightness;
-        circle(ctx, px, py, 1.15);
+        circle(ctx, px, py, settings.packetCoreRadius);
     }
 }
 
