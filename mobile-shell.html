@@ -1,12 +1,6 @@
 <main>
         <header>
             <div class="branding"><h1>Developer OS</h1><p>by Eren Güneri</p></div>
-            <button id="toggle" aria-expanded="false" aria-controls="lab">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 7h4m4 0h10M3 17h10m4 0h4"/>
-                    <circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>
-                </svg> Lab
-            </button>
         </header>
         <section id="surface" aria-label="Mobile network">
             <canvas aria-hidden="true"></canvas>
@@ -16,13 +10,3 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l-7 7 7 7M4 12h16"/></svg>Back
         </button>
     </main>
-    <aside id="lab" aria-label="Mobile design lab" hidden>
-        <h2>Mobile design lab</h2>
-        <div class="actions">
-            <button class="ui-button" id="reset">Reset Defaults</button>
-            <button class="ui-button" id="copy">Copy Preset</button>
-        </div>
-        <p role="status" id="feedback"></p>
-        <textarea id="preset" readonly hidden aria-label="Preset JSON"></textarea>
-        <div id="controls"></div>
-    </aside>

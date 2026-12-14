@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "sourceCommit": "ad315ce137869448969868e6838e81df6be04d0c",
-  "sourceTree": "32a94c5b24f8bdf538384a8ae84c5b9c1882b9e3",
+  "sourceCommit": "8852f1f4f291c9783a2d58c3e0af68c23c9ab078",
+  "sourceTree": "00d80d8e07211c46fdd5b86dde9c6d60a6dce273",
   "transform": "disable-loopback-preview-entry-points-v1",
   "files": [
     {
@@ -91,8 +91,8 @@
     },
     {
       "path": "css/mobile-playground.css",
-      "bytes": 11524,
-      "sha256": "8d8bfa8ece9dd56ce55ef93699e81c205dd7300c590d6d3ce706f3542079d365"
+      "bytes": 11546,
+      "sha256": "217be52ad04d66e1179390c2355521842e5d081c170be3276bf38e9c73e8fa4e"
     },
     {
       "path": "css/projects.css",
@@ -346,8 +346,8 @@
     },
     {
       "path": "js/mobile/entry.js",
-      "bytes": 310,
-      "sha256": "9d9c55fd69b861b0ac2ad121821ae8d08fba7d237988f6150f649ab3656fcc8c"
+      "bytes": 620,
+      "sha256": "df6b145cb7a937384ee31877611055aad076ed1e2dccd74a2a54e0716ffb5beb"
     },
     {
       "path": "js/mobile/gestures.js",
@@ -356,13 +356,13 @@
     },
     {
       "path": "js/mobile/lab.js",
-      "bytes": 7880,
-      "sha256": "fbca00f65936313482d438b7195ff171cc0d0bf53b71944cb69522372a982a31"
+      "bytes": 7877,
+      "sha256": "aa86eca06154ca3be0bd36af7d0691dc9a98543d0a926f5a3557a91eb148a784"
     },
     {
       "path": "js/mobile/main.js",
-      "bytes": 13980,
-      "sha256": "8ec3fc103b84c76f67708db13c9d40a17a8f2217fedbf283f3c06b2e63c40216"
+      "bytes": 14005,
+      "sha256": "dd519527490d7bd44919664e36544b27ff19e8ba0502d007b2164c9a091e24e9"
     },
     {
       "path": "js/mobile/network.js",
@@ -411,13 +411,13 @@
     },
     {
       "path": "mobile-playground.html",
-      "bytes": 505,
-      "sha256": "89b4e07f8ffdf1b922c30cfdf8a03172ffeae18095ff9da996a37f7672ea77c5"
+      "bytes": 1350,
+      "sha256": "c6a355e08bcdb1a16d241e7a5d65de5cec5182d380f2ff1496afbd535e3e199d"
     },
     {
       "path": "mobile-shell.html",
-      "bytes": 1235,
-      "sha256": "7cc47b402d36bf81f3ddb8ad2b8d3f94f0158b58abb074404edf3ed4e0976989"
+      "bytes": 454,
+      "sha256": "6d53d7105fd4ac34b029b3109048126ab5ff80c18687482e35ab8560fc315fa2"
     },
     {
       "path": "vendor/three/r187/LICENSE",

@@ -10,5 +10,24 @@
     <style>html { background: #080808; }</style>
     <script type="module" src="./js/mobile/entry.js"></script>
 </head>
-<body></body>
+<body>
+    <template data-mobile-lab>
+        <button id="toggle" aria-expanded="false" aria-controls="lab">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 7h4m4 0h10M3 17h10m4 0h4"/>
+                <circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>
+            </svg> Lab
+        </button>
+        <aside id="lab" aria-label="Mobile design lab" hidden>
+            <h2>Mobile design lab</h2>
+            <div class="actions">
+                <button class="ui-button" id="reset">Reset Defaults</button>
+                <button class="ui-button" id="copy">Copy Preset</button>
+            </div>
+            <p role="status" id="feedback"></p>
+            <textarea id="preset" readonly hidden aria-label="Preset JSON"></textarea>
+            <div id="controls"></div>
+        </aside>
+    </template>
+</body>
 </html>
