@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "sourceCommit": "d6428153bec7fc7f1d05bfb5ab74956d264373a5",
-  "sourceTree": "42cf40e5a044b1e09ab6b178e5063d307754eb40",
+  "sourceCommit": "73766b3fbda2f121743345a1bf4ed5a50a8965e6",
+  "sourceTree": "fd149acb4e6b4e2576b5c2cc33e4323b5abb50d3",
   "transform": "disable-loopback-preview-entry-points-v1",
   "files": [
     {
@@ -105,9 +105,14 @@
       "sha256": "f6d71139a1e6ff7bbb66e13155d1768c7a9e218012d3b69637e2a183351fdb55"
     },
     {
+      "path": "desktop-shell.html",
+      "bytes": 636,
+      "sha256": "661777cc85d008131f55cb007d5fcd229271eded0f40fa97fc5d9cadd427ba4b"
+    },
+    {
       "path": "index.html",
-      "bytes": 2866,
-      "sha256": "e23565b486097b935642abffad38c1b619314ab6da22e2a21c876c69d4999d30"
+      "bytes": 1052,
+      "sha256": "5895fdce49e84da257d634edb698dfe96014681e17d7e7c26cc91df7e6a5c2d0"
     },
     {
       "path": "js/apps/projects/CreatureShowcase.js",
@@ -235,6 +240,11 @@
       "sha256": "3fbdc8284c86e3a8f9d964c51649519dd94c23419a5879e823f8dada20c2307c"
     },
     {
+      "path": "js/entry.js",
+      "bytes": 1104,
+      "sha256": "66413d872f109180aeddee42f747d6242b6d542f07140893174502b53a225c69"
+    },
+    {
       "path": "js/local/AnimatedGLBAssets.js",
       "bytes": 3838,
       "sha256": "4caaad1ab9f674ed9f0e6fc2661d50bd142eb4c1617bfa598a05afa8f0e9b558"
@@ -325,6 +335,11 @@
       "sha256": "41a49d552e478bd35e8f10d7ac2e819eebc7adff73cda911ac9e2a29a958fc78"
     },
     {
+      "path": "js/mobile/entry.js",
+      "bytes": 310,
+      "sha256": "9d9c55fd69b861b0ac2ad121821ae8d08fba7d237988f6150f649ab3656fcc8c"
+    },
+    {
       "path": "js/mobile/gestures.js",
       "bytes": 3837,
       "sha256": "0d98dbe346087437182c1a2adbcc513b608faba579ed0fac185b8c0e0938fccf"
@@ -348,6 +363,11 @@
       "path": "js/mobile/render.js",
       "bytes": 4126,
       "sha256": "46162cfc4eab88fb732cb92822e2ea264268d0bf91148fb3ed153b7d07c98ee3"
+    },
+    {
+      "path": "js/mountExperience.js",
+      "bytes": 750,
+      "sha256": "182f55aebbd7c725dfbcf5f8c58ea76fd21cee3bc395b2bbfa583f8467afe904"
     },
     {
       "path": "js/ui/tabs.js",
@@ -381,8 +401,13 @@
     },
     {
       "path": "mobile-playground.html",
-      "bytes": 2124,
-      "sha256": "03f7ec22e2d4fcdbf8c4bf0a5f65fa2fdded8c47558bfb3e37eab428de932338"
+      "bytes": 505,
+      "sha256": "89b4e07f8ffdf1b922c30cfdf8a03172ffeae18095ff9da996a37f7672ea77c5"
+    },
+    {
+      "path": "mobile-shell.html",
+      "bytes": 1518,
+      "sha256": "a5b52a59cc302336b606e3b596aa310b27bd0d8ef9a41e2e929d36e0aadc5482"
     },
     {
       "path": "vendor/three/r187/LICENSE",
