@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — M01.2 visually approved. M01.3 standalone public preview pushed for physical device testing. See the final release record. Wait for owner feedback before further work.
+Current handoff (14 December 2026) — Desktop OS and Mobile OS share the live root. See the final release record.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1086,3 +1086,9 @@ The owner recovered the third release using `gh api --method POST repos/ErenGune
 The 84-file artifact includes 83 allowlisted files and the manifest. Local hashes and prepare verified all bytes, including CNAME and .nojekyll which were excluded from live hash requests. Compared to release three, the nine new files accompany the earlier M01.1 optional profile and invalidation changes in CreatureShowcase and PointCloudCanvas. No M01.3 renderer or visual changes. Release integrity fixture passed. Development Chrome passed mobile 82, desktop 364 and shared showcase 56. Artifact mobile ran at DPR 1 and nested DPR 2 across six sizes, both morph directions, dock and reverse, lab reset and export fallback, reduced motion at DPR 2 and disabled WebGL at DPR 1. The first nested test overlay returned 404 for the test harness itself. Encoding its mount query fixed the harness without changing the artifact. Desktop release ran at DPR 1 and nested reduced DPR 2.
 
 Local and live emulated gestures checked momentum, interrupted entry, handoff, drag, native swipe, tap restoration and Back from dock. Live unrelated playgrounds, mobile test page and context returned 404. HTTP apex and HTTPS www redirected to HTTPS apex. No hosting changes. Pending phone checks include touch latency, safe areas, thermal behavior, clipboard permissions and real browser performance.
+
+## Mobile production integration
+
+The owner approved direct deployment at the canonical root. Startup selects Mobile OS for a coarse primary pointer at up to 1024 CSS pixels or any viewport at up to 600 CSS pixels. The choice stays fixed during the page session. Each experience loads its own shell, styles and engine. The mobile root and standalone playground reuse the same shell and initializer, including all 42 Lab controls.
+
+Source `73766b3fbda2f121743345a1bf4ed5a50a8965e6` published as `f420af28ac924183dcf019293a8606ec3010ab2a`. Pages reported built and the HTTPS manifest matched the 89-file artifact exactly. Release integrity tests passed. Chrome checked desktop and touch-emulated landscape mobile at the strict local root, nested mount and live root. Both selected only their own runtime resources, kept the URL, loaded Projects and Space Odyssey and reported no console or HTTP errors. Physical phone behavior remains unverified.

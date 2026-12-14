@@ -28,6 +28,8 @@ Prompts should remain detailed and precise, but implementation workflows must be
 
 ## Current task
 
+Desktop OS and Mobile OS now share the production root. Startup selects Mobile OS for a coarse primary pointer up to 1024 CSS pixels or any viewport up to 600 CSS pixels. Keep selection fixed for the page session and load only the selected shell, styles and engine. The standalone mobile playground reuses the mobile shell and remains available for development. See the final release record in PROJECT_CONTEXT.md.
+
 ## M01.3 — Public mobile preview, 14 December 2026
 
 The owner visually approved M01.2 at `9c1c82946521f1ac6515faafc5f97fbe59291326` and authorized this device-testing preview. [Mobile preview](https://erenguneri.com/mobile-playground.html) is direct-only with noindex and all 42 lab controls. Keep desktop at the root without routing or promotion. The explicit allowlist exception covers only mobile-playground.html, css/mobile-playground.css and seven named js/mobile modules. Preserve existing shared dependencies and desktop defaults. Wait for owner phone testing before further development. No physical device was tested.
