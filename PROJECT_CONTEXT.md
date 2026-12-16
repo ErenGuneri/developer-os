@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (16 December 2026) — The owner-approved Stage 16 follow-up is live. Two Man Job has both role models with 10,000/12,000 desktop WebGL fullscreen tiers and clearer Hacker display sampling. Projects opens at 800 × 512. Space Odyssey remains available on desktop and mobile.
+Current handoff (17 December 2026) — Two Man Job now renders 7,000 Hacker and 6,000 Infiltrator points on live mobile WebGL using the existing DOPC files. The desktop presentation keeps its 10,000/12,000 fullscreen tiers and 800 × 512 Projects opening size. Space Odyssey retains its desktop and mobile settings.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -1305,3 +1305,11 @@ Both 12,000-point DOPCs are byte-identical to the previous release at 156,008 by
 Chrome desktop emulation verified full WebGL submissions of 7,000/6,000 after both Orbit directions at 360 × 800, 390 × 844 and 430 × 932. Native emulated touch rotated the model, inspection recovered and Back returned to the Projects network. At 390 × 844, median CPU draw submission moved from 0.2/0.2 ms to 0.6/0.4 ms for Hacker/Infiltrator. Forward Orbit median CPU update/draw moved from 0.4/0.5 ms to 1.1/1.1 ms and reverse from 0.3/0.4 ms to 1.2/0.9 ms. One-time assignment moved from 2.8/2.4 ms to 7.0/5.5 ms forward/reverse. Samples use 50 settled frames and 22 early Orbit frames. These timings are from hardware WebGL in desktop Chrome with emulated mobile dimensions and input. They do not measure physical mobile FPS or GPU execution time.
 
 Six Node tests, 46 Projects, 56 Space Odyssey showcase and 55 mobile Constellation checks passed. At 390 × 844, disabled WebGL rendered 3,000 points for both roles and mode changes after forced WebGL context loss remained at or below the Canvas cap. Reduced motion rendered the 7,000-point Hacker still, with the cycle disabled and the next DOPC unfetched. Desktop 1440p still rendered 4,800 windowed and 12,000 fullscreen Hacker points, with Projects opening at 800 × 512. No model or 3D runtime request appeared before selecting the project.
+
+### Mobile density production release — 17 December 2026
+
+Source `c1b49f8255d47b87b3d9e17e4d99c37048295acd` published as `4663990844a1597ab242b39a45f1b3bc191ff1f4`, directly after `f0d4b56cc9555d97b3d4ce2283c838e4ffe3435c`. Pages completed successfully. The canonical HTTPS root returned 200, the HTTP and www redirects worked, the live manifest matched the reviewed one byte-for-byte and all 97 listed file sizes and SHA-256 hashes matched. Both DOPC hashes match the previous release. All three raw OBJ URLs returned 404. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49913321648)
+
+The committed production artifact passed mobile navigation and both Orbit endpoints at the root and under `/developer-os/`. Five interleaved 390 × 844 loopback startup pairs used `boot=off` and a disabled HTTP cache after one warm-up per build. Median shell readiness was 12.4 → 13.1 ms. Resource entries stayed at 12 and measured transfer was 86,604 → 86,669 bytes. Model and 3D runtime requests remained deferred. These are loopback measurements rather than phone load times.
+
+Live Chrome touch emulation at 390 × 844 verified 7,000/6,000 WebGL submissions with DPR 1.5, both Orbit directions, touch rotation and recovery, Back and Space Odyssey entry. Live desktop at 2560 × 1440 verified 4,800/3,600 windowed and 12,000 fullscreen for both Two Man Job roles, with an 800 × 512 Projects opening size. Physical hardware testing on a phone remains pending.
