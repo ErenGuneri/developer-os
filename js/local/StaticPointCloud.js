@@ -23,14 +23,15 @@ export function encodeStaticCloud(points) {
     return data;
 }
 
-export function decodeStaticCloud(data) {
+export function decodeStaticCloud(data, { limit = pointLimit, stablePrefixes } = {}) {
     if (data.byteLength < 8 || data.byteLength > maximumBytes) throw new RangeError("Invalid point-cloud size.");
     const view = new DataView(data);
     const count = view.getUint16(6, true);
     if (view.getUint32(0, true) !== magic || view.getUint16(4, true) !== 1 || !count ||
         data.byteLength !== 8 + count * stride) throw new TypeError("Invalid DOPC header.");
     const model = [];
-    for (let offset = 8; offset < data.byteLength; offset += stride) {
+    const end = 8 + Math.min(count, limit) * stride;
+    for (let offset = 8; offset < end; offset += stride) {
         const [x, y, z, nx, ny, nz] = Array.from({ length: 6 }, (_, axis) =>
             view.getInt16(offset + axis * 2, true) / 32767);
         const length = Math.hypot(nx, ny, nz), accent = view.getUint8(offset + 12);
@@ -43,11 +44,13 @@ export function decodeStaticCloud(data) {
     // The shared morph presenter uses the same source interface for both kinds of assets.
     return {
         model, samples: model, time: 0, moving: false,
-        seek() {}, update() {}, dispose() { model.length = 0; }
+        sampleOrder: stablePrefixes && Int32Array.from(model.keys()),
+        stablePrefixes,
+        seek() {}, update() {}, updateGeometry() {}, dispose() { model.length = 0; }
     };
 }
 
-export async function loadStaticCloud(asset, signal) {
+export async function loadStaticCloud(asset, signal, density) {
     const url = new URL(asset, document.baseURI);
     if (url.origin !== location.origin || !/\.dopc$/i.test(url.pathname)) {
         throw new TypeError("Use a local .dopc project asset.");
@@ -69,5 +72,5 @@ export async function loadStaticCloud(asset, signal) {
     } finally {
         await reader.cancel();
     }
-    return decodeStaticCloud(storage.buffer.slice(0, used));
+    return decodeStaticCloud(storage.buffer.slice(0, used), density);
 }

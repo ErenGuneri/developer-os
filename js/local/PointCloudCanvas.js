@@ -1,4 +1,4 @@
-import { asNormalizedCloud, createProjectionBuffer, pointCameraDefaults, pointLimit, projectCloud, projectedShape, sortPointDepth } from "./PointCloudProjection.js";
+import { asNormalizedCloud, createProjectionBuffer, defaultPointCapacity, pointCameraDefaults, pointLimit, projectCloud, projectedShape, sortPointDepth } from "./PointCloudProjection.js";
 import { parseOBJ, parsePointJSON, readPointFile, sampleSurface } from "./PointCloudSources.js";
 import { PointCloudRenderer } from "./PointCloudRenderer.js";
 import { containedCanvasPoint } from "./LocalCanvasDrawing.js";
@@ -166,8 +166,10 @@ export class PointCloudCanvas {
             for (const key of ["distance", "fov", "zoom", "projection", "near", "motionMode", "speed"]) delete appearance[key];
         }
         const next = validated({ ...this.settings, ...appearance });
-        if (!this.presentation) this.presentation = new PointCloudMorph(source, next);
-        else if (options.morph) this.presentation.begin(source, next, options.choreography, this.renderOrientation(), this.motion.matches, options.time);
+        if (!this.presentation) {
+            const capacity = options.capacity ?? Math.max(defaultPointCapacity, source.model.length);
+            this.presentation = new PointCloudMorph(source, next, capacity);
+        } else if (options.morph) this.presentation.begin(source, next, options.choreography, this.renderOrientation(), this.motion.matches, options.time);
         else this.presentation.adopt(source, next);
         this.animated = null;
         this.meshInspection = false;

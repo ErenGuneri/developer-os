@@ -231,6 +231,11 @@ async function integration() {
     check(overlay.disposed && view.model === initial && !view.motionPaused && view.canvas.style.visibility === "", "handoff releases the temporary pool and resumes the identical 3D model");
     check(handoff.start(), "handoff repeatable");
     handoff.cancel(); check(!handoff.view && !view.motionPaused, "handoff interrupts cleanly");
+    view.setModel(proceduralCloud("torus", 12000));
+    view.configure({ count: 12000 });
+    check(view.snapshot().points.length === 12000 && handoff.start() && handoff.shape.points.length === 8000,
+        "A 12,000-point 3D source uses the existing 8,000-point 2D handoff budget");
+    handoff.cancel();
 }
 
 export function benchmarkPointCloud() {

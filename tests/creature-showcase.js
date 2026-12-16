@@ -18,9 +18,9 @@ async function asynchronousChecks(){
     let release;const gate=new Promise(r=>release=r),prepare=sc.prepared.bind(sc);
     sc.prepared=async key=>{await gate;return prepare(key);};
     pi.network.nodes.get("space-odyssey").button.click();await wait(()=>sc.modules);
-    doc.querySelectorAll(".projects-view")[1].click();pi.explorer.element.querySelectorAll(".projects-row")[1].click();release();
+    doc.querySelectorAll(".projects-view")[1].click();pi.explorer.element.querySelectorAll(".projects-row")[2].click();release();
     await wait(()=>!sc.loading);
-    check(!sc.view&&doc.querySelector(".projects-intro h3").textContent==="Two Man Job","navigation invalidates an obsolete asynchronous load without replacing unrelated content");
+    check(!sc.view&&doc.querySelector(".projects-intro h3").textContent==="HANG OUT","navigation invalidates an obsolete asynchronous load without replacing unrelated content");
     pi.explorer.element.querySelectorAll(".projects-row")[0].click();await wait(()=>sc.phase==="model");
     check(sc.host.querySelectorAll("canvas.projects-creature-canvas").length===1,"return after a stale load creates exactly one presentation canvas");sc.dispose();
     await load();sc.prepared=async()=>{throw Error("Simulated unavailable asset");};
@@ -34,9 +34,12 @@ try {
     const resources=()=>iframe.contentWindow.performance.getEntriesByType("resource").filter(p=>/\.glb|three\.module/.test(p.name));
     check(!resources().length&&!sc.view,"desktop and Network overview allocate no GLB, Three module, or creature renderer");
     check(pi.network.nodes.get("space-odyssey").artwork.querySelectorAll("circle").length===320,"Network has a lightweight recognizable baked creature representation");
-    pi.network.nodes.get("two-man-job").button.click();await wait(()=>!pi.camera.active);
+    pi.network.nodes.get("hang-out").button.click();await wait(()=>!pi.camera.active);
     check(!resources().length&&!sc.view,"unrelated project detail never initializes animated rendering");
     doc.querySelector(".projects-back").click();await wait(()=>!pi.camera.active&&!pi.state.networkDetail);
+    const {boot}=await iframe.contentWindow.eval(`import(${JSON.stringify(new URL("../js/main.js",import.meta.url).href)})`);
+    const entry=boot.connections.manager.stack.find(e=>e.preview.panel.id==="app-projects");
+    entry.preview.resizeTo(640,410);
     pi.network.nodes.get("space-odyssey").button.click();
     check(doc.querySelector(".projects-intro h3").textContent==="Space Odyssey","project content becomes available without waiting for creature preparation");
     if(!iframe.contentWindow.matchMedia("(prefers-reduced-motion: reduce)").matches){
@@ -51,8 +54,6 @@ try {
     check(v.cycleInteraction==="temporary"&&v.orientationRecovery.settings.idleDelay===2,"production opts into temporary inspection and the existing Auto Return");
     const pool=v.model,source=v.animated,reduced=v.motion.matches;
     advance=sc.update.bind(sc);sc.update=()=>{};
-    const {boot}=await iframe.contentWindow.eval(`import(${JSON.stringify(new URL("../js/main.js",import.meta.url).href)})`);
-    const entry=boot.connections.manager.stack.find(e=>e.preview.panel.id==="app-projects");
     const resize=async(width,height,expected)=>{
         entry.preview.moveTo(entry.preview.workspace.x+17,entry.preview.workspace.y+17);
         entry.preview.resizeTo(width,height);

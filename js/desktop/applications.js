@@ -11,7 +11,7 @@ function createPlaceholder() {
 
 export const applications = [
     {
-        id: "projects", title: "Projects", width: 640, height: 410,
+        id: "projects", title: "Projects", width: 800, height: 512, exactOpeningHeight: true,
         createContent: createProjectsApplication, updateContent: updateProjectsApplication
     },
     { id: "about", title: "About Me", width: 470, height: 330 },

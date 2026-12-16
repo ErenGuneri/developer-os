@@ -1,11 +1,12 @@
-export const pointLimit = 8000;
+export const pointLimit = 12000;
+export const defaultPointCapacity = 8000;
 const normalized = new WeakSet();
 const coordinateLimit = 1e9;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export const validCoordinate = value => Number.isFinite(value) && Math.abs(value) <= coordinateLimit;
 
 export function normalizeCloud(raw) {
-    if (!Array.isArray(raw) || !raw.length || raw.length > pointLimit) throw new RangeError("Use 1–8000 points.");
+    if (!Array.isArray(raw) || !raw.length || raw.length > pointLimit) throw new RangeError(`Use 1–${pointLimit} points.`);
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     for (const point of raw) {
         const xyz = [point?.x, point?.y, point?.z];

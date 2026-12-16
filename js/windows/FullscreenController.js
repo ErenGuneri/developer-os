@@ -104,7 +104,8 @@ export class FullscreenController {
         }
         this.target = 1;
         const g = this.original;
-        const width = g.columns * g.spacing, height = g.rows * g.spacing;
+        const width = g.columns * g.spacing;
+        const { height } = g;
         const duration = immediate ? 0 : this.settings.duration;
         const easing = createFullscreenEasing(this.settings.acceleration, this.settings.deceleration);
         this.camera.animateTo({ x: g.x + width / 2, y: g.y + height / 2,
@@ -141,7 +142,8 @@ export class FullscreenController {
         if (!this.progress && !this.target) { this.finishRestore(); return; }
         const entry = this.entry, preview = entry.preview, g = this.original;
         const camera = this.camera;
-        const width = g.columns * g.spacing, height = g.rows * g.spacing;
+        const width = g.columns * g.spacing;
+        const { height } = g;
         const point = camera.worldToScreen(g.x, g.y, this.startPoint);
         const morph = this.progress;
         const rect = this.frameRect;
@@ -216,7 +218,7 @@ export class FullscreenController {
             const position = { x: particle.targetX, y: particle.targetY };
             positions.set(particle, position);
             return { particle, position, u: (particle.targetX - g.x) / (g.columns * g.spacing),
-                v: (particle.targetY - g.y) / (g.rows * g.spacing) };
+                v: (particle.targetY - g.y) / g.height };
         });
         layer.renderPositions = positions;
         return { slots, layer, previous, shape, paused };

@@ -1,4 +1,5 @@
 import { PointCloudCanvas, pointCloudSettings } from "./PointCloudCanvas.js";
+import { pointLimit } from "./PointCloudProjection.js";
 import { proceduralCloud } from "./PointCloudSources.js";
 import { PointCloudHandoff } from "./PointCloudHandoff.js";
 import { animatedModelControls } from "./animatedModelControls.js";
@@ -10,7 +11,7 @@ const cameraFields = [
     ["motionMode", "Motion", ["manual", "auto", "follow"]], ["speed", "Rotation speed (rad/s)", 0, 3, 0.05]
 ];
 const appearanceFields = [
-    ["count", "Point budget", 100, 8000, 100], ["radius", "Radius (px)", 0.2, 4, 0.05],
+    ["count", "Point budget", 100, pointLimit, 100], ["radius", "Radius (px)", 0.2, 4, 0.05],
     ["baseColor", "Base color", "color"], ["accentColor", "Accent color", "color"],
     ["brightness", "Brightness", 0, 2, 0.05], ["opacity", "Opacity", 0, 1, 0.01],
     ["glowIntensity", "Glow intensity", 0, 1, 0.01], ["glowRadius", "Glow radius (px)", 0, 16, 0.5],

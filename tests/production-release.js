@@ -26,6 +26,7 @@ try{
         settings.intervalSeconds===0.015&&settings.targetsPerPass===128&&settings.replacementsPerPass===32&&
         settings.maxConcurrentReplacements===64&&settings.fadeInSeconds===0.05,'release uses approved Sequential + Fast Settled recruitment');
     launcher.click();await wait(()=>!doc.querySelector('#app-projects').inert&&entry.preview.opacity===1);
+    check(entry.preview.panel.offsetWidth===800&&entry.preview.panel.offsetHeight===512,'released Projects opens at 800 × 512');
     const shape=boot.engine.shapes.get('app-projects');
     check(Boolean(shape?.settledRecruitment),'the released Projects window initializes Settled on open');
     const connection=boot.connections.entries.find(item=>item.windowEntry===entry);
@@ -39,6 +40,7 @@ try{
         minimizedMembers.every((particle,i)=>particle===outlineMembers[i]),'released launcher toggle minimizes and keeps its particle outline');
     launcher.click();await wait(()=>!entry.minimized&&!doc.querySelector('#app-projects').inert&&entry.preview.opacity===1);
     check(manager.stack.filter(item=>item.launcher===launcher).length===1,'released launcher restores the same Projects window');
+    entry.preview.resizeTo(640,410);
     pi.network.nodes.get('space-odyssey').button.click();
     await wait(()=>pi.showcase.phase==='model','released Space Odyssey source and handoff load');
     const sc=pi.showcase,v=sc.view,pool=v.model,reduced=v.motion.matches;
@@ -80,7 +82,9 @@ try{
     check(resourcePaths().filter(p=>p.endsWith('.glb')).length=== (reduced?1:2),'release assets load from the local production tree');
     check(!win.__releaseErrors?.length,'no released page runtime/console errors');
     const manifest=await (await fetch(prefix+'/RELEASE.json')).json();
-    check(manifest.sourceCommit.length===40&&manifest.files.length===95,'release records its exact source and reviewed file set');
+    check(manifest.sourceCommit.length===40&&manifest.files.length===97&&
+        ['hacker','infiltrator'].every(id=>manifest.files.some(file=>file.path===`assets/models/two-man-job/${id}.dopc`&&file.bytes===156008)),
+        'release records its exact source and both reviewed Two Man Job models');
     check(!doc.querySelector('[href*="mobile-playground"]') && (await fetch(prefix+'/mobile-playground.html')).ok,'direct mobile preview without desktop promotion');
     for(const file of ['CNAME','.nojekyll','THIRD_PARTY_ASSETS.md','vendor/three/r187/LICENSE','assets/models/space-odyssey/README.md'])check((await fetch(prefix+'/'+file)).ok,`production includes ${file}`);
     for(const file of ['tests/projects.html','point-cloud-playground.html','PROJECT_CONTEXT.md','AGENTS.md','scripts/release.mjs'])check((await fetch(prefix+'/'+file)).status===404,`production excludes ${file}`);

@@ -28,7 +28,7 @@ Prompts should remain detailed and precise, but implementation workflows must be
 
 ## Current task
 
-Stage 16 adds Space Odyssey content and the reusable static project showcase on development `main`. Write portfolio contributions in natural first-person English. Preserve branding, metadata, legal notices, third-party creator names and license attribution. Keep Two Man Job’s existing visible presentation until the owner supplies the real models. See PROJECT_CONTEXT.md for the conversion and registry procedure. Stage 16 awaits owner visual review before publication.
+Stage 16 publishes Space Odyssey content and the reusable static project showcase. Its owner-approved follow-up adds the Two Man Job role models, 10,000/12,000 desktop WebGL fullscreen tiers and an 800 × 512 Projects opening size. Preserve the original windowed and mobile budgets, Canvas fallback, the Hacker-specific weighted samples and the existing Space Odyssey settings. Keep raw OBJ assets local. See PROJECT_CONTEXT.md for the conversion, validation and release record. Write portfolio contributions in natural first-person English and preserve branding, metadata and license attribution.
 
 Stage 15 is live from source `596ab77` and publishing commit `e7ba695` after owner approval. Keep the root's mobile-only resource hints, parallel engine/shell loading, and Space Odyssey activation boundary. The release build uses the pinned esbuild dependency from `npm ci` to bundle the mobile engine's static graph from reviewed Git blobs. Live Preview serves the modular source directly. Validate the artifact at the root and nested path. Physical-phone validation is pending, and future production releases require explicit authorization.
 

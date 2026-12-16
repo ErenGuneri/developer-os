@@ -11,6 +11,7 @@ export const localParticleSettings = {
     stiffness: 180, damping: 24, duration: 0.4, padding: 24,
     background: "#080808", grid: false, interactive: false, pointerRadius: 48, pointerStrength: 7
 };
+export const localParticleLimit = 8000;
 
 const unowned = Object.freeze({ has: () => false });
 function morton(x, y) {
@@ -59,7 +60,7 @@ export class LocalParticleCanvas {
             const rgb = parseVisualColor(s[key]);
             if (Array.isArray(s[key])) s[key] = `rgb(${rgb.join(", ")})`;
         }
-        const ranges = { count: [8, 8000], density: [0.01, 1], radius: [0.2, 8], opacity: [0, 1], brightness: [0, 4],
+        const ranges = { count: [8, localParticleLimit], density: [0.01, 1], radius: [0.2, 8], opacity: [0, 1], brightness: [0, 4],
             glowIntensity: [0, 1], glowRadius: [0, 32], stiffness: [1, 600], damping: [1, 80], duration: [0, 5], padding: [0, 200],
             pointerRadius: [1, 200], pointerStrength: [0, 40] };
         for (const [key, [min, max]] of Object.entries(ranges)) if (!Number.isFinite(s[key]) || s[key] < min || s[key] > max) throw new RangeError(`Invalid local particle ${key}.`);

@@ -8,3 +8,7 @@
 
 # Local development dependency for the production bundle
 /node_modules/
+
+# Local Two Man Job model sources and material libraries
+/assets/models/two-man-job/*.obj
+/assets/models/two-man-job/*.mtl

@@ -176,7 +176,7 @@ export class ConnectionLines {
             // CSS-pixel model as the panel; no window DOM reads during gestures.
             const geometry = preview.geometry;
             const x = this.offsetX + geometry.x;
-            const y = this.offsetY + geometry.y + geometry.rows * geometry.spacing / 2;
+            const y = this.offsetY + geometry.y + geometry.height / 2;
             if (!entry.route || entry.x !== x || entry.y !== y || entry.sx !== origin.x || entry.sy !== origin.y) {
                 entry.x = x; entry.y = y; entry.sx = origin.x; entry.sy = origin.y;
                 entry.route = createConnectionRoute(origin.x, origin.y, x, y, settings.style, settings.horizontalLead);

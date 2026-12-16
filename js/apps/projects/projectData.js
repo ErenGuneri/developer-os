@@ -24,6 +24,21 @@ export const projects = Object.freeze([
     { id: "space-odyssey", title: "Space Odyssey", symbol: "orbit",
         readContent: () => import("./spaceOdysseyContent.js").then(module => module.spaceOdysseyContent),
         visual: Object.freeze({ artwork2D: "lumiraptor", pointCloud: null, settings: null, showcase: "creatures" }) },
-    { id: "two-man-job", title: "Two Man Job", symbol: "pair" },
+    { id: "two-man-job", title: "Two Man Job", symbol: "pair",
+        visual: Object.freeze({
+            ...provisional.visual,
+            showcase: {
+                type: "static",
+                adaptiveFullscreenDensity: true,
+                orientation: [0.48, 0.12, 0],
+                zoom: 1.43,
+                rotationSpeed: 0.35,
+                appearance: { baseColor: "#2585ff", accentColor: "#2585ff", brightness: 1.25 },
+                models: [
+                    { id: "hacker", asset: "./assets/models/two-man-job/hacker.dopc", count: 4800 },
+                    { id: "infiltrator", asset: "./assets/models/two-man-job/infiltrator.dopc", count: 3600 }
+                ]
+            }
+        }) },
     { id: "hang-out", title: "HANG OUT", symbol: "lattice" }
 ].map(project => Object.freeze({ ...provisional, ...project })));

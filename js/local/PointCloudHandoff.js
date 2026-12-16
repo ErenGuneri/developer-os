@@ -1,4 +1,4 @@
-import { LocalParticleCanvas } from "./LocalParticleCanvas.js";
+import { LocalParticleCanvas, localParticleLimit } from "./LocalParticleCanvas.js";
 import { proceduralShape } from "./ShapeSources.js";
 import { localParticleScheduler } from "./LocalParticleScheduler.js";
 
@@ -14,6 +14,11 @@ export class PointCloudHandoff {
         cloud.stopMovement();
         const shape = cloud.snapshot();
         if (!shape.points.length) return false;
+        if (shape.points.length > localParticleLimit) {
+            const projected = shape.points;
+            shape.points = Array.from({ length: localParticleLimit }, (_, i) =>
+                projected[Math.floor(i * projected.length / localParticleLimit)]);
+        }
         const canvas = document.createElement("canvas");
         canvas.className = "point-cloud-canvas cloud-handoff";
         canvas.setAttribute("aria-hidden", "true");

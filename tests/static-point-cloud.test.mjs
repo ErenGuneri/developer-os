@@ -9,6 +9,7 @@ import { decodeStaticCloud, encodeStaticCloud, loadStaticCloud } from "../js/loc
 import { parseOBJ, sampleSurface } from "../js/local/PointCloudSources.js";
 import { PointCloudMorph, orbit3DDefaults } from "../js/local/PointCloudMorph.js";
 import { pointCloudSettings } from "../js/local/PointCloudCanvas.js";
+import { pointLimit } from "../js/local/PointCloudProjection.js";
 import { AnimatedModelCycle } from "../js/local/AnimatedModelCycle.js";
 
 const fixture = new URL("./fixtures/beacon.obj", import.meta.url);
@@ -86,7 +87,7 @@ test("runtime point asset loading handles malformed, missing, oversized and canc
         signal?.throwIfAborted();
         if (url.pathname.endsWith("/ok.dopc")) return new Response(model);
         if (url.pathname.endsWith("/invalid.dopc")) return new Response(model.slice(0, 8));
-        if (url.pathname.endsWith("/large.dopc")) return new Response(new Uint8Array(150000));
+        if (url.pathname.endsWith("/large.dopc")) return new Response(new Uint8Array(8 + pointLimit * 13 + 1));
         return new Response(null, { status: 404 });
     });
     assert.equal((await loadStaticCloud("./ok.dopc")).model.length, 12);
@@ -128,4 +129,31 @@ test("static sources use the same bounded Orbit pool and data-driven cycle order
     solo.select("solo");
     solo.configure({ enabled: true });
     assert.equal(solo.enabled, false);
+});
+
+test("static density changes retain the approved prefix after a full-density Orbit", async () => {
+    const windowCount = 4800, otherWindowCount = 3600, middleCount = 10000;
+    const data = encodeStaticCloud(await source(pointLimit));
+    assert.equal(data.byteLength, 156008);
+    const a = decodeStaticCloud(encodeStaticCloud(await source(pointLimit)), { stablePrefixes: [windowCount, middleCount] });
+    const b = decodeStaticCloud(data, { stablePrefixes: [otherWindowCount, middleCount] });
+    const settings = { ...pointCloudSettings, count: windowCount };
+    const pool = new PointCloudMorph(a, settings);
+    const xyz = points => points.map(({ x, y, z }) => [x, y, z]);
+    const windowed = xyz(pool.model.slice(0, windowCount));
+    const fullscreen = { ...settings, count: pointLimit };
+    pool.sync(fullscreen);
+    assert.deepEqual(xyz(pool.model.slice(0, windowCount)), windowed);
+    pool.begin(b, fullscreen);
+    pool.update(0, fullscreen, true);
+    const morphed = xyz(pool.model);
+    pool.sync({ ...settings, count: middleCount });
+    assert.deepEqual(xyz(pool.model.slice(0, middleCount)), morphed.slice(0, middleCount));
+    const mobile = decodeStaticCloud(data, { limit: otherWindowCount });
+    pool.sync({ ...settings, count: otherWindowCount });
+    assert.deepEqual(xyz(pool.model.slice(0, otherWindowCount)).sort(), xyz(mobile.model).sort());
+    pool.sync(fullscreen);
+    assert.deepEqual(xyz(pool.model), morphed);
+    assert.throws(() => new PointCloudMorph(a, fullscreen, pointLimit + 1), /capacity/i);
+    pool.dispose();
 });

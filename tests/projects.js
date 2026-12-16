@@ -71,8 +71,8 @@ try {
         && !panel.querySelector(".application-placeholder"), "Only the production Projects launcher replaces its placeholder");
     launcher.click();
     await waitFor(() => !panel.inert, "Projects opens");
-    check(panel.offsetWidth === 640 && panel.offsetHeight === 410
-        && panel.parentElement.querySelector("canvas").width > 0, "The original 640 × 410 ParticleWindow and border are used");
+    check(panel.offsetWidth === 800 && panel.offsetHeight === 512
+        && panel.parentElement.querySelector("canvas").width > 0, "Projects opens at 800 × 512 with a particle border");
     check(view() === "network" && !network.hidden && detail.hidden && explorer.hidden && back.hidden,
         "Network is the normal initial view");
     check(nodes.length === 3 && nodes.every(node => node.type === "button") && separate([...nodes, get(".projects-hub")])
@@ -149,6 +149,7 @@ try {
     const heroBox = sourceArt.getBoundingClientRect();
     back.click();
     if (!reduced) {
+        await waitFor(() => world().contains(sourceArt), "Point cloud hands back to the network symbol");
         check(world().contains(sourceArt) && cameraMatrix().a > 1 && sameBox(heroBox, sourceArt.getBoundingClientRect()),
             "Reverse begins at the matching zoomed-in view of the same artwork");
         await waitFor(() => cameraMatrix().a > 1.02 && cameraMatrix().a < 1.4, "Camera retreats towards the original graph");
@@ -163,8 +164,8 @@ try {
         && heading() === "Two Man Job" && gallery.getAttribute("aria-selected") === "true", "Explorer shares selection and the active tab");
     check(overflowFree(explorer) && overflowFree(detail) && css(get(".projects-workspace")).gridTemplateColumns.split(" ").length === 2,
         "Explorer fits the normal window in two columns");
-    check(heroPosition().bottom <= scroller.getBoundingClientRect().top + 1,
-        "Explorer reflows the narrower shared detail beside its sidebar");
+    check(closeTo(heroPosition().right, scroller.getBoundingClientRect().left),
+        "Explorer fits side-by-side detail at the new default width");
     rows[2].focus();
     rows[2].click();
     check(heading() === "HANG OUT" && get(".projects-detail") === detail && rows[2].hasAttribute("aria-current"),
@@ -204,7 +205,8 @@ try {
     check(heading() === "HANG OUT" && !explorer.hidden && panel.clientWidth > 1000, "Fullscreen uses the same Projects state");
     action("maximize");
     await waitFor(() => !panel.hasAttribute("data-fullscreen"), "Projects exits fullscreen");
-    check(scroller.scrollTop === scroll && panel.offsetWidth === 640, "Fullscreen restore returns to the original detail scroll and size");
+    check(scroller.scrollTop === scroll && panel.offsetWidth === 800 && panel.offsetHeight === 512,
+        "Fullscreen restore returns to the original detail scroll and size");
 
     frame.style.width = "390px";
     frame.style.height = "750px";
