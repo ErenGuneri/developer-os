@@ -211,7 +211,7 @@
 .projects-intro h3 { inline-size: fit-content; font-size: clamp(1.25rem, 4cqw, 2.25rem); }
 .projects-intro h3.projects-pointer-focus:focus { outline: none; }
 .projects-intro p, .projects-tab-content, .projects-gallery figcaption { color: var(--app-secondary); }
-.projects-metadata { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.9rem; }
+.projects-metadata { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 0.25rem 0.9rem; overflow-wrap: anywhere; }
 .projects-metadata dt { color: var(--app-muted); }
 .projects-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .projects-app .ui-tabs { gap: 0 0.35rem; }

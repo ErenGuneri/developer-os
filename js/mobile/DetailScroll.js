@@ -19,7 +19,7 @@ export class DetailScroll {
             <div class="reading-backdrop"></div>
             <div class="story-heading">
                 <div class="story-index"></div>
-                <button type="button" class="story-jump" aria-controls="model-credits">
+                <button type="button" class="story-jump" aria-controls="project-reading">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>
                 </button>
             </div>
@@ -36,32 +36,15 @@ export class DetailScroll {
         ]));
         article.classList.add("story");
         article.tabIndex = 0;
-        article.id = "model-credits";
-        article.setAttribute("aria-label", item.title + " credits");
-        article.innerHTML = '<div class="story-track"><div class="story-copy"><h3>Credits</h3></div></div>';
+        article.id = "project-reading";
+        article.setAttribute("aria-label", item.title + " project details");
+        article.innerHTML = '<div class="story-track"><div class="story-copy"></div></div>';
         this.track = article.firstElementChild;
         this.copy = this.track.firstElementChild;
-        for (const credit of item.credits) {
-            const section = document.createElement("section");
-            const text = document.createElement("p");
-            // Keep the registry's attribution and links. Promote the subject
-            // of each creature credit to a heading if the record has one.
-            const parts = /^(Lumiraptor|Skywhale) (?:— |is )(.+)$/.exec(credit.text);
-            if (parts) {
-                const name = document.createElement("h4");
-                name.textContent = parts[1];
-                section.append(name);
-                text.textContent = parts[2][0].toUpperCase() + parts[2].slice(1);
-            } else text.textContent = credit.text;
-            section.append(text);
-            this.copy.append(section);
-            for (const link of credit.links ?? []) {
-                const anchor = document.createElement("a");
-                anchor.textContent = link.label;
-                anchor.href = link.url;
-                section.append(anchor);
-            }
-        }
+        Promise.all([import("../apps/projects/ProjectContent.js"), item.readContent?.()]).then(([content, details]) => {
+            this.unloadVideos = () => content.unloadProjectVideos(this.copy);
+            content.fillReading(this.copy, { ...item, ...details });
+        }).catch(() => {});
         this.layer.append(article);
         element.append(this.pane, this.layer);
 
@@ -138,6 +121,7 @@ export class DetailScroll {
     }
 
     stopScroll() {
+        this.unloadVideos?.();
         this.cancelGesture();
         const { article } = this.level;
         article.scrollTo({ top: article.scrollTop, behavior: "instant" });
@@ -243,7 +227,7 @@ export class DetailScroll {
         this.shade = s.backdrop * (0.89 + p * 0.11);
         this.backdrop.style.opacity = this.shade;
         const returning = progress > 0.5;
-        this.jump.setAttribute("aria-label", returning ? "Return to showcase" : "Read credits");
+        this.jump.setAttribute("aria-label", returning ? "Return to showcase" : "Read project details");
         this.jump.style.rotate = (180 * p) + "deg";
     }
 }

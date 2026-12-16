@@ -156,16 +156,26 @@ export class PointCloudCanvas {
         } finally { if (this.loadController === controller) this.loadController = null; }
     }
     // A production owner may retain two prepared, inactive sources between cycles.
-    presentAnimated(animated,options,PointCloudMorph) {
-            const appearance={...options.appearance};
-            if(options.morph&&this.presentation)for(const key of ["distance","fov","zoom","projection","near","motionMode","speed"])delete appearance[key];
-            const next=validated({...this.settings,...appearance});
-            if(!this.presentation) this.presentation=new PointCloudMorph(animated,next);
-            else if(options.morph) this.presentation.begin(animated,next,options.choreography,this.renderOrientation(),this.motion.matches,options.time);
-            else this.presentation.adopt(animated,next);
-            this.animated = animated; this.meshInspection = false; this.model = this.presentation.model; this.settings=next;
-            this.frames.reset(); this.buffer.records.length = this.buffer.visible.length = 0;
-            this.invalidate();
+    presentAnimated(animated, options, PointCloudMorph) {
+        this.presentSource(animated, options, PointCloudMorph);
+        this.animated = animated;
+    }
+    presentSource(source, options, PointCloudMorph) {
+        const appearance = { ...options.appearance };
+        if (options.morph && this.presentation) {
+            for (const key of ["distance", "fov", "zoom", "projection", "near", "motionMode", "speed"]) delete appearance[key];
+        }
+        const next = validated({ ...this.settings, ...appearance });
+        if (!this.presentation) this.presentation = new PointCloudMorph(source, next);
+        else if (options.morph) this.presentation.begin(source, next, options.choreography, this.renderOrientation(), this.motion.matches, options.time);
+        else this.presentation.adopt(source, next);
+        this.animated = null;
+        this.meshInspection = false;
+        this.model = this.presentation.model;
+        this.settings = next;
+        this.frames.reset();
+        this.buffer.records.length = this.buffer.visible.length = 0;
+        this.invalidate();
     }
     releaseAnimated() {
         if(this.presentation)this.presentation.dispose();else this.animated?.dispose();

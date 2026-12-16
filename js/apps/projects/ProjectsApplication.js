@@ -1,4 +1,4 @@
-import { projects } from "./projectData.js";
+import { hasStaticShowcase, projects } from "./projectData.js";
 import { createProjectNetwork } from "./ProjectNetwork.js";
 import { createProjectExplorer } from "./ProjectExplorer.js";
 import { createProjectDetail } from "./ProjectDetail.js";
@@ -47,6 +47,7 @@ export function createProjectsApplication() {
     workspace.append(network.element, explorer.element, detail.element);
     const camera = new ProjectNetworkCamera(workspace, network, detail, finishNavigation);
     const showcase = new CreatureShowcase(detail.hero.parentElement);
+    let staticShowcase, staticPending;
     projectsInstances.set(element,{state,detail,network,explorer,camera,showcase});
 
     const viewButtons = new Map();
@@ -67,7 +68,10 @@ export function createProjectsApplication() {
         if (!state.networkDetail) return;
         if (!camera.active) saveScroll();
         workspace.classList.add("is-artwork-moving");
-        showcase.returnToNetwork(()=>{workspace.classList.remove("is-artwork-moving");state.networkDetail = false;navigate(false);});
+        const finish = () => {workspace.classList.remove("is-artwork-moving");state.networkDetail = false;navigate(false);};
+        const active = hasStaticShowcase(state.selected) ? staticShowcase : showcase;
+        if (active) active.returnToNetwork(finish);
+        else finish();
     });
 
     function scrollKey() { return `${state.selected.id}/${state.tab}`; }
@@ -93,6 +97,8 @@ export function createProjectsApplication() {
 
     function setProject(project) {
         if (state.selected === project) return;
+        staticShowcase?.dispose();
+        staticShowcase = staticPending = null;
         state.selected = project;
         detail.show(project);
     }
@@ -107,6 +113,7 @@ export function createProjectsApplication() {
 
     function navigate(forward) {
         if(forward&&state.selected.visual.showcase==="creatures")showcase.prepare();
+        if (forward && hasStaticShowcase(state.selected)) prepareStatic();
         if (reducedMotion.matches) {
             finishNavigation(forward, true);
             return;
@@ -124,6 +131,23 @@ export function createProjectsApplication() {
         if (!camera.active && forward) restoreScroll();
         if (!camera.start(network.nodes.get(state.selected.id), forward)) {
             finishNavigation(forward);
+        }
+    }
+
+    async function prepareStatic() {
+        const project = state.selected;
+        if (staticShowcase || staticPending === project) return;
+        staticPending = project;
+        try {
+            const { StaticShowcase } = await import("./StaticShowcase.js");
+            if (state.selected !== project || (state.view === "network" && !state.networkDetail)) return;
+            staticShowcase = new StaticShowcase(detail.hero.parentElement, project);
+            if (camera.active) staticShowcase.prepare();
+            else staticShowcase.context(project, true, network.nodes.get(project.id).artwork);
+        } catch {
+            // The project symbol remains available if the optional adapter cannot start.
+        } finally {
+            if (staticPending === project) staticPending = null;
         }
     }
 
@@ -150,10 +174,14 @@ export function createProjectsApplication() {
         network.element.hidden = !inNetwork || state.networkDetail;
         explorer.element.hidden = inNetwork;
         detail.element.hidden = !showDetail;
+        detail.setActive(showDetail);
         back.hidden = !inNetwork || !state.networkDetail;
         network.select(state.selected.id);
         explorer.select(state.selected.id);
-        showcase.context(state.selected,showDetail,network.nodes.get(state.selected.id).artwork);
+        const artwork = network.nodes.get(state.selected.id).artwork;
+        showcase.context(state.selected,showDetail,artwork);
+        if (staticShowcase) staticShowcase.context(state.selected, showDetail, artwork);
+        else if (showDetail && hasStaticShowcase(state.selected)) prepareStatic();
     }
 
     detail.show(state.selected);
@@ -162,6 +190,7 @@ export function createProjectsApplication() {
         if (camera.active) camera.update(dt, reducedMotion.matches);
         else if (!network.element.hidden) network.update(dt, reducedMotion.matches);
         showcase.update(dt);
+        staticShowcase?.update(dt);
     });
     // The desktop creates content while its window is hidden. Read only the first usable size.
     const initialSize = new ResizeObserver(([entry]) => {

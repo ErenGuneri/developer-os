@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "sourceCommit": "596ab77429d319442463f29f6c9be5dd9b7ef751",
-  "sourceTree": "c24a13ff84b33880e0eb9c15cbd960985b7c95f6",
+  "sourceCommit": "b01163419e10c936c17a754b9d1593d3b00fc007",
+  "sourceTree": "27fff039dc26f5e9f98ebbb344329b3e7a77dc89",
   "transform": "disable-loopback-preview-entry-points-v1+bundle-mobile-engine-v1",
   "files": [
     {
@@ -81,8 +81,8 @@
     },
     {
       "path": "css/application-ui.css",
-      "bytes": 11054,
-      "sha256": "c94832568fa21305aee67de109f2e52b17945bacbe198e7b7041b336807d0e59"
+      "bytes": 11889,
+      "sha256": "54519b433b7dd8f178dacbf9dda6b54622af0fb272c5e49fd9e851a1e8c98c6c"
     },
     {
       "path": "css/desktop.css",
@@ -91,13 +91,13 @@
     },
     {
       "path": "css/mobile-playground.css",
-      "bytes": 12213,
-      "sha256": "ebf27354ed6e7ee5659dc771cfbe72652e19c2517b864a85d6d4ad38cba545e0"
+      "bytes": 12699,
+      "sha256": "57664d45dec8f8b77fe290d5e3e640d6cc0feb8697d231f295128ccdb19f1f92"
     },
     {
       "path": "css/projects.css",
-      "bytes": 11219,
-      "sha256": "0c6f44f38fd0bf7d7802e9fd236b9945d9cfe412967a9098b8c3fa752fc2b663"
+      "bytes": 11266,
+      "sha256": "209eac848aedb81dd27dc8f037e168025579f77309dff6005b3ff026aa092436"
     },
     {
       "path": "css/style.css",
@@ -116,8 +116,8 @@
     },
     {
       "path": "js/apps/projects/CreatureShowcase.js",
-      "bytes": 12345,
-      "sha256": "1f8146b8e40ca37eb1690bba428f64329691db5bcb847448792879f0fc52475b"
+      "bytes": 13298,
+      "sha256": "bc9bfa590268c9ecb38f60e28cfbf65f0ed01dcdc7d38b07f7dd15b12762597e"
     },
     {
       "path": "js/apps/projects/CreatureVisualHandoff.js",
@@ -125,9 +125,14 @@
       "sha256": "a9d0328143a9f357af574a77c374c2935bb5bc18caa1bf5bd9867abb4c567443"
     },
     {
+      "path": "js/apps/projects/ProjectContent.js",
+      "bytes": 7477,
+      "sha256": "8bf385b1693595c5061b6bd3cd17dafa675f5fab214ce9e04397033d131f5687"
+    },
+    {
       "path": "js/apps/projects/ProjectDetail.js",
-      "bytes": 6793,
-      "sha256": "3738991ad6f47c3ae05fd7cb00a926cede7c8dcf6aaacf20c7cd6be5caaf189a"
+      "bytes": 4438,
+      "sha256": "7df8af2340e4975326a0762cae43758d6f900c514425d1ef5c5408a38d25e2db"
     },
     {
       "path": "js/apps/projects/ProjectExplorer.js",
@@ -146,13 +151,18 @@
     },
     {
       "path": "js/apps/projects/ProjectsApplication.js",
-      "bytes": 7515,
-      "sha256": "ae07c38360fb90243f95e6b33471212f5f5784db06bc4099e34ca3582e60819f"
+      "bytes": 8979,
+      "sha256": "0357a93325c4130a40721adfb5ba71bb0e2bdab0b69ae78798f48852994c2909"
+    },
+    {
+      "path": "js/apps/projects/StaticShowcase.js",
+      "bytes": 5584,
+      "sha256": "0a276a75d1fba263a6cff0cb2615c316d0267357aa70e424ce09a0fea349146a"
     },
     {
       "path": "js/apps/projects/projectData.js",
-      "bytes": 1644,
-      "sha256": "18ea74d47603763bb9ceca6b29faf01e74822f6406c462ee793ee05f7d6d0686"
+      "bytes": 1352,
+      "sha256": "ec622047936f480cdc8ca52b0c68c2b23be2d7667acd3b563fbbe47d0b02b4d1"
     },
     {
       "path": "js/apps/projects/projectMotionSettings.js",
@@ -168,6 +178,11 @@
       "path": "js/apps/projects/spaceOdysseyArtwork.js",
       "bytes": 5696,
       "sha256": "f9f453ac91d09ecbfdb23814ade5b422e7534b90e44e64ffcb860d870af4829d"
+    },
+    {
+      "path": "js/apps/projects/spaceOdysseyContent.js",
+      "bytes": 3305,
+      "sha256": "725924aab658d0f0a4429be331c2ea49e5004a5af57cf4ed3f6f063517bc536a"
     },
     {
       "path": "js/desktop/BootSequence.js",
@@ -251,8 +266,8 @@
     },
     {
       "path": "js/local/AnimatedModelCycle.js",
-      "bytes": 2108,
-      "sha256": "8da14956b5b63a27708ef225ca7922850ebe0a78ff94c7e336ef2d6525d4562e"
+      "bytes": 2349,
+      "sha256": "30c2d24c1ad5700222e80c9d083fb53150adfe09dfc679f9869da3dbd17766fd"
     },
     {
       "path": "js/local/AnimatedSurfaceCloud.js",
@@ -281,8 +296,8 @@
     },
     {
       "path": "js/local/PointCloudCanvas.js",
-      "bytes": 24849,
-      "sha256": "d13d16ed40069998c6c209bbe957d3fe760d66848adbb6bccf9c50a5473fb8b4"
+      "bytes": 25053,
+      "sha256": "fdba1da5612e6e76b83c73115a807aabe2daf3cf9c402b06d1fedaf13e65b107"
     },
     {
       "path": "js/local/PointCloudFrameStats.js",
@@ -308,6 +323,11 @@
       "path": "js/local/PointCloudSources.js",
       "bytes": 11492,
       "sha256": "416d3a3d9a9b3d8e7670bf60b2333de00e51beecd68f409e176c4d1e52ec5185"
+    },
+    {
+      "path": "js/local/StaticPointCloud.js",
+      "bytes": 3539,
+      "sha256": "d485869dbdf0f098451a4bbc24803eebeff6b63ae81cc843921733efea96194e"
     },
     {
       "path": "js/local/ThreePointCloudRenderer.js",
@@ -336,8 +356,8 @@
     },
     {
       "path": "js/mobile/DetailScroll.js",
-      "bytes": 12752,
-      "sha256": "1fea111e159cf35d8bc46316acf1bad80622810ae4e3f73a5e8270ab4ccbd579"
+      "bytes": 12041,
+      "sha256": "350534a293d3f4461a6fc6ef971e93adaa7c674735bb1e317e2b033cd62c2cf9"
     },
     {
       "path": "js/mobile/MobileBootSequence.js",
@@ -366,13 +386,13 @@
     },
     {
       "path": "js/mobile/main.js",
-      "bytes": 53422,
-      "sha256": "0641feb0d22c6903dd92ffd95249eb695108b042ae347c8d9e8789bad6da7cf6"
+      "bytes": 53187,
+      "sha256": "8411414c37ea3ea11a30aff7442ec4de9f59cf67fe9095806c521346fbb8b042"
     },
     {
       "path": "js/mobile/network.js",
-      "bytes": 10408,
-      "sha256": "f2e4051e1149b2db6343752fa7356338dc803195ef78345d72efc4d5db498ecb"
+      "bytes": 10454,
+      "sha256": "cf20c2c6e89499f5205aa10be55ae1c06e6be14e9d7494ca68a1c07a27174bd4"
     },
     {
       "path": "js/mobile/render.js",

@@ -280,3 +280,30 @@
 @media (prefers-reduced-motion: reduce) {
     .application-ui { --app-duration: 0ms; }
 }
+.application-ui .project-island {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    flex-basis: 100%;
+}
+.application-ui .project-island input {
+    min-width: 0;
+    padding: 0.4rem;
+    background: transparent;
+    color: inherit;
+    border: 1px solid var(--app-divider);
+    font: inherit;
+}
+.application-ui .project-island [role="status"] { flex-basis: 100%; }
+.application-ui .project-island [role="status"]:empty { display: none; }
+.application-ui .project-video {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    background: #080808;
+    border: 1px solid var(--app-divider);
+}
+.application-ui .project-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.application-ui .project-trailer { margin-inline: 0; }

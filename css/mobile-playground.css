@@ -250,6 +250,19 @@ canvas, #levels, .level { position: absolute; inset: 0; width: 100%; height: 100
 .story-copy h3 { color: var(--app-secondary); }
 .story-copy h3::after { content: ""; flex: 1; height: 1px; background: var(--app-divider); }
 .story-copy section { margin-top: 22px; }
+.story-copy .projects-metadata {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+    margin: 12px 0;
+    font-size: var(--app-size-body);
+    overflow-wrap: anywhere;
+}
+.story-copy .projects-metadata dt { color: var(--app-muted); }
+.story-copy .projects-metadata dd { margin: 0; }
+.story-copy .project-island { margin-top: 12px; }
+.story-copy figure { margin: 12px 0 0; }
+.story-copy .projects-credits p + p { margin-top: 14px; }
 .story-copy h4 {
     display: flex;
     align-items: center;
