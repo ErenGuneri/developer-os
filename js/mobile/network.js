@@ -1,6 +1,6 @@
 import { DetailScroll } from "./DetailScroll.js";
 import { mountProjectVisual } from "../apps/projects/projectVisuals.js";
-import { projects } from "../apps/projects/projectData.js";
+import { hasStaticShowcase, projects } from "../apps/projects/projectData.js";
 import { projectMotion } from "../apps/projects/projectMotionSettings.js";
 import { positionConstellation, spatialAnchor, spatialPose, turn } from "./Constellation.js";
 
@@ -101,7 +101,7 @@ export class Level {
             title.textContent = item.title;
             article.append(title);
             this.article = article;
-            if (item.visual?.showcase === "creatures") {
+            if (item.visual?.showcase === "creatures" || hasStaticShowcase(item)) {
                 this.detail = new DetailScroll(this, title, wake);
                 this.pane = this.detail.pane;
             } else {

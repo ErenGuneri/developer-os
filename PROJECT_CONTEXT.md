@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (16 December 2026) — Stage 15 is live at the canonical root after owner production approval. See [Stage 15](#stage-15--mobile-startup-performance) for the startup benchmark and verified release.
+Current handoff (16 December 2026) — Stage 16 prepares static project showcases and publishes no visible Two Man Job model. Space Odyssey content is ready for owner review on development `main`. Stage 15 remains the live release.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -112,6 +112,7 @@ Earlier handoff: the owner visually tested and approved Stage 14D.2B at `35cbc60
    - [ ] Stage 14J — Media Player.
    - [ ] Stage 14K — Settings.
 15. [x] Stage 15 — Mobile startup optimization implemented and published with owner approval. Physical-phone validation is pending.
+16. [x] Stage 16 — Static project showcase infrastructure and Space Odyssey content on development `main`, pending owner visual review.
 
 ## Existing implementation
 - `index.html` and `js/main.js` launch the portfolio desktop. `playground.html` and `js/playground/main.js` retain the two test windows, image and symbol controls, `1`/`2` mouse modes and recruitment selector.
@@ -1190,3 +1191,61 @@ The pending-dot screenshot showed the centered white point. Chrome CDP input acc
 **Production release.** The owner authorized publication on 16 December 2026. The repo started clean with `main` one commit ahead of `origin/main` and both publishing refs at M03. The release followed [DEPLOYMENT.md](DEPLOYMENT.md). The locked install, public audit, release fixture and SHA-256 comparison of two 92-file builds passed. Chrome on the exact artifact passed 114 mobile, 100 mobile reduced-motion, 114 Canvas fallback, 39 nested desktop production and 36 reduced-motion desktop production checks. The public audit reported the existing historical screenshot and synthetic fixture-email matches.
 
 Source `596ab77429d319442463f29f6c9be5dd9b7ef751` was pushed to `main`. Publishing commit `e7ba695e4f1f89ec52c50aefc7e87bd3ed157464` advanced `gh-pages` directly from `143d2f0dedb3c1db6751d7750815183064643101`. GitHub Pages completed successfully at 13:20 TRT on 16 December. The live root and manifest returned HTTP 200 over verified TLS, HTTP and HTTPS `www` redirected to the canonical HTTPS root, and `RELEASE.json` matched the reviewed artifact byte for byte. All 91 manifest-listed live files, including the mobile bundle and both GLBs, matched SHA-256. Live Chrome passed the mobile intro, Projects and Lumiraptor plus desktop Projects and launcher startup. Physical-phone testing remains pending. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49773638399)
+
+## Stage 16 — Static project showcases and Space Odyssey content
+
+Stage 16 started from clean development `main` at `7aa3eb4`, even with `origin/main` after fetch. Both publishing refs were at Stage 15 `e7ba695`. The production model allowlist still contains the two Space Odyssey GLBs. Two Man Job retains its existing symbol and provisional detail. The real role assets and source Verse files await the owner.
+
+`projectData.js` keeps the project registry and a lazy content entry for Space Odyssey. The same content feeds the desktop Overview, Development and Gallery, and the mobile reading layer. It covers project metadata, the Arrival Update, five gameplay systems, attribution and links. Island code copying announces success and selects the code if clipboard access is unavailable. The YouTube player is created only on request, with autoplay disabled and an external playback link available. The system data can later carry an optional `code: { language, source }` field. This stage renders supplied descriptions and media.
+
+Use natural first-person English for portfolio contributions. Keep branding, title, SEO, legal attribution documents and third-party author names intact. Preserve third-party source and license links. Credit original work as “Original model by me” and describe supplied assets without attributing undocumented adaptations to the owner.
+
+### Add the Two Man Job models when supplied
+
+1. Export one model per role as static OBJ with polygon faces and optional vertex normals, or self-contained GLB 2.0 containing uncompressed triangle meshes. A GLB can contain multiple transformed nodes. Export without skins, animations, morph targets, textures or external dependencies. OBJ material libraries and textures are unnecessary. Use the normal asset orientation convention in the existing project context. Author an individual model's local orientation in the source geometry.
+2. Keep originals in a local, development-only source directory. From the repository root, convert each source to the recommended `assets/models/two-man-job/` directory. Create the directory first. The converter refuses to overwrite files. Optional arguments are point count and deterministic seed. The defaults are 4,000 and 14. Point count is capped at 8,000. OBJ and GLB inputs are bounded at 4 MiB and 16 MiB respectively.
+
+   ```text
+   node scripts/convert-static-cloud.mjs path/to/first-role.obj assets/models/two-man-job/first-role.dopc 4000 14
+   node scripts/convert-static-cloud.mjs path/to/second-role.glb assets/models/two-man-job/second-role.dopc 4000 14
+   ```
+
+3. When both real outputs exist, set `visual.showcase` for Two Man Job in `js/apps/projects/projectData.js`. Adapt display values and credit text to the supplied assets. The example below is development documentation.
+
+   ```js
+   showcase: {
+       type: "static",
+       orientation: [0.4, 0.2, 0],
+       zoom: 1.45,
+       rotationSpeed: 0.35,
+       count: 3000,
+       appearance: { baseColor: "#eeeeee", glowIntensity: 0.3 },
+       transition: { duration: 1.8, stagger: 0.5 },
+       models: [
+           {
+               id: "first-role",
+               asset: "./assets/models/two-man-job/first-role.dopc",
+               dwell: 8,
+               credits: [{ title: "First playable role", text: "Original model by me." }]
+           },
+           {
+               id: "second-role",
+               asset: "./assets/models/two-man-job/second-role.dopc",
+               dwell: 9,
+               count: 2800,
+               appearance: { baseColor: "#aecaff" },
+               credits: [{ title: "Second playable role", text: "Original model by me." }]
+           }
+       ]
+   }
+   ```
+
+4. List the exact, case-sensitive `.dopc` paths in `scripts/production-files.json`. Use the local root and nested release preview to check both point clouds, rotation, Back and the credits. The registry order sets both the starting model and the cycle order. One model disables cycling. If an asset fails, its symbol stays visible until a valid presentation is available. Source OBJ/GLB files stay out of the release allowlist.
+
+The converter reuses the OBJ parser, GLB validator and deterministic surface sampler. DOPC v1 stores normalized positions and normals as six little-endian signed 16-bit values and a one-byte accent flag per point, with an eight-byte header. A 4,000-point cloud uses 52,008 bytes before HTTP compression. The decoder builds the existing presentation source shape. Static and animated projects share the renderer, Orbit pool, inspection recovery and SVG handoff. Static projects reuse the active and next source, cancel unused reads and use the existing desktop workspace or mobile tick. Mobile keeps its balanced DPR and point-budget ceiling. Reduced motion bypasses automatic motion and cycling.
+
+**Validation.** Chrome passed 114 mobile checks in both regular and Canvas fallback modes, 100 reduced-motion checks, 40 normal release desktop checks, 37 reduced-motion release desktop checks, 46 Projects checks and 56 existing creature showcase checks. An initial headless reduced-motion re-entry check timed out in the combined run and passed on an isolated repeat. A fixture-only override of the registry used the existing beacon OBJ and procedural torus for static desktop and mobile. It verified automatic rotation, native emulated touch drag, orientation recovery, background loading, Orbit pool reuse, single-model and missing-asset cases, Back and cleanup in both normal and WebGL-disabled runs. The three Node static tests cover OBJ/GLB conversion, normals and deterministic output, malformed/oversized/missing assets, abort, shared Orbit and cycle order. Real Two Man Job models are unavailable for framing review.
+
+**Startup.** Five interleaved Chrome touch samples per build used the Stage 15 profile (390 × 844/DPR 2, 4× CPU, 80ms latency, 1.6 Mbps down and 0.75 Mbps up, gzip loopback). The active boot marker median was 423.4 → 422.6ms cold and 90.5 → 85.1ms warm. The count stayed at 14 cold and 13 warm resource entries. Cold transfer was 33,913 → 33,973 B and warm transfer remained 0 B. No static cloud, YouTube, 3D vendor or full project content request appeared during startup.
+
+**Content and review.** The Fortnite page verified the island code, and YouTube oEmbed returned the intended trailer. Browser checks verified clipboard copying, no embed request before activation, the no-autoplay request, fallback link and iframe removal on mobile Back. The embed request was intercepted in the fixture, so playback past YouTube restrictions remains unverified. Review the local source or artifact on a physical phone for typography, touch and playback. Visual approval is pending before publication. The next model integration needs the two owner-supplied role assets.

@@ -72,11 +72,15 @@ try{
     doc.querySelectorAll('.projects-view')[1].click();await tick();
     check(pi.state.view==='explorer'&&pi.showcase.view===v,'released Explorer shares the same detail/showcase');
     doc.querySelector('#projects-tab-1').click();const credits=doc.querySelector('.projects-credits');
-    check(credits?.textContent.includes('JUDE_ARTZZ_STUDIO')&&credits.textContent.includes('Eren Güneri')&&credits.querySelector('a[href="https://creativecommons.org/licenses/by/4.0/"]')&&credits.querySelector('a[href*="e2353562fcfb42948941287f475c3afe"]'),'Development credits include author, model source, CC BY 4.0 and adaptation');
+    check(credits?.textContent.includes('JUDE_ARTZZ_STUDIO')&&credits.textContent.includes('Original model by me.')&&credits.querySelector('a[href="https://creativecommons.org/licenses/by/4.0/"]')&&credits.querySelector('a[href*="e2353562fcfb42948941287f475c3afe"]'),'Development credits include author, model source, CC BY 4.0 and first-person contribution');
+    check(doc.querySelector('.project-island input').value==='8565-4159-3688'&&
+        doc.querySelectorAll('#projects-panel-1 section h4').length===6&&
+        doc.querySelector('#projects-panel-2 .project-video button')&&!doc.querySelector('#projects-panel-2 iframe'),
+        'Space Odyssey details include five systems, the copyable island code and a click-to-load trailer');
     check(resourcePaths().filter(p=>p.endsWith('.glb')).length=== (reduced?1:2),'release assets load from the local production tree');
     check(!win.__releaseErrors?.length,'no released page runtime/console errors');
     const manifest=await (await fetch(prefix+'/RELEASE.json')).json();
-    check(manifest.sourceCommit.length===40&&manifest.files.length===91,'release records its exact source and reviewed file set');
+    check(manifest.sourceCommit.length===40&&manifest.files.length===95,'release records its exact source and reviewed file set');
     check(!doc.querySelector('[href*="mobile-playground"]') && (await fetch(prefix+'/mobile-playground.html')).ok,'direct mobile preview without desktop promotion');
     for(const file of ['CNAME','.nojekyll','THIRD_PARTY_ASSETS.md','vendor/three/r187/LICENSE','assets/models/space-odyssey/README.md'])check((await fetch(prefix+'/'+file)).ok,`production includes ${file}`);
     for(const file of ['tests/projects.html','point-cloud-playground.html','PROJECT_CONTEXT.md','AGENTS.md','scripts/release.mjs'])check((await fetch(prefix+'/'+file)).status===404,`production excludes ${file}`);

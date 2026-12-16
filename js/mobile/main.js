@@ -6,6 +6,7 @@ import { AccentParticles } from "./AccentParticles.js";
 import { bindGestures } from "./gestures.js";
 import { defaults, minimumCount, setupLab } from "./lab.js";
 import { MobileBootSequence } from "./MobileBootSequence.js";
+import { hasStaticShowcase } from "../apps/projects/projectData.js";
 
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let surface, canvas, ctx, host, back, skip, hud;
@@ -169,19 +170,21 @@ class MobileNetwork {
         child.layout(this.width, this.height, this.settings, this.hudHeight);
         this.history.push({ parent, node, anchorX: node.x / this.width, anchorY: node.y / this.height });
         this.current = child;
-        if (child.pane) this.prepareShowcase(child);
         this.start(0, 1);
+        if (child.pane) this.prepareShowcase(child);
     }
 
     async prepareShowcase(child) {
+        const isStatic = hasStaticShowcase(child.item);
+        this.showcase = isStatic ? null : this.creatureShowcase;
         if (!this.showcase) {
             try {
-                const { CreatureShowcase } = await import("../apps/projects/CreatureShowcase.js");
+                const options = { profile: this.profile, minimumCount, wake: () => this.wake() };
+                const module = isStatic ? await import("../apps/projects/StaticShowcase.js") :
+                    await import("../apps/projects/CreatureShowcase.js");
                 if (this.current !== child || this.transition?.direction === -1) return;
-                this.showcase ??= new CreatureShowcase(child.pane, {
-                    profile: this.profile, minimumCount,
-                    wake: () => this.wake()
-                });
+                this.showcase = isStatic ? new module.StaticShowcase(child.pane, child.item, options) :
+                    (this.creatureShowcase ??= new module.CreatureShowcase(child.pane, options));
             } catch {
                 // The detail can keep its original SVG when the model code is unavailable.
                 return;
@@ -249,6 +252,11 @@ class MobileNetwork {
             node.button.inert = false;
             node.button.style.width = node.button.style.height = "";
             child.element.remove();
+            if (hasStaticShowcase(child.item)) {
+                child.detail.showcase?.dispose();
+                child.detail.showcase = null;
+                this.showcase = this.creatureShowcase;
+            }
             this.current = parent;
             this.history.pop();
             focus = node.button;

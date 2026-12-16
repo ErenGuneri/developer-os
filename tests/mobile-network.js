@@ -285,8 +285,10 @@ async function test() {
         }
         check(previous.width >= start.width * 0.4 && canvas.width === backing[0] && canvas.height === backing[1] &&
             view.model === pool && !view.presentationHidden, `${w}×${h} dock, rising credits and stable backing`);
-        await scroll(2);
-        check(detail.copy.querySelector("a:last-child").getBoundingClientRect().bottom <= article.getBoundingClientRect().bottom,
+        article.scrollTop = article.scrollHeight;
+        await tick();
+        const license = detail.copy.querySelector('a[href="https://creativecommons.org/licenses/by/4.0/"]');
+        check(license.getBoundingClientRect().bottom <= article.getBoundingClientRect().bottom,
             "last attribution link reachable");
         await scroll(0.5);
         await scroll(0);

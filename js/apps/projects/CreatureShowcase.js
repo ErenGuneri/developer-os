@@ -33,7 +33,7 @@ export class CreatureShowcase {
         this.bindWindow();
         if(this.artwork&&this.artwork!==artwork)this.artwork.style.visibility="";
         this.artwork=artwork;
-        this.wanted=Boolean(showDetail&&project.visual.showcase==="creatures");
+        this.wanted=Boolean(showDetail&&this.supports(project));
         if(!this.wanted){this.requestId++;this.cancelPending();this.cancelHandoff();this.artwork.style.visibility="";}
         else {
             this.error=null;
@@ -42,40 +42,61 @@ export class CreatureShowcase {
         this.visibility();
         if(this.wanted&&!this.view&&!this.loading)this.initialize();
     }
+    supports(project) { return project.visual.showcase==="creatures"; }
     prepare() { if(!this.view&&!this.loading)this.initialize(); }
     visibility() {
         const active=this.visible;
         if(!active)this.view?.setVisible(false);
         else {this.view?.setVisible(true);this.view?.invalidate();}
     }
+    async loadModules() {
+        const [canvas,source,morph,cycle,presets,handoff]=await Promise.all([
+            import("../../local/PointCloudCanvas.js"),import("../../local/AnimatedSurfaceCloud.js"),
+            import("../../local/PointCloudMorph.js"),import("../../local/AnimatedModelCycle.js"),
+            import("../../local/animatedModelPresets.js"),import("./CreatureVisualHandoff.js")]);
+        return {...canvas,...source,...morph,...cycle,...presets,...handoff};
+    }
+    get startKey() { return "lumiraptor"; }
+    get orientation() { return this.modules.creatureOrientation; }
+    get canvasLabel() { return "Animated Space Odyssey creature. Drag to rotate."; }
+    settingsFor(key) { return {...this.modules.creaturePresets[key].appearance,count:baseCount,zoom:showcaseZoom,...this.profile}; }
+    createCycle() {
+        return new this.modules.AnimatedModelCycle(key=>this.change(key),()=>this.cancelPending());
+    }
+    fitInitialZoom() {
+        if(this.profile && this.view.settings.zoom !== this.profile.zoom)this.view.configure({zoom:this.profile.zoom});
+    }
+    present(source, options) { this.view.presentAnimated(source, options, this.modules.PointCloudMorph); }
     async initialize() {
         this.loading=true;const request=++this.requestId;
+        let element;
         try {
-            const [canvas,source,morph,cycle,presets,handoff]=await Promise.all([
-                import("../../local/PointCloudCanvas.js"),import("../../local/AnimatedSurfaceCloud.js"),
-                import("../../local/PointCloudMorph.js"),import("../../local/AnimatedModelCycle.js"),
-                import("../../local/animatedModelPresets.js"),import("./CreatureVisualHandoff.js")]);
+            const modules=await this.loadModules();
             if(this.disposed||request!==this.requestId)return;
-            Object.assign(this,{modules:{...canvas,...source,...morph,...cycle,...presets,...handoff}});
-            const model=await this.prepared("lumiraptor");
+            this.modules=modules;
+            const model=await this.prepared(this.startKey);
             if(this.disposed||request!==this.requestId)return;
-            const element=document.createElement("canvas");element.className="projects-creature-canvas";
-            element.setAttribute("aria-label","Animated Space Odyssey creature. Drag to rotate.");element.setAttribute("role","img");
+            element=document.createElement("canvas");element.className="projects-creature-canvas";
+            element.setAttribute("aria-label",this.canvasLabel);element.setAttribute("role","img");
             this.host.append(element);
-            const appearance={...presets.creaturePresets.lumiraptor.appearance,count:baseCount,zoom:showcaseZoom,...this.profile};
-            this.view=new canvas.PointCloudCanvas(element,{external:true,onInvalidate:this.wake,...appearance});
-            this.view.presentAnimated(model,{appearance},morph.PointCloudMorph);
+            const appearance=this.settingsFor(this.startKey);
+            this.view=new modules.PointCloudCanvas(element,{external:true,onInvalidate:this.wake,...appearance});
+            this.present(model,{appearance});
             for(let i=0;i<this.view.model.length;i++) this.view.model[i].participation=Number(i<appearance.count);
             this.view.presentation.releaseSource=()=>{}; // Bounded owner cache; inactive sources receive no tick.
-            this.view.setOrientation(...presets.creatureOrientation);
-            this.view.configureAutoReturn({x:presets.creatureOrientation[0],y:presets.creatureOrientation[1],z:0});
+            const [x,y,z]=this.orientation;
+            this.view.setOrientation(x,y,z);
+            this.view.configureAutoReturn({x,y,z});
             this.view.cycleInteraction="temporary";
-            this.view.cycle=new cycle.AnimatedModelCycle(key=>this.change(key),()=>this.cancelPending());
-            this.view.cycle.select("lumiraptor");this.view.cycle.configure({enabled:!this.view.motion.matches});
+            this.view.cycle=this.createCycle();
+            this.view.cycle.select(this.startKey);this.view.cycle.configure({enabled:!this.view.motion.matches});
             this.reduced=this.view.motion.matches;
             this.view.setPresentationHidden(true);this.phase="symbol";this.visibility();
             this.error=null;
-        } catch(error){this.error=error.message;}
+        } catch(error){
+            this.view?.dispose();element?.remove();this.view=null;
+            if(!this.disposed&&request===this.requestId&&error.name!=="AbortError")this.error=error.message;
+        }
         finally{this.loading=false;if(!this.disposed)this.wake?.();}
     }
     async prepared(key) {
@@ -99,7 +120,10 @@ export class CreatureShowcase {
             const source=await this.prepared(key);
             if(this.disposed||request!==this.requestId)return null;
             return await new Promise(resolve=>{this.pending={key,source,resolve,request};});
-        }catch(error){this.error=error.message;return false;}
+        }catch(error){
+            if(this.disposed||request!==this.requestId||error.name==="AbortError")return null;
+            this.error=error.message;return false;
+        }
     }
     cancelPending() {
         if(this.pending){this.pending.resolve(null);this.pending=null;}
@@ -176,6 +200,17 @@ export class CreatureShowcase {
         }
         if (!morphing && target < count && !hasFadingTail) view.configure({count:target});
     }
+    presentNext(key, source) {
+        source.configure({playing:true});
+        const appearance={...this.modules.creaturePresets[key].appearance,count:this.view.settings.count};
+        this.present(source,{morph:true,appearance,time:0});
+    }
+    warmNext() {
+        const v=this.view;
+        // Prepare the second source once, after entry.
+        if(!v.motion.matches&&!v.inspecting&&v.cycle.elapsed>1&&!this.sources.has("skywhale")&&!this.loads.size&&!this.warmFailed)
+            this.prepared("skywhale").catch(()=>{this.warmFailed=true;});
+    }
     update(dt) {
         if(this.visible&&!this.view&&!this.loading&&!this.error)this.initialize();
         const v=this.view;if(!v||!this.visible)return;
@@ -184,7 +219,7 @@ export class CreatureShowcase {
         if(this.phase!=="model")v.update(0);
         if(!v.canDraw||!v.width){if(!v.intersecting&&(v.gpu||v.loadingGPU))v.releaseGPU();return;}
         if(this.phase==="symbol") {
-            if(this.profile && v.settings.zoom !== this.profile.zoom)v.configure({zoom:this.profile.zoom});
+            this.fitInitialZoom();
             if(v.motion.matches){this.phase="model";this.artwork.style.visibility="hidden";v.setPresentationHidden(false);}
             else this.startHandoff(true);
         }
@@ -198,15 +233,11 @@ export class CreatureShowcase {
             this.updateDensity(Math.min(dt,0.05));
             if(this.pending&&!v.inspecting){
                 const {key,source,resolve}=this.pending;this.pending=null;
-                source.configure({playing:true});
-                const appearance={...this.modules.creaturePresets[key].appearance,count:v.settings.count};
-                v.presentAnimated(source,{morph:true,appearance,time:0},this.modules.PointCloudMorph);
-                resolve(true);
+                try {this.presentNext(key,source);resolve(true);}
+                catch(error){this.error=error.message;resolve(false);}
             }
             v.update(Math.min(dt,0.05));
-            // Prepare the second source once, after entry; no second renderer/mixer tick.
-            if(!v.motion.matches&&!v.inspecting&&v.cycle.elapsed>1&&!this.sources.has("skywhale")&&!this.loads.size&&!this.warmFailed)
-                this.prepared("skywhale").catch(()=>{this.warmFailed=true;});
+            this.warmNext();
         }
         v.render();
     }
