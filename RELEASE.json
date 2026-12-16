@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "sourceCommit": "b38340bff66f4a85a950c9dd05283e88a0dd1652",
-  "sourceTree": "7135d22d2bcb0d1e33e68a63d50582476e5e0cd9",
-  "transform": "disable-loopback-preview-entry-points-v1",
+  "sourceCommit": "596ab77429d319442463f29f6c9be5dd9b7ef751",
+  "sourceTree": "c24a13ff84b33880e0eb9c15cbd960985b7c95f6",
+  "transform": "disable-loopback-preview-entry-points-v1+bundle-mobile-engine-v1",
   "files": [
     {
       "path": ".nojekyll",
@@ -111,8 +111,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 1601,
-      "sha256": "619024a4778447dc353d62f530fe448f2677a5310d7cabbb7164a9c46e758a1d"
+      "bytes": 3080,
+      "sha256": "f65587c8e09b3f75fc8835ffef112f0d81b47dd830e278a88673d4925e9870e6"
     },
     {
       "path": "js/apps/projects/CreatureShowcase.js",
@@ -241,8 +241,8 @@
     },
     {
       "path": "js/entry.js",
-      "bytes": 1104,
-      "sha256": "66413d872f109180aeddee42f747d6242b6d542f07140893174502b53a225c69"
+      "bytes": 562,
+      "sha256": "1364ea47a92d91cccc61ed977b011054cdedddb4f7091620b2b5deecf4308394"
     },
     {
       "path": "js/local/AnimatedGLBAssets.js",
@@ -351,8 +351,8 @@
     },
     {
       "path": "js/mobile/entry.js",
-      "bytes": 1898,
-      "sha256": "cf41223d8451f09703fcde6ef74edfe068b61653392aee0996bf4f4a55795484"
+      "bytes": 2193,
+      "sha256": "569400921c6c2bdb9861c4b0cffa13441178b11a7c2dd2c4f0bd721c6d17d9eb"
     },
     {
       "path": "js/mobile/gestures.js",
@@ -366,8 +366,8 @@
     },
     {
       "path": "js/mobile/main.js",
-      "bytes": 16222,
-      "sha256": "69893defb6d850e1e554036a1d763e9505527a0de08de3f22215e39275845fc4"
+      "bytes": 53422,
+      "sha256": "0641feb0d22c6903dd92ffd95249eb695108b042ae347c8d9e8789bad6da7cf6"
     },
     {
       "path": "js/mobile/network.js",
@@ -416,8 +416,8 @@
     },
     {
       "path": "mobile-playground.html",
-      "bytes": 1891,
-      "sha256": "b5d92082f553d756ce79ed6d73495f5ee3f9c0809888298086a5d8a853418b73"
+      "bytes": 1949,
+      "sha256": "73dcb660f09bd456b79448a71752bc9a23b313f64ab0d9cf7d8093fc690f8229"
     },
     {
       "path": "mobile-shell.html",
