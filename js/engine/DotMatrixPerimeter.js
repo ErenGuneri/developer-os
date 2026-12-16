@@ -1,11 +1,12 @@
-export function createRectangleTargets(x, y, columns, rows, spacing) {
+export function createRectangleTargets(x, y, columns, rows, spacing, height = rows * spacing) {
     const targets = [];
     const right = x + columns * spacing;
-    const bottom = y + rows * spacing;
+    const bottom = y + height;
+    const rowSpacing = height / rows;
     addEdge(targets, x, y, spacing, 0, columns, "top", "top-left", "top-right");
-    addEdge(targets, right, y, 0, spacing, rows, "right", "top-right", "bottom-right");
+    addEdge(targets, right, y, 0, rowSpacing, rows, "right", "top-right", "bottom-right");
     addEdge(targets, right, bottom, -spacing, 0, columns, "bottom", "bottom-right", "bottom-left");
-    addEdge(targets, x, bottom, 0, -spacing, rows, "left", "bottom-left", "top-left");
+    addEdge(targets, x, bottom, 0, -rowSpacing, rows, "left", "bottom-left", "top-left");
     return targets;
 }
 

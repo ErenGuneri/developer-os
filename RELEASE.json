@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "sourceCommit": "b01163419e10c936c17a754b9d1593d3b00fc007",
-  "sourceTree": "27fff039dc26f5e9f98ebbb344329b3e7a77dc89",
+  "sourceCommit": "447254ba4e6c35042d1ed5bfacb67b298ba54ccf",
+  "sourceTree": "2c57b47463764541bad82d21a0e55b57336c189d",
   "transform": "disable-loopback-preview-entry-points-v1+bundle-mobile-engine-v1",
   "files": [
     {
@@ -80,6 +80,16 @@
       "sha256": "6309175f6ed82240dc07df22b2412b87775d4dcf8a9a72ab1e9a838d9e7b9793"
     },
     {
+      "path": "assets/models/two-man-job/hacker.dopc",
+      "bytes": 156008,
+      "sha256": "374533e228469244ad0f5adf6b56fca9b36a4a6b0f3b052a4de17758d806f5e2"
+    },
+    {
+      "path": "assets/models/two-man-job/infiltrator.dopc",
+      "bytes": 156008,
+      "sha256": "8f4ca1a47731600eb78adbfceed49e21ec087e0c4205d7892a28b8c2c21871fd"
+    },
+    {
       "path": "css/application-ui.css",
       "bytes": 11889,
       "sha256": "54519b433b7dd8f178dacbf9dda6b54622af0fb272c5e49fd9e851a1e8c98c6c"
@@ -156,13 +166,13 @@
     },
     {
       "path": "js/apps/projects/StaticShowcase.js",
-      "bytes": 5584,
-      "sha256": "0a276a75d1fba263a6cff0cb2615c316d0267357aa70e424ce09a0fea349146a"
+      "bytes": 7932,
+      "sha256": "3527450a8d9d60359764fa8133555463df2023af8ef9c7eaab2dfcbcdcfaaf48"
     },
     {
       "path": "js/apps/projects/projectData.js",
-      "bytes": 1352,
-      "sha256": "ec622047936f480cdc8ca52b0c68c2b23be2d7667acd3b563fbbe47d0b02b4d1"
+      "bytes": 2012,
+      "sha256": "a6ffa5e8bc5bf3a411578e85face9b9f8fd2a64533a386488729176e9ccdd7d7"
     },
     {
       "path": "js/apps/projects/projectMotionSettings.js",
@@ -191,8 +201,8 @@
     },
     {
       "path": "js/desktop/ConnectionLines.js",
-      "bytes": 11393,
-      "sha256": "5ef2251cd6ec29fef37c0839d2a28007c13c05fc6dc91ceea3b66263717b8feb"
+      "bytes": 11376,
+      "sha256": "2c4fcb45d627270502ca2322d0997c458f03a314d3cb0fc52ceefd1f1df259ae"
     },
     {
       "path": "js/desktop/ConnectionParticles.js",
@@ -206,8 +216,8 @@
     },
     {
       "path": "js/desktop/applications.js",
-      "bytes": 1328,
-      "sha256": "42718b8265ab56056b8c140118acd767b3fc20062bf4906c1b7352f29f230ac0"
+      "bytes": 1354,
+      "sha256": "12ebe0605a82691bfedb465dc54a6e8b0da1931d2375b2c3cb0ecd13b6b36b19"
     },
     {
       "path": "js/engine/DotMatrixEngine.js",
@@ -216,8 +226,8 @@
     },
     {
       "path": "js/engine/DotMatrixPerimeter.js",
-      "bytes": 1011,
-      "sha256": "4fc9d1f6a25008f947f97f8d33d20c124b5b6d36751fb840364957eb5e3c8a65"
+      "bytes": 1072,
+      "sha256": "414941ace5aef7647f90700af86475a8cfe746112626cf2b9808313c3b214f78"
     },
     {
       "path": "js/engine/DynamicParticleRecruitment.js",
@@ -271,8 +281,8 @@
     },
     {
       "path": "js/local/AnimatedSurfaceCloud.js",
-      "bytes": 14815,
-      "sha256": "7df94b7aa2ed439e2337bae1761773c5eed234e19e28f34b90465e35eb36a41f"
+      "bytes": 14847,
+      "sha256": "b8c463550231f977df3c55984c5caf4e8a2c5bae4f5ab374e3915cf16c4a6d91"
     },
     {
       "path": "js/local/CreatureOrientationRecovery.js",
@@ -296,8 +306,8 @@
     },
     {
       "path": "js/local/PointCloudCanvas.js",
-      "bytes": 25053,
-      "sha256": "fdba1da5612e6e76b83c73115a807aabe2daf3cf9c402b06d1fedaf13e65b107"
+      "bytes": 25203,
+      "sha256": "4a0dc5c70634ee5dd95c7e820c4dfe3a58f790f505b6c51e871a4ef2dc58ac16"
     },
     {
       "path": "js/local/PointCloudFrameStats.js",
@@ -306,13 +316,13 @@
     },
     {
       "path": "js/local/PointCloudMorph.js",
-      "bytes": 13671,
-      "sha256": "9b68eaffbd8b93165901fbd8f50d143a8fa9b0216296afbbea31e554faf047e7"
+      "bytes": 14407,
+      "sha256": "641a4283458fc353cf1dd4369bd8f7b6526c7867cf19eda80e17311deb27be4e"
     },
     {
       "path": "js/local/PointCloudProjection.js",
-      "bytes": 5697,
-      "sha256": "afb9b23612031db990dc0957fa0b706df666b6824a98a46a576ebddc183b89ab"
+      "bytes": 5749,
+      "sha256": "99f1f4660d59e5e40cd0cf1254f5e0d69c71ce4419defc158fccff3488cb135c"
     },
     {
       "path": "js/local/PointCloudRenderer.js",
@@ -321,13 +331,13 @@
     },
     {
       "path": "js/local/PointCloudSources.js",
-      "bytes": 11492,
-      "sha256": "416d3a3d9a9b3d8e7670bf60b2333de00e51beecd68f409e176c4d1e52ec5185"
+      "bytes": 12337,
+      "sha256": "f8469725ed4819d6000b92c82ac67ce71cf58ddcba42000b379775d910a9f550"
     },
     {
       "path": "js/local/StaticPointCloud.js",
-      "bytes": 3539,
-      "sha256": "d485869dbdf0f098451a4bbc24803eebeff6b63ae81cc843921733efea96194e"
+      "bytes": 3758,
+      "sha256": "cee27cf4ac058bbebd6b6fae17bc4cb7664b73156000a3024f6389372ca8889e"
     },
     {
       "path": "js/local/ThreePointCloudRenderer.js",
@@ -341,8 +351,8 @@
     },
     {
       "path": "js/main.js",
-      "bytes": 5759,
-      "sha256": "b99e2b32470e0eeb76e7a1eed747f62780714cabe958438a7eba3aaca6f788a7"
+      "bytes": 5796,
+      "sha256": "8339938b7b0b110f374d5f84e859e32b3264c497e884387824c11c2adbaea76e"
     },
     {
       "path": "js/mobile/AccentParticles.js",
@@ -386,8 +396,8 @@
     },
     {
       "path": "js/mobile/main.js",
-      "bytes": 53187,
-      "sha256": "8411414c37ea3ea11a30aff7442ec4de9f59cf67fe9095806c521346fbb8b042"
+      "bytes": 53566,
+      "sha256": "5e26e76fd27d4263199ad2e4ed6202803444c1d78b24b004d68e4fe08f4bfb0f"
     },
     {
       "path": "js/mobile/network.js",
@@ -411,13 +421,13 @@
     },
     {
       "path": "js/windows/FullscreenController.js",
-      "bytes": 15796,
-      "sha256": "fa1db1860defa6839310ecca5056c337fbc785f013f6c89b3e4e444d96749c41"
+      "bytes": 15786,
+      "sha256": "fb34af70a0f953f41cf29e5d3bf38469e1fb7da168152d2501b54574e64e0d3e"
     },
     {
       "path": "js/windows/ParticleWindow.js",
-      "bytes": 13800,
-      "sha256": "7bd4d85a5413d8b3ea93f64b7ffb6743989b6e746aa38588e0547ea3a3915f28"
+      "bytes": 14416,
+      "sha256": "c4932fa846b20ff904078d506539f8d97e8dea9054b5d0ee1b1da623c10ee401"
     },
     {
       "path": "js/windows/WindowManager.js",

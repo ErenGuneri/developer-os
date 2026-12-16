@@ -110,7 +110,7 @@ for (const app of launcherApps) {
     const entry = windows.register(new ParticleWindow(engine, panel, { workspaceResize: true }), {
         launcher: button,
         label: app.title,
-        size: { width: app.width, height: app.height }
+        size: { width: app.width, height: app.height, exactHeight: app.exactOpeningHeight }
     });
     if (app.updateContent) applicationUpdates.push({ entry, content, update: app.updateContent });
     outlines.register(button, `launcher-${app.id}`);

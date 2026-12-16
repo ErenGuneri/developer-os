@@ -1,5 +1,5 @@
 import { AnimationMixer, Box3, LoopOnce, Matrix3, Vector3 } from "../../vendor/three/r187/three.module.js";
-import { pointLimit } from "./PointCloudProjection.js";
+import { defaultPointCapacity, pointLimit } from "./PointCloudProjection.js";
 
 const finite = v => Number.isFinite(v.x + v.y + v.z) && Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) < 1e9;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -22,7 +22,7 @@ function progressiveSampleOrder(count, baseCount) {
 // Animation owns a mutable pool explicitly separate from immutable static clouds.
 // Every sample follows the exact three deformed vertices, never blended weights.
 export class AnimatedSurfaceCloud {
-    constructor(asset, { seed = 14, clip, count = pointLimit, stableBaseCount } = {}) {
+    constructor(asset, { seed = 14, clip, count = defaultPointCapacity, stableBaseCount } = {}) {
         if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || !Number.isInteger(count) || count < 1 || count > pointLimit) throw new RangeError("Invalid animated sample budget or seed.");
         if (stableBaseCount !== undefined && (!Number.isInteger(stableBaseCount) || stableBaseCount < 1 || stableBaseCount > count)) throw new RangeError("Invalid stable sample budget.");
         Object.assign(this, { asset, scene: asset.scene, clips: asset.clips, time: 0, playing: true, loop: true, speed: 1,

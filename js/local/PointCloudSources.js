@@ -1,4 +1,4 @@
-import { normalizeCloud, pointLimit, validCoordinate } from "./PointCloudProjection.js";
+import { defaultPointCapacity, normalizeCloud, pointLimit, validCoordinate } from "./PointCloudProjection.js";
 
 export const pointCloudLimits = Object.freeze({ bytes: 4 * 1024 * 1024, vertices: 60000, faces: 50000, triangles: 100000, corners: 48 });
 const tau = Math.PI * 2;
@@ -16,7 +16,11 @@ function randomSource(seed) {
     };
 }
 
-export function sampleSurface(triangles, count = pointLimit, seed = 14) {
+export function sampleSurface(triangles, count = defaultPointCapacity, seed = 14) {
+    return normalizeCloud(sampleSurfacePoints(triangles, count, seed));
+}
+
+export function sampleSurfacePoints(triangles, count, seed, { weight, even = false } = {}) {
     if (!Number.isInteger(count) || count < 1 || count > pointLimit || triangles.length > pointCloudLimits.triangles) throw new RangeError("Invalid mesh point budget.");
     const random = randomSource(seed);
     const weighted = [];
@@ -25,8 +29,12 @@ export function sampleSurface(triangles, count = pointLimit, seed = 14) {
         const normal = cross(...triangle.positions);
         const length = Math.hypot(...normal);
         if (length > 0) {
-            area += length / 2;
-            weighted.push({ triangle, end: area, normal: normal.map(v => v / length) });
+            const unit = normal.map(v => v / length);
+            const surfaceWeight = weight ? weight(triangle, unit) : 1;
+            if (!Number.isFinite(surfaceWeight) || surfaceWeight < 0) throw new RangeError("Invalid surface weight.");
+            if (surfaceWeight === 0) continue;
+            area += length / 2 * surfaceWeight;
+            weighted.push({ triangle, end: area, normal: unit, samples: 0 });
         }
     }
     if (!weighted.length || !Number.isFinite(area)) throw new TypeError("The mesh has no valid triangle surfaces.");
@@ -36,9 +44,15 @@ export function sampleSurface(triangles, count = pointLimit, seed = 14) {
         const target = (i + random()) / count * area;
         let low = 0, high = weighted.length - 1;
         while (low < high) { const middle = (low + high) >>> 1; if (target < weighted[middle].end) high = middle; else low = middle + 1; }
-        const { triangle, normal } = weighted[low];
+        const surface = weighted[low];
+        const { triangle, normal } = surface;
         const [a, b, c] = triangle.positions;
-        const u = Math.sqrt(random()), v = random(), wa = 1 - u, wb = u * (1 - v), wc = u * v;
+        // A seeded low-discrepancy sequence prevents clusters on large flat faces.
+        const index = surface.samples++;
+        if (even && index === 0) surface.phase = [random(), random()];
+        const u = Math.sqrt(even ? (surface.phase[0] + index * 0.754877666) % 1 : random());
+        const v = even ? (surface.phase[1] + index * 0.569840291) % 1 : random();
+        const wa = 1 - u, wb = u * (1 - v), wc = u * v;
         const normals = triangle.normals;
         const interpolated = normals?.every(Boolean) ? normal.map((_, axis) =>
             normals[0][axis] * wa + normals[1][axis] * wb + normals[2][axis] * wc) : normal;
@@ -46,7 +60,7 @@ export function sampleSurface(triangles, count = pointLimit, seed = 14) {
             z: a[2] * wa + b[2] * wb + c[2] * wc, normal: Math.hypot(...interpolated) ? interpolated : normal,
             accent: random() < 0.17 });
     }
-    return normalizeCloud(points);
+    return points;
 }
 
 function triangulate(face, vertices, output, normals) {

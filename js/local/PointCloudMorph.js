@@ -34,6 +34,7 @@ export function spatialOrder(points, count, index = i => i, bounds) {
 // surface bindings. Only the destination mixer lives during a frozen-pose morph.
 export class PointCloudMorph {
     constructor(source, settings, capacity = pointLimit) {
+        if (!Number.isInteger(capacity) || capacity < 1 || capacity > pointLimit) throw new RangeError("Invalid presentation capacity.");
         this.releaseSource = source => source.dispose();
         this.capacity = capacity; this.map = new Int32Array(capacity); this.start = new Float64Array(capacity * 17);
         this.model = Array.from({ length: capacity }, (_, id) => ({ id, x:0, y:0, z:0, normal:[0,0,1], rgb:[0,0,0], glowRGB:[0,0,0],
@@ -114,8 +115,18 @@ export class PointCloudMorph {
         const destinationIndex = i => source.sampleOrder?.[i] ?? Math.floor(i * source.model.length / count);
         const min=[Infinity,Infinity,Infinity], max=[-Infinity,-Infinity,-Infinity];
         for(let i=0;i<total;i++) {expandBounds(this.model[i],min,max);expandBounds(source.model[destinationIndex(i%count)],min,max);}
-        const bounds={min,max}, origin=spatialOrder(this.model,count,i=>i,bounds), destination=spatialOrder(source.model,count,destinationIndex,bounds);
-        for(let rank=0;rank<count;rank++) this.map[origin[rank]]=destinationIndex(destination[rank]);
+        const bounds = { min, max };
+        // Match stable source prefixes independently so a later density drop
+        // keeps the same surface samples, even after a fullscreen morph.
+        const prefixes = source.stablePrefixes?.filter(size => size < count) ?? [];
+        let first = 0, destination;
+        for (const end of [...prefixes, count]) {
+            const origin = spatialOrder(this.model, end - first, i => first + i, bounds);
+            destination = spatialOrder(source.model, end - first, i => destinationIndex(first + i), bounds);
+            for (let rank = 0; rank < origin.length; rank++) this.map[first + origin[rank]] = destinationIndex(first + destination[rank]);
+            first = end;
+        }
+        if (total > count && prefixes.length) destination = spatialOrder(source.model, count, destinationIndex, bounds);
         for(let i=count;i<total;i++) this.map[i]=destinationIndex(destination[Math.floor((i-count)*count/(total-count))]);
         const axis=s.axis === "viewer" ? Array.from(rotationMatrix(orientation.x,orientation.y,orientation.z,this.axisMatrix).slice(6,9))
             : [Number(s.axis==="x"),Number(s.axis==="y"),Number(s.axis==="z")];

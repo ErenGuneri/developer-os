@@ -1,5 +1,11 @@
 import { CreatureShowcase } from "./CreatureShowcase.js";
 
+const fullscreenDensityTiers = [
+    { shortEdge: 640, count: 10000 },
+    { shortEdge: 925, count: 12000 }
+];
+const densityHysteresis = 12;
+
 export class StaticShowcase extends CreatureShowcase {
     constructor(host, project, options) {
         const config = project.visual.showcase;
@@ -15,6 +21,7 @@ export class StaticShowcase extends CreatureShowcase {
         this.models = new Map(this.config.models.map(model => [model.id, model]));
         this.controllers = new Map();
         this.warmFailures = new Set();
+        this.adaptiveDensity = config.adaptiveFullscreenDensity && !this.profile;
     }
 
     supports(project) { return project === this.project; }
@@ -32,11 +39,12 @@ export class StaticShowcase extends CreatureShowcase {
         return { ...canvas, ...source, ...morph, ...cycle, ...handoff };
     }
 
+    baseCountFor(key) { return this.models.get(key).count ?? this.config.count ?? 3000; }
+
     settingsFor(key) {
-        const model = this.models.get(key);
-        const count = model.count ?? this.config.count ?? 3000;
+        const count = this.baseCountFor(key);
         return {
-            ...this.config.appearance, ...model.appearance,
+            ...this.config.appearance, ...this.models.get(key).appearance,
             count: Math.min(count, this.profile?.count ?? count, this.sources.get(key)?.model.length ?? count),
             zoom: this.config.zoom ?? this.profile?.zoom ?? 1.65,
             quality: this.profile?.quality ?? "native",
@@ -73,7 +81,13 @@ export class StaticShowcase extends CreatureShowcase {
         if (this.loads.has(key)) return this.loads.get(key);
         const controller = new AbortController();
         this.controllers.set(key, controller);
-        const pending = this.modules.loadStaticCloud(this.models.get(key).asset, controller.signal).then(source => {
+        const baseCount = this.baseCountFor(key);
+        const density = this.adaptiveDensity
+            ? { stablePrefixes: [baseCount, ...fullscreenDensityTiers.map(tier => tier.count)] }
+            : this.config.adaptiveFullscreenDensity
+                ? { limit: baseCount }
+                : undefined;
+        const pending = this.modules.loadStaticCloud(this.models.get(key).asset, controller.signal, density).then(source => {
             if (controller.signal.aborted || this.disposed) {
                 source.dispose();
                 throw new DOMException("Showcase load cancelled.", "AbortError");
@@ -100,13 +114,46 @@ export class StaticShowcase extends CreatureShowcase {
     }
 
     fitInitialZoom() {}
-    updateDensity() {}
-    present(source, options) { this.view.presentSource(source, options, this.modules.PointCloudMorph); }
+    updateDensity(dt) {
+        if (!this.adaptiveDensity) return;
+        const { view } = this;
+        const available = view.presentation.source.model.length;
+        const base = Math.min(this.baseCountFor(view.cycle.current), available);
+        const full = this.panel?.dataset.fullscreen;
+        if (view.gpu && full) {
+            // The backing store is intentionally held during the camera transition.
+            // The transformed box measures the area actually presented on screen.
+            const { width, height } = view.canvas.getBoundingClientRect();
+            const shortEdge = Math.min(width, height) * view.effectiveDpr(width, height);
+            while (this.densityTier < fullscreenDensityTiers.length &&
+                shortEdge >= fullscreenDensityTiers[this.densityTier].shortEdge + densityHysteresis) {
+                this.densityTier++;
+            }
+            while (this.densityTier > 0 &&
+                shortEdge < fullscreenDensityTiers[this.densityTier - 1].shortEdge - densityHysteresis) {
+                this.densityTier--;
+            }
+        } else this.densityTier = 0;
+        const target = fullscreenDensityTiers[this.densityTier - 1]?.count ?? base;
+        this.applyDensity(Math.min(available, Math.max(base, target)), dt);
+    }
+
+    present(source, options) {
+        const capacity = this.adaptiveDensity ? fullscreenDensityTiers.at(-1).count : undefined;
+        this.view.presentSource(source, { ...options, capacity }, this.modules.PointCloudMorph);
+    }
 
     presentNext(key, source) {
         const appearance = this.settingsFor(key);
+        const previousCount = this.view.model.activeCount;
+        if (this.adaptiveDensity && this.densityTier > 0) {
+            const retained = Math.min(source.model.length, this.densityTarget, this.view.settings.count);
+            appearance.count = Math.max(appearance.count, retained);
+        }
         this.present(source, { morph: true, appearance, choreography: this.config.transition });
-        for (let i = 0; i < appearance.count; i++) this.view.model[i].participation = 1;
+        for (let i = this.adaptiveDensity ? previousCount : 0; i < appearance.count; i++) {
+            this.view.model[i].participation = 1;
+        }
     }
 
     warmNext() {

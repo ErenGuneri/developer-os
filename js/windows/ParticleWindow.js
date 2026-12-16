@@ -56,10 +56,11 @@ export class ParticleWindow {
     }
 
     initialGeometry(area, size) {
-        return this.fitGeometry(area, size?.width ?? settings.initialMaxWidth, size?.height ?? settings.initialMaxHeight);
+        return this.fitGeometry(area, size?.width ?? settings.initialMaxWidth, size?.height ?? settings.initialMaxHeight,
+            Infinity, size?.exactHeight);
     }
 
-    fitGeometry(area, widthLimit, heightLimit, spacingLimit = Infinity) {
+    fitGeometry(area, widthLimit, heightLimit, spacingLimit = Infinity, exactHeight = false) {
         const maxWidth = Math.min(widthLimit, area.width - settings.margin * 2);
         const maxHeight = Math.min(heightLimit, area.height - settings.margin * 2);
         this.beforeAllocation?.(2 * (Math.floor(maxWidth / settings.spacing) + Math.floor(maxHeight / settings.spacing)));
@@ -73,14 +74,15 @@ export class ParticleWindow {
         const columns = Math.floor(maxWidth / spacing);
         const rows = Math.floor(maxHeight / spacing);
         const width = columns * spacing;
-        const height = rows * spacing;
+        // Preserve the requested height while using the same number of border slots.
+        const height = exactHeight && maxHeight === heightLimit && spacing === settings.spacing ? heightLimit : rows * spacing;
         if (spacing > spacingLimit || width < settings.minWidth || height < settings.minHeight) {
             return null;
         }
 
         const x = area.x + (area.width - width) / 2;
         const y = area.y + (area.height - height) / 2;
-        return { x, y, columns, rows, spacing };
+        return { x, y, columns, rows, spacing, height };
     }
 
     open(area, workspace, size) {
@@ -91,7 +93,7 @@ export class ParticleWindow {
                 ? this.clampGeometry(this.geometry, workspace)
                 : this.initialGeometry(area, size);
         if (geometry) this.beforeAllocation?.(2 * (geometry.columns + geometry.rows));
-        if (!geometry || !this.formPerimeter(geometry.x, geometry.y, geometry.columns, geometry.rows, geometry.spacing)) {
+        if (!geometry || !this.formPerimeter(geometry.x, geometry.y, geometry.columns, geometry.rows, geometry.spacing, geometry.height)) {
             return false;
         }
 
@@ -144,7 +146,7 @@ export class ParticleWindow {
         const geometry = this.isMaximized
             ? this.clampGeometry(this.restoreGeometry, this.workspace)
             : this.fitGeometry(this.workspace, Infinity, Infinity, settings.maxMaximizedSpacing);
-        if (!geometry || !this.formPerimeter(geometry.x, geometry.y, geometry.columns, geometry.rows, geometry.spacing)) {
+        if (!geometry || !this.formPerimeter(geometry.x, geometry.y, geometry.columns, geometry.rows, geometry.spacing, geometry.height)) {
             return false;
         }
 
@@ -160,14 +162,16 @@ export class ParticleWindow {
     clampGeometry(geometry, workspace) {
         const { spacing } = geometry;
         const columns = Math.min(geometry.columns, Math.floor((workspace.width - settings.margin * 2) / spacing));
-        const rows = Math.min(geometry.rows, Math.floor((workspace.height - settings.margin * 2) / spacing));
+        const availableHeight = workspace.height - settings.margin * 2;
+        const rows = Math.min(geometry.rows, Math.floor(availableHeight / spacing));
+        const height = geometry.height <= availableHeight ? geometry.height : rows * spacing;
         if (columns * spacing < settings.minWidth || rows * spacing < settings.minHeight) {
             return null;
         }
         return {
             x: clamp(geometry.x, workspace.x + settings.margin, workspace.x + workspace.width - settings.margin - columns * spacing),
-            y: clamp(geometry.y, workspace.y + settings.margin, workspace.y + workspace.height - settings.margin - rows * spacing),
-            columns, rows, spacing
+            y: clamp(geometry.y, workspace.y + settings.margin, workspace.y + workspace.height - settings.margin - height),
+            columns, rows, spacing, height
         };
     }
 
@@ -227,11 +231,11 @@ export class ParticleWindow {
 
             event.preventDefault();
             this.engine.clearPointer();
-            const { x, y, columns, rows, spacing } = this.geometry;
+            const { x, y, columns, spacing, height } = this.geometry;
             this.gesture = {
                 handle, resize, pointerId: event.pointerId,
                 startX: event.clientX, startY: event.clientY,
-                x, y, width: columns * spacing, height: rows * spacing
+                x, y, width: columns * spacing, height
             };
             this.engine.setShapeRecruitmentInteraction(this.panel.id, true);
         });
@@ -273,10 +277,10 @@ export class ParticleWindow {
 
     moveTo(x, y) {
         const geometry = this.geometry;
-        const { columns, rows, spacing } = geometry;
+        const { columns, spacing, height } = geometry;
         const { workspace } = this;
         const nextX = clamp(x, workspace.x + settings.margin, workspace.x + workspace.width - settings.margin - columns * spacing);
-        const nextY = clamp(y, workspace.y + settings.margin, workspace.y + workspace.height - settings.margin - rows * spacing);
+        const nextY = clamp(y, workspace.y + settings.margin, workspace.y + workspace.height - settings.margin - height);
         if ((nextX !== geometry.x || nextY !== geometry.y) &&
             this.engine.translateShape(this.panel.id, nextX - geometry.x, nextY - geometry.y)) {
             geometry.x = nextX;
@@ -306,16 +310,18 @@ export class ParticleWindow {
             rows = maxSteps - columns;
         }
 
-        if ((columns !== geometry.columns || rows !== geometry.rows) &&
-            this.formPerimeter(x, y, columns, rows, spacing)) {
+        const nextHeight = rows === geometry.rows && geometry.height <= maxHeight ? geometry.height : rows * spacing;
+        if ((columns !== geometry.columns || rows !== geometry.rows || nextHeight !== geometry.height) &&
+            this.formPerimeter(x, y, columns, rows, spacing, nextHeight)) {
             geometry.columns = columns;
             geometry.rows = rows;
+            geometry.height = nextHeight;
             this.applySize();
         }
     }
 
-    formPerimeter(x, y, columns, rows, spacing) {
-        const targets = createRectangleTargets(x, y, columns, rows, spacing);
+    formPerimeter(x, y, columns, rows, spacing, height) {
+        const targets = createRectangleTargets(x, y, columns, rows, spacing, height);
         return this.engine.formShape(this.panel.id, targets, { dissolve: true });
     }
 
@@ -326,9 +332,9 @@ export class ParticleWindow {
     }
 
     applySize() {
-        const { columns, rows, spacing } = this.geometry;
+        const { columns, spacing, height } = this.geometry;
         this.panel.style.width = `${columns * spacing}px`;
-        this.panel.style.height = `${rows * spacing}px`;
+        this.panel.style.height = `${height}px`;
     }
 
     distanceToTargets() {
