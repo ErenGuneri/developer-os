@@ -407,10 +407,10 @@ export class PointCloudCanvas {
         this.projectedRotation.z = this.orientation.z;
         return this.projectedRotation;
     }
-    project() {
+    project(presentationLimit) {
         const settings=this.renderSettings??this.settings;
         return projectCloud(this.model, this.renderOrientation(), settings, this.width, this.height,
-            settings.opacity > 0 && settings.brightness > 0 ? settings.count : 0, this.buffer, settings);
+            settings.opacity > 0 && settings.brightness > 0 ? settings.count : 0, this.buffer, settings, presentationLimit);
     }
     snapshot() { return projectedShape(this.project(), this.width, this.height); }
     render() {
@@ -431,7 +431,7 @@ export class PointCloudCanvas {
             }
         }
         if (drawn === undefined) {
-            const visible = this.project();
+            const visible = this.project(this.canvasPointLimit);
             if (settings.depthSort) sortPointDepth(visible);
             drawn = this.renderer.draw(visible, settings, this.width, this.height, this.dpr);
         }

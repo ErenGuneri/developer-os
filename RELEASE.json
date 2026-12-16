@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "sourceCommit": "447254ba4e6c35042d1ed5bfacb67b298ba54ccf",
-  "sourceTree": "2c57b47463764541bad82d21a0e55b57336c189d",
+  "sourceCommit": "c1b49f8255d47b87b3d9e17e4d99c37048295acd",
+  "sourceTree": "5b51031c7ed24999d887d55345bc797c844aa48e",
   "transform": "disable-loopback-preview-entry-points-v1+bundle-mobile-engine-v1",
   "files": [
     {
@@ -166,13 +166,13 @@
     },
     {
       "path": "js/apps/projects/StaticShowcase.js",
-      "bytes": 7932,
-      "sha256": "3527450a8d9d60359764fa8133555463df2023af8ef9c7eaab2dfcbcdcfaaf48"
+      "bytes": 9138,
+      "sha256": "05a8f6297bce64f1acb38a216c2c40d68341f428ee86d8365c8ce886c4ab99ee"
     },
     {
       "path": "js/apps/projects/projectData.js",
-      "bytes": 2012,
-      "sha256": "a6ffa5e8bc5bf3a411578e85face9b9f8fd2a64533a386488729176e9ccdd7d7"
+      "bytes": 2140,
+      "sha256": "fbc7578668eb5ee057dbf2c4af76096db69a9e187fb2d92d9942a55b31094099"
     },
     {
       "path": "js/apps/projects/projectMotionSettings.js",
@@ -306,8 +306,8 @@
     },
     {
       "path": "js/local/PointCloudCanvas.js",
-      "bytes": 25203,
-      "sha256": "4a0dc5c70634ee5dd95c7e820c4dfe3a58f790f505b6c51e871a4ef2dc58ac16"
+      "bytes": 25260,
+      "sha256": "f5e963a52f1957fbb0374a608a639895d4437655869f5e53863d57c0a3d41198"
     },
     {
       "path": "js/local/PointCloudFrameStats.js",
@@ -321,8 +321,8 @@
     },
     {
       "path": "js/local/PointCloudProjection.js",
-      "bytes": 5749,
-      "sha256": "99f1f4660d59e5e40cd0cf1254f5e0d69c71ce4419defc158fccff3488cb135c"
+      "bytes": 5808,
+      "sha256": "9075a48176156fb4b3a3690cc22c4e3ce199a065f0219b9036703b37b1141684"
     },
     {
       "path": "js/local/PointCloudRenderer.js",
@@ -336,8 +336,8 @@
     },
     {
       "path": "js/local/StaticPointCloud.js",
-      "bytes": 3758,
-      "sha256": "cee27cf4ac058bbebd6b6fae17bc4cb7664b73156000a3024f6389372ca8889e"
+      "bytes": 5212,
+      "sha256": "a9687a2037c8dbb1c803b85aac525021db4cef4244f8d84251ac1d8c0941f179"
     },
     {
       "path": "js/local/ThreePointCloudRenderer.js",
@@ -396,8 +396,8 @@
     },
     {
       "path": "js/mobile/main.js",
-      "bytes": 53566,
-      "sha256": "5e26e76fd27d4263199ad2e4ed6202803444c1d78b24b004d68e4fe08f4bfb0f"
+      "bytes": 53631,
+      "sha256": "fe9de0386b19a11d66621b1ac265b6de593a28af8eeef0401b5a5f2bc4c901d6"
     },
     {
       "path": "js/mobile/network.js",
