@@ -4,7 +4,9 @@ The **ErenGuneri/developer-os** repository uses `main` for development and `gh-p
 
 ## Release history
 
-### Stage 15 candidate — Mobile startup
+### Stage 15 — Mobile startup
+
+The owner approved production deployment on 16 December 2026. Source `596ab77429d319442463f29f6c9be5dd9b7ef751` was pushed to `main` and published as `e7ba695e4f1f89ec52c50aefc7e87bd3ed157464`, a direct child of the M03 publishing commit. GitHub Pages completed successfully at 13:20 TRT. The HTTPS root and manifest returned 200, the manifest matched the reviewed artifact byte for byte and all 91 manifest-listed files matched SHA-256. Chrome verified the live mobile intro, Projects and Lumiraptor, plus desktop launchers and Projects. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49773638399)
 
 The development source uses mobile-only resource hints at the canonical root and loads the mobile engine alongside the shell and styles. Space Odyssey requests its showcase adapter when selected. The Stage 15 release build uses the pinned esbuild dev dependency to minify the mobile engine's static module graph into its existing URL. The build reads the reviewed Git blobs, preserves relative dynamic imports and records the bundle transform in the manifest. Live Preview can serve the modular source directly. Benchmark measurements and test results are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md#stage-15--mobile-startup-performance).
 

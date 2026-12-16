@@ -28,7 +28,7 @@ Prompts should remain detailed and precise, but implementation workflows must be
 
 ## Current task
 
-Stage 15 optimizes mobile startup on development `main`. Keep the root's mobile-only resource hints, parallel engine/shell loading, and Space Odyssey activation boundary. The release build uses the pinned esbuild dependency from `npm ci` to bundle the mobile engine's static graph from reviewed Git blobs. Live Preview serves the modular source directly. Validate the artifact at the root and nested path. Owner visual approval and any production release require separate authorization.
+Stage 15 is live from source `596ab77` and publishing commit `e7ba695` after owner approval. Keep the root's mobile-only resource hints, parallel engine/shell loading, and Space Odyssey activation boundary. The release build uses the pinned esbuild dependency from `npm ci` to bundle the mobile engine's static graph from reviewed Git blobs. Live Preview serves the modular source directly. Validate the artifact at the root and nested path. Physical-phone validation is pending, and future production releases require explicit authorization.
 
 M03 implements the owner-approved Network Genesis + Signal Ignition direction. Mobile starts with one white dot and assembles the real Constellation scene in 2.7s on the existing tick. Preserve tap/Escape skip, reduced-motion and `boot=off` bypass, and hidden-document suspension. The playground alone exposes six boot controls and root-only Replay. Keep the approved 54 visual settings intact. The owner authorized direct release for physical-phone evaluation.
 

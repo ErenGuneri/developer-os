@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (16 December 2026) — Stage 15 targets the delay before the mobile boot on development `main`. M03 is the live canonical release. See [Stage 15](#stage-15--mobile-startup-performance) for the candidate audit and validation.
+Current handoff (16 December 2026) — Stage 15 is live at the canonical root after owner production approval. See [Stage 15](#stage-15--mobile-startup-performance) for the startup benchmark and verified release.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -111,7 +111,7 @@ Earlier handoff: the owner visually tested and approved Stage 14D.2B at `35cbc60
    - [ ] Stage 14I — Terminal.
    - [ ] Stage 14J — Media Player.
    - [ ] Stage 14K — Settings.
-15. [x] Stage 15 — Mobile startup optimization implemented, pending owner device review.
+15. [x] Stage 15 — Mobile startup optimization implemented and published with owner approval. Physical-phone validation is pending.
 
 ## Existing implementation
 - `index.html` and `js/main.js` launch the portfolio desktop. `playground.html` and `js/playground/main.js` retain the two test windows, image and symbol controls, `1`/`2` mouse modes and recruitment selector.
@@ -1187,4 +1187,6 @@ Cold mobile wait dropped by about 700ms with nearly identical TTFB. Warm boot st
 
 The pending-dot screenshot showed the centered white point. Chrome CDP input accepted tap and Escape while the engine was held. A held showcase adapter allowed returning from Space Odyssey without loading the model, then loaded the creature on re-entry. Startup measurements and smoke checks had no unexpected request or console errors. Production checks deliberately request excluded files and verify their 404 responses. The release integrity test covered the bundle, exact bytes, root/nested paths, strict allowlist and publishing history in its disposable repository.
 
-**Owner review.** Run the local artifact using the documented build and preview commands. Open the root on a phone using a fresh browser session, repeat a normal navigation, and try the intro, skip, Projects → Space Odyssey and Back. Visual approval on phone remains pending. Stage 15 is development-only and M03 remains live.
+**Production release.** The owner authorized publication on 16 December 2026. The repo started clean with `main` one commit ahead of `origin/main` and both publishing refs at M03. The release followed [DEPLOYMENT.md](DEPLOYMENT.md). The locked install, public audit, release fixture and SHA-256 comparison of two 92-file builds passed. Chrome on the exact artifact passed 114 mobile, 100 mobile reduced-motion, 114 Canvas fallback, 39 nested desktop production and 36 reduced-motion desktop production checks. The public audit reported the existing historical screenshot and synthetic fixture-email matches.
+
+Source `596ab77429d319442463f29f6c9be5dd9b7ef751` was pushed to `main`. Publishing commit `e7ba695e4f1f89ec52c50aefc7e87bd3ed157464` advanced `gh-pages` directly from `143d2f0dedb3c1db6751d7750815183064643101`. GitHub Pages completed successfully at 13:20 TRT on 16 December. The live root and manifest returned HTTP 200 over verified TLS, HTTP and HTTPS `www` redirected to the canonical HTTPS root, and `RELEASE.json` matched the reviewed artifact byte for byte. All 91 manifest-listed live files, including the mobile bundle and both GLBs, matched SHA-256. Live Chrome passed the mobile intro, Projects and Lumiraptor plus desktop Projects and launcher startup. Physical-phone testing remains pending. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49773638399)
