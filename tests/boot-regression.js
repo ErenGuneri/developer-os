@@ -95,6 +95,11 @@ export async function runProductionBootChecks(iframe, check, tick) {
     iframe.src = "../index.html?boot=preview";
     await loaded;
     const doc = iframe.contentDocument;
+    const deadline = performance.now() + 5000;
+    while (!doc.querySelector(".desktop-app")) {
+        if (performance.now() >= deadline) throw Error("Production boot did not mount its launchers");
+        await new Promise(resolve => requestAnimationFrame(resolve));
+    }
     const ready = new Promise(resolve => iframe.contentWindow.addEventListener("test-boot-ready", event => resolve(event.detail), { once: true }));
     const bridge = doc.createElement("script");
     bridge.type = "module";

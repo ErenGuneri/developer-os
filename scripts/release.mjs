@@ -4,6 +4,7 @@ import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bundleMobile, mobileBundleEntry } from './bundle-mobile.mjs';
 
 const scriptRoot = fileURLToPath(new URL('../', import.meta.url));
 const git = (root, args, extra = {}) => execFileSync('git', args, { cwd: root, maxBuffer: 32 * 1024 * 1024, ...extra });
@@ -31,10 +32,10 @@ export function validateFiles(files) {
         if (!/\.(js|css|html)$/.test(file)) continue;
         const source = bytes.toString('utf8');
         if (/file:\/\/(?:[A-Za-z]:|\/[A-Za-z])|[A-Za-z]:[\\/](?:Users|developer-os)[\\/]/.test(source)) throw Error(`Local filesystem dependency: ${file}`);
-        const imports = file.endsWith('.js') ? [
-            ...[...source.matchAll(/^\s*(?:import|export)\s+(?:[\w$*,{}\s]+?\s+from\s*)?["']([^"']+)["']/gm)].map(m => m[1]),
-            ...[...source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']/g)].map(m => m[1])
-        ] : [];
+        const imports = file.endsWith('.js')
+            ? [...source.matchAll(/^\s*(?:import|export)\s+(?:[\w$*,{}\s]+?\s+from\s*)?["']([^"']+)["']/gm)].map(m => m[1])
+            : [];
+        if (!file.endsWith('.css')) imports.push(...[...source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']/g)].map(m => m[1]));
         for (const ref of imports) if (!ref.startsWith('.')) throw Error(`Nonlocal module import in ${file}`);
         const refs = [...imports, ...[...source.matchAll(/new URL\(\s*["']([^"']+)["']\s*,\s*import\.meta\.url/g)].map(m => m[1])];
         if (file.endsWith('.html')) refs.push(...[...source.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map(m => m[1]));
@@ -46,7 +47,7 @@ export function validateFiles(files) {
     }
     if (/windowPreview|pointCloudWindow|options\.get\("(?:ui|particles|cloud)"\)/.test(files.get('js/main.js').toString())) throw Error('Preview routes remain in production.');
 }
-export function releaseFiles(root, source) {
+export async function releaseFiles(root, source) {
     if (!/^[a-f0-9]{40}$/.test(source)) throw Error('Supply a reviewed full 40-character source commit SHA.');
     if (textGit(root, ['rev-parse', `${source}^{commit}`]) !== source) throw Error('Invalid source commit.');
     const read = file => git(root, ['show', `${source}:${file}`]);
@@ -61,8 +62,15 @@ export function releaseFiles(root, source) {
         files.set(file, file === 'js/main.js' ? Buffer.from(productionMain(bytes.toString('utf8'))) : bytes);
     }
     validateFiles(files);
+    let transform = 'disable-loopback-preview-entry-points-v1';
+    if (tree.includes('scripts/bundle-mobile.mjs')) {
+        const { devDependencies } = JSON.parse(read('package.json'));
+        files.set(mobileBundleEntry, await bundleMobile(files, devDependencies.esbuild));
+        validateFiles(files);
+        transform += '+bundle-mobile-engine-v1';
+    }
     const manifest = { schema: 1, sourceCommit: source, sourceTree: textGit(root, ['rev-parse', `${source}^{tree}`]),
-        transform: 'disable-loopback-preview-entry-points-v1',
+        transform,
         files: [...files].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([file, data]) => ({ path: file, bytes: data.length, sha256: sha256(data) })) };
     files.set('RELEASE.json', Buffer.from(JSON.stringify(manifest, null, 2) + '\n'));
     return files;
@@ -70,7 +78,7 @@ export function releaseFiles(root, source) {
 export async function buildRelease(root, source, output) {
     const target = path.resolve(output), repo = path.resolve(root);
     if (target === repo || target.startsWith(repo + path.sep)) throw Error('Use a new output directory outside the repository.');
-    const files = releaseFiles(root, source);
+    const files = await releaseFiles(root, source);
     await fs.mkdir(target); // Refuse an existing directory; never delete or overwrite it.
     for (const [file, data] of files) { const out = path.join(target, file); await fs.mkdir(path.dirname(out), { recursive: true }); await fs.writeFile(out, data, { flag: 'wx' }); }
     return { source, files: files.size, output: target };
@@ -87,7 +95,7 @@ async function walk(root, prefix = '') {
 export async function prepareBranch(root, directory) {
     if (textGit(root, ['symbolic-ref', 'HEAD']) !== 'refs/heads/main') throw Error('Keep main checked out when preparing gh-pages.');
     const manifest = JSON.parse(await fs.readFile(path.join(directory, 'RELEASE.json'), 'utf8'));
-    const files = releaseFiles(root, manifest.sourceCommit), actual = await walk(directory);
+    const files = await releaseFiles(root, manifest.sourceCommit), actual = await walk(directory);
     if (JSON.stringify(actual) !== JSON.stringify([...files.keys()].sort())) throw Error('Release directory has missing/extra files.');
     for (const [file, data] of files) if (!(await fs.readFile(path.join(directory, file))).equals(data)) throw Error(`Release bytes changed: ${file}`);
     let parent = null;

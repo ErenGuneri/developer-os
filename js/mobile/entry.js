@@ -23,15 +23,21 @@ for (const type of ["click", "keydown"]) {
 }
 motion.addEventListener("change", event => { if (event.matches) bypass(); }, { signal: startup.signal });
 try {
-    await mountExperience(new URL("../../mobile-shell.html", import.meta.url), [
-        new URL("../../css/application-ui.css", import.meta.url),
-        new URL("../../css/mobile-playground.css", import.meta.url)
-    ], "application-ui");
+    // Wait for both so a late shell response cannot replace the error message.
+    const [engine, shell] = await Promise.allSettled([
+        import("./main.js"),
+        mountExperience(new URL("../../mobile-shell.html", import.meta.url), [
+            new URL("../../css/application-ui.css", import.meta.url),
+            new URL("../../css/mobile-playground.css", import.meta.url)
+        ], "application-ui")
+    ]);
+    if (shell.status === "rejected") throw shell.reason;
+    if (engine.status === "rejected") throw engine.reason;
     if (lab) {
         document.querySelector("header").append(lab.querySelector("#toggle"));
         document.body.append(lab);
     }
-    const { network } = await import("./main.js");
+    const network = engine.value.mountNetwork();
     if (lab) network.enableLab();
     if (!intro || !network.startBoot()) {
         network.render();

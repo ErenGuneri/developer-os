@@ -158,6 +158,8 @@ try {
     const iframe = document.getElementById("desktop");
     if (iframe.contentDocument.readyState !== "complete") await new Promise(resolve => iframe.onload = resolve);
     const doc = iframe.contentDocument;
+    await waitFor(() => doc.querySelectorAll(".desktop-app img").length === 9 &&
+        [...doc.querySelectorAll(".desktop-app img")].every(icon => icon.complete), "desktop mounts its nine launcher icons");
     const buttons = [...doc.querySelectorAll(".desktop-app")];
     check(buttons.length === 9, "nine accessible launcher buttons");
     check(buttons.every(b => b.getBoundingClientRect().x === buttons[0].getBoundingClientRect().x), "vertical single column");
@@ -230,6 +232,7 @@ try {
     iframe.style.width = "1200px";
     iframe.src = "../index.html?layout=grid&boot=off";
     await new Promise(resolve => iframe.onload = resolve);
+    await waitFor(() => iframe.contentDocument.querySelectorAll(".desktop-app").length === 9, "grid launcher mounts");
     const grid = [...iframe.contentDocument.querySelectorAll(".desktop-app")];
     check(grid[0].getBoundingClientRect().top === grid[2].getBoundingClientRect().top && grid[3].getBoundingClientRect().top > grid[0].getBoundingClientRect().top, "3x3 alternative preserved");
     grid[0].click();

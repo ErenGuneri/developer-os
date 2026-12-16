@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (14 December 2026) — M03 is live at the canonical root for physical-phone evaluation. The approved M02.1 Constellation preset remains the settled mobile scene.
+Current handoff (16 December 2026) — Stage 15 targets the delay before the mobile boot on development `main`. M03 is the live canonical release. See [Stage 15](#stage-15--mobile-startup-performance) for the candidate audit and validation.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -111,7 +111,7 @@ Earlier handoff: the owner visually tested and approved Stage 14D.2B at `35cbc60
    - [ ] Stage 14I — Terminal.
    - [ ] Stage 14J — Media Player.
    - [ ] Stage 14K — Settings.
-15. [ ] Performance optimization.
+15. [x] Stage 15 — Mobile startup optimization implemented, pending owner device review.
 
 ## Existing implementation
 - `index.html` and `js/main.js` launch the portfolio desktop. `playground.html` and `js/playground/main.js` retain the two test windows, image and symbol controls, `1`/`2` mouse modes and recruitment selector.
@@ -1140,3 +1140,51 @@ The standalone Lab exposes 2.7s duration, 32° initial yaw, 0.05s node stagger, 
 Chrome touch emulation reviewed five portrait phase captures and compact landscape ignition. Checks covered initial paint with delayed startup, a 2.69s run, exact final pose, stable scene identities, tap/Escape, reduced motion, `boot=off`, resize during simulated visibility suspension, Replay/Reset/Copy, a failed shell request, Space Odyssey and desktop boot. An 80-sample synthetic landscape run measured 0.3ms median and 0.5ms p95 for synchronous JS update and render submission. Physical phone timing, compositor cost and visual approval of this implementation await owner review.
 
 Source `b38340bff66f4a85a950c9dd05283e88a0dd1652` published as `143d2f0dedb3c1db6751d7750815183064643101`. The release integrity fixture and focused Chrome checks passed on the strict artifact. On the canonical root, the release manifest and all 91 listed SHA-256 hashes matched. Live browser checks passed for the 2.69s mobile boot, skip/bypass, Space Odyssey return and desktop boot. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49377234195)
+
+## Stage 15 — Mobile startup performance
+
+16 December 2026. Work started on clean development `main` at `f346038`, even with `origin/main` after fetch. The measured baseline is the deployed source `b38340b`. The canonical manifest confirmed that source. Three compressed HTTPS root requests from this workstation measured 160–164ms TTFB (163ms median). GitHub Pages returned gzip for HTML and mobile CSS, validators and `Cache-Control: max-age=600`. The controlled browser comparison uses local artifacts to keep response policy, network and CPU comparable.
+
+**Critical path.** The previous `index.html` discovered the external selector and its static mounting helper before loading the mobile entry. That entry could show the pending dot, then awaited the HTML shell and both stylesheets before requesting the network module. The mobile module graph includes a second level of imports and the 2D project symbols. The shell contains the HUD, canvas and inert controls. After the shell and CSS arrive, the mobile constructor creates the six root buttons and their SVG artwork, configures the canvas backing store, builds the responsive particle grid and lays out the root. The layout, DPR sizing, grid generation and initial render remain synchronous so the first live frame has the intended pose. The build still uses plain static HTML/CSS and ES modules. Desktop shell, desktop engine and full Lab DOM are absent from the mobile root. In the baseline the creature adapter was an eager import, while the Three.js backend, GLTFLoader and GLB data already loaded on demand.
+
+**Changes.** The inline selector retains the media query and starts only the chosen experience. Mobile hints the engine, shell and two stylesheets in the first wave. The shared mobile entry loads the engine in parallel with the shell even without preload support, and constructs the canvas scene after CSS and markup are ready. The playground also hints the engine, with its existing Lab enabled after mount. The creature adapter now starts on Space Odyssey entry, when it can prepare behind the existing camera move. An early Back keeps the SVG and skips attaching a late adapter to the wrong branch. Relative URLs and validation cover both mount paths. Boot curves, duration, particle quality, selection and skip controls use the existing implementations.
+
+**Production build.** The three-pair prototype reduced the mobile cold boot marker from 801ms with resource hints alone to 429ms with a minified static engine bundle. It cut mobile startup entries from 28 to 14. The final build uses esbuild 0.25.5 from the npm lockfile, reads the reviewed Git blobs, and writes the bundle at the existing mobile engine URL. Dynamic imports remain external, including the showcase adapter and its 3D dependencies. The transform is recorded in `RELEASE.json` and reproduced during release verification. The allowlist and file count stay stable. Local Live Preview still serves source modules. The publishing workflow remains the explicit branch-based process documented in [DEPLOYMENT.md](DEPLOYMENT.md).
+
+**Benchmark.** Chrome 158.0.8127.108 headless, 390 × 844/DPR 2 with touch and 1366 × 900/DPR 1 with mouse. Both used 4× CPU throttling, 80ms added latency, 1.6 Mbps down and 0.75 Mbps up. The loopback server used HTTP/1.1, gzip and 600-second freshness. Five interleaved cold/warm pairs per build and device used one browser. Each cold sample cleared the HTTP cache. Each warm sample used a new navigation with the cache enabled. Timing uses Navigation, Paint, Resource and Long Task entries, the first animation-frame callback observing the pending/active attribute, and the first frame with uninert controls. The opening-dot and boot start rows are animation-frame proxies. Renderer busy and JS values reflect Chrome trace event coverage through the active marker. Moving code out of module evaluation also changes which JS trace events account for it, so the JS row is a traced subset. Transfer sizes include response overhead as reported by Resource Timing. The warm resource counts include cache entries.
+
+| Mobile metric | Cold before → after (change) | Warm before → after (change) |
+| --- | ---: | ---: |
+| TTFB | 81.8 → 81.7ms (−0.1ms) | 1.2 → 1.2ms |
+| FCP | 1268 → 588ms (−680ms, −53.6%) | 324 → 288ms (−36ms, −11.1%) |
+| First dot frame proxy | 441.2 → 389.9ms (−51.3ms, −11.6%) | 62.2 → 68.6ms (+6.4ms, +10.3%) |
+| Animation start | 1138.3 → 439.3ms (−699.0ms, −61.4%) | 167.8 → 89.4ms (−78.4ms, −46.7%) |
+| Controls interactive | 3857.8 → 3161.9ms (−695.9ms, −18.0%) | 2891.6 → 2816.0ms (−75.6ms, −2.6%) |
+| Startup resource entries, including page | 30 → 14 (−16, −53.3%) | 29 → 13 (−16, −55.2%) |
+| Responses with transferred bytes | 29 → 13 (−16, −55.2%) | 0 → 0 |
+| JS transfer | 42,006 → 22,676 B (−19,330 B, −46.0%) | 0 → 0 B |
+| CSS transfer | 6226 → 6226 B | 0 → 0 B |
+| Total transfer | 52,762 → 33,913 B (−18,849 B, −35.7%) | 0 → 0 B |
+| Renderer main thread trace | 352.1 → 161.0ms (−191.1ms, −54.3%) | 144.2 → 24.6ms (−119.6ms, −83.0%) |
+| JS trace subset | 118.8 → 25.1ms | 93.2 → 0.4ms |
+| Long tasks begun through boot marker, median count and peak | 1 / 94ms → 0 / 0ms | 1 / 103ms → 0 / 0ms |
+
+| Desktop metric | Cold before → after | Warm before → after |
+| --- | ---: | ---: |
+| TTFB | 81.8 → 82.3ms | 1.4 → 1.2ms |
+| FCP | 1476 → 1536ms | 484 → 488ms |
+| First active frame / animation start | 1230.7 → 1256.3ms (+25.6ms, +2.1%) | 184.8 → 189.5ms (+4.7ms, +2.5%) |
+| Controls interactive | 4862.5 → 4916.0ms (+53.5ms, +1.1%) | 3862.4 → 3872.7ms (+10.3ms, +0.3%) |
+| Startup resource entries / transferred responses | 49 / 48 → 49 / 48 | 48 / 0 → 48 / 0 |
+| JS / CSS / total transfer | 69,233 / 8890 / 84,158 B → 69,009 / 8890 / 84,415 B | 0 / 0 / 0 B → 0 / 0 / 0 B |
+| Renderer main thread trace | 467.6 → 473.7ms | 40.8 → 38.7ms |
+| JS trace subset | 234.9 → 235.0ms | 0.6 → 0.6ms |
+| Long tasks begun through boot marker, median count and peak | 1 / 208ms → 1 / 208ms | 1 / 204ms → 1 / 205ms |
+
+Cold mobile wait dropped by about 700ms with nearly identical TTFB. Warm boot starts about 78ms earlier even though the first-dot proxy is 6ms later. Startup still includes shell/CSS readiness and synchronous layout, SVG and canvas work. Desktop measured separately with the same desktop runtime bytes, since the bundle is mobile-only. Controlled results omit phone hardware, other browsers, DNS/TLS setup and HTTP/2 or HTTP/3 prioritization. The live HTTP sample isolates the published response from this workstation. Candidate display timing on a physical device remains pending. For a later hosting review, compare mobile CDN traces after the ten-minute freshness window and evaluate hashed paths with longer cache lifetimes for stable assets if hosting permits. Keep the HTML revalidatable so it can select current files.
+
+**Validation.** Chrome 158 passed 114 mobile assertions in regular and WebGL-disabled runs, 100 with reduced motion, 39 on the nested production desktop fixture, and 36 on the root production desktop fixture with reduced motion. Development checks passed 364 desktop assertions with GPU disabled and focus enabled, 46 Projects assertions, 56 showcase assertions and startup smoke checks across all five playground pages. Project checks included both creatures, automatic Orbit in both directions, model interaction, minimize/restore, fullscreen and scroll. The startup fixtures now wait for the mounted UI and keep the cycle phase deterministic during scroll checks. The compact Projects fixture uses a desktop-sized route, and the synthetic showcase drag supplies its capture element.
+
+The pending-dot screenshot showed the centered white point. Chrome CDP input accepted tap and Escape while the engine was held. A held showcase adapter allowed returning from Space Odyssey without loading the model, then loaded the creature on re-entry. Startup measurements and smoke checks had no unexpected request or console errors. Production checks deliberately request excluded files and verify their 404 responses. The release integrity test covered the bundle, exact bytes, root/nested paths, strict allowlist and publishing history in its disposable repository.
+
+**Owner review.** Run the local artifact using the documented build and preview commands. Open the root on a phone using a fresh browser session, repeat a normal navigation, and try the intro, skip, Projects → Space Odyssey and Back. Visual approval on phone remains pending. Stage 15 is development-only and M03 remains live.

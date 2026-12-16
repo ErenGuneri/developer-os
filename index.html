@@ -23,7 +23,32 @@
             transform: translate(-50%, -50%); border-radius: 50%; background: #fff; pointer-events: none;
         }
     </style>
-    <script type="module" src="./js/entry.js"></script>
+    <script type="module">
+        const mobile = matchMedia("(pointer: coarse) and (max-width: 1024px), (max-width: 600px)").matches;
+        try {
+            if (mobile) {
+                document.querySelector('meta[name="viewport"]').content += ", viewport-fit=cover";
+                // Discover mobile resources together. The entry still mounts only after CSS is ready.
+                const preload = (url, attributes) => document.head.append(Object.assign(
+                    document.createElement("link"), { href: url, ...attributes }
+                ));
+                preload(new URL("./js/mobile/main.js", import.meta.url), { rel: "modulepreload" });
+                preload(new URL("./mobile-shell.html", import.meta.url),
+                    { rel: "preload", as: "fetch", crossOrigin: "anonymous" });
+                preload(new URL("./css/application-ui.css", import.meta.url), { rel: "preload", as: "style" });
+                preload(new URL("./css/mobile-playground.css", import.meta.url), { rel: "preload", as: "style" });
+                await import("./js/mobile/entry.js");
+            } else {
+                await import("./js/entry.js");
+            }
+        } catch (error) {
+            document.documentElement.removeAttribute("data-boot");
+            document.documentElement.removeAttribute("data-mobile-boot");
+            document.body.style.color = "#eee";
+            document.body.textContent = "Developer OS could not start. Please reload.";
+            throw error;
+        }
+    </script>
 </head>
 <body></body>
 </html>

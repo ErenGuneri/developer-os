@@ -290,9 +290,11 @@ try {
         && [...panel.querySelectorAll("canvas")].every(canvas => canvas.style.visibility === "hidden"),
         "Network and unrelated detail keep lightweight SVGs and release the inactive showcase renderer");
 
-    frame.style.width = "390px";
+    // Keep the desktop route while giving the Projects content a compact height.
+    frame.style.width = "601px";
+    frame.style.height = "300px";
     await load();
-    await waitFor(() => get(".projects-app"), "Mobile Projects initializes");
+    await waitFor(() => get(".projects-app"), "Compact desktop Projects initializes");
     get('[aria-controls="app-projects"]').click();
     await waitFor(() => view() === "explorer" && !get("#app-projects").inert, "Small content selects Explorer on first launch");
     check(heading() === "Space Odyssey" && overflowFree(get(".projects-detail")) && all(".projects-view").every(button => button.offsetWidth),

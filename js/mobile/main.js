@@ -1,5 +1,4 @@
 import { Level, root, clamp, project, cameraProgress } from "./network.js";
-import { CreatureShowcase } from "../apps/projects/CreatureShowcase.js";
 import { ParticleField } from "./ParticleField.js";
 import { drawHub, drawLevel, drawConstellation } from "./render.js";
 import { ConstellationCamera, facingScale } from "./Constellation.js";
@@ -8,14 +7,8 @@ import { bindGestures } from "./gestures.js";
 import { defaults, minimumCount, setupLab } from "./lab.js";
 import { MobileBootSequence } from "./MobileBootSequence.js";
 
-const surface = document.querySelector("#surface");
-const canvas = surface.querySelector("canvas");
-const ctx = canvas.getContext("2d");
-const host = surface.querySelector("#levels");
-const back = document.querySelector("#back");
-const skip = document.querySelector("#skip-mobile-boot");
-const hud = document.querySelector("header");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+let surface, canvas, ctx, host, back, skip, hud;
 
 class MobileNetwork {
     settings = { ...defaults };
@@ -173,18 +166,32 @@ class MobileNetwork {
             node.button.classList.add("return-hub");
             node.button.setAttribute("aria-label", `Back to ${parent.item.title}`);
         }
-        if (child.pane) {
-            this.showcase ??= new CreatureShowcase(child.pane, {
-                profile: this.profile, minimumCount,
-                wake: () => this.wake()
-            });
-            child.detail.showcase = this.showcase;
-            this.showcase.prepare();
-        }
         child.layout(this.width, this.height, this.settings, this.hudHeight);
         this.history.push({ parent, node, anchorX: node.x / this.width, anchorY: node.y / this.height });
         this.current = child;
+        if (child.pane) this.prepareShowcase(child);
         this.start(0, 1);
+    }
+
+    async prepareShowcase(child) {
+        if (!this.showcase) {
+            try {
+                const { CreatureShowcase } = await import("../apps/projects/CreatureShowcase.js");
+                if (this.current !== child || this.transition?.direction === -1) return;
+                this.showcase ??= new CreatureShowcase(child.pane, {
+                    profile: this.profile, minimumCount,
+                    wake: () => this.wake()
+                });
+            } catch {
+                // The detail can keep its original SVG when the model code is unavailable.
+                return;
+            }
+        }
+        child.detail.showcase = this.showcase;
+        this.showcase.prepare();
+        if (!this.transition && !child.element.inert) {
+            this.showcase.context(child.item, true, child.origin.artwork);
+        }
     }
 
     back() {
@@ -192,15 +199,16 @@ class MobileNetwork {
         this.cancel();
         if (this.transition) {
             if (this.transition.direction === -1) return;
-            if (this.current.pane) this.showcase.context(this.current.item, false, this.current.origin.artwork);
+            if (this.current.pane) this.showcase?.context(this.current.item, false, this.current.origin.artwork);
             this.transition.direction = -1;
         } else if (this.current.pane) {
             const sc = this.showcase;
-            if (sc.returned) return;
+            if (sc?.returned) return;
             this.current.detail.stopScroll();
             this.current.element.inert = true;
-            sc.view?.stopMovement();
-            sc.returnToNetwork(() => this.start(1, -1));
+            sc?.view?.stopMovement();
+            if (sc) sc.returnToNetwork(() => this.start(1, -1));
+            else this.start(1, -1);
         } else this.start(1, -1);
     }
 
@@ -231,7 +239,7 @@ class MobileNetwork {
         let focus;
         if (direction === 1) {
             parent.element.remove();
-            if (child.pane) this.showcase.context(child.item, true, node.artwork);
+            if (child.pane) this.showcase?.context(child.item, true, node.artwork);
             focus = child.nodes[0]?.button ?? child.element.querySelector("h2");
         } else {
             const index = parent.nodes.indexOf(node);
@@ -297,7 +305,7 @@ class MobileNetwork {
             }
             if (this.current.pane) {
                 if (this.current.detail.update(reduced)) drawHub(this.current);
-                this.showcase.update(dt);
+                this.showcase?.update(dt);
             }
         }
     }
@@ -369,10 +377,22 @@ class MobileNetwork {
         this.update(this.boot.active ? dt : Math.min(0.05, dt));
         this.render();
         const active = this.transition || this.current.nodes.length || this.field.moving ||
-            (this.current.pane && this.showcase.view?.canDraw);
+            (this.current.pane && this.showcase?.view?.canDraw);
         this.last = this.reduced || !active ? null : now;
         if (this.last !== null) this.wake();
     };
 }
 
-export const network = new MobileNetwork();
+export let network;
+
+export function mountNetwork() {
+    surface = document.querySelector("#surface");
+    canvas = surface.querySelector("canvas");
+    ctx = canvas.getContext("2d");
+    host = surface.querySelector("#levels");
+    back = document.querySelector("#back");
+    skip = document.querySelector("#skip-mobile-boot");
+    hud = document.querySelector("header");
+    network = new MobileNetwork();
+    return network;
+}

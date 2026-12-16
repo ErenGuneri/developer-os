@@ -5,3 +5,6 @@
 /.browser-*.png
 /.browser-*.jpg
 /.browser-*.webp
+
+# Local development dependency for the production bundle
+/node_modules/

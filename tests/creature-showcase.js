@@ -74,7 +74,7 @@ try {
         const preference=v.motion,preferenceTime=v.animated.time;v.motion={matches:true};step(0.1);
         const held=v.animated.time===preferenceTime&&!v.cycle.enabled;v.motion=preference;step(0.05);
         check(held&&v.cycle.enabled,"live reduced-motion changes hold a static pose and resume production cycling when disabled");
-        v.cycle.elapsed=3.1;v.orientation.x=1;v.orientation.z=0.4;v.orientationRecovery.interact(true);v.drag={id:7,time:0};
+        v.cycle.elapsed=3.1;v.orientation.x=1;v.orientation.z=0.4;v.orientationRecovery.interact(true);v.drag={id:7,time:0,capture:v.canvas};
         const time=source.time,yaw=v.orientation.y;step(1);
         check(near(v.cycle.elapsed,3.1)&&!v.cycle.paused&&source.time!==time&&v.orientation.y===yaw,"drag preserves exact accumulated dwell, continues skeletal playback and suspends automatic yaw");
         v.endDrag(null,true);step(1.9);
@@ -94,7 +94,7 @@ try {
         step(1.05);await frame();step(0.01);await frame();
         await wait(()=>v.presentation.transition,"production automatic morph starts");
         const transition=v.presentation.transition;check(near(transition.duration,2.3)&&v.animated===preparedSky,"production uses the approved duration plus stagger and reuses its prepared source");
-        v.drag={id:7,time:0};v.orientationRecovery.interact(true);const p=v.presentation.progress;step(0.6);
+        v.drag={id:7,time:0,capture:v.canvas};v.orientationRecovery.interact(true);const p=v.presentation.progress;step(0.6);
         check(v.presentation.transition===transition&&v.presentation.progress>p&&v.model===pool,"drag never pauses, restarts or cancels an active 3D creature morph");
         await resize(1040,840,w=>w>=432);
         step(0.1);

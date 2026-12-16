@@ -7,6 +7,50 @@ function check(condition, message) {
 }
 const tick = () => new Promise(requestAnimationFrame);
 
+async function checkStartup() {
+    const mount = new URLSearchParams(location.search).get("mount") ?? "";
+    const open = query => new Promise(resolve => {
+        frame.onload = resolve;
+        frame.src = `${mount}/index.html${query}`;
+    });
+    const waitFor = async condition => {
+        const deadline = performance.now() + 10000;
+        while (!condition() && performance.now() < deadline) await tick();
+        return condition();
+    };
+
+    await open("");
+    const win = frame.contentWindow;
+    const doc = frame.contentDocument;
+    const root = doc.documentElement;
+    const mobileMain = `${mount}/js/mobile/main.js`;
+    const reduced = win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    check(await waitFor(() => doc.querySelector("main:not([inert])")), "canonical mobile mounts a ready shell");
+    check(doc.querySelectorAll(".node[data-id]").length === 6 && !doc.querySelector("#lab, #desktop-launcher"),
+        "canonical mobile mounts the six root nodes and its own shell");
+    if (!reduced) {
+        check(root.dataset.mobileBoot === "active", "canonical mobile starts the real intro");
+        doc.querySelector("#skip-mobile-boot").click();
+        check(!root.dataset.mobileBoot && !doc.querySelector(".level").inert, "canonical mobile skip unlocks the live scene");
+    } else check(!root.dataset.mobileBoot, "canonical mobile reduced motion bypasses the intro");
+
+    const resources = win.performance.getEntriesByType("resource");
+    const requests = resources.map(entry => new URL(entry.name).pathname);
+    const engineRequests = resources.filter(entry => new URL(entry.name).pathname === mobileMain);
+    check(engineRequests.length > 0 && engineRequests.filter(entry => entry.transferSize > 0).length <= 1,
+        "mobile engine preload and import transfer at most once");
+    check(!requests.some(path => /\/js\/(?:main\.js|desktop\/|local\/)|desktop-shell|\/vendor\/three\/|\.glb$|CreatureShowcase/.test(path)),
+        "mobile startup leaves desktop and 3D dependencies unloaded");
+    for (const file of ["mobile-shell.html", "css/application-ui.css", "css/mobile-playground.css"]) {
+        check(resources.filter(entry => new URL(entry.name).pathname === `${mount}/${file}` && entry.transferSize > 0).length <= 1,
+            `${file} transfers at most once during startup`);
+    }
+
+    await open("?boot=off");
+    check(await waitFor(() => frame.contentDocument.querySelector(".level:not([inert])")) &&
+        !frame.contentDocument.documentElement.dataset.mobileBoot, "canonical mobile boot=off mounts the settled network");
+}
+
 async function test() {
     await new Promise(resolve => {
         frame.onload = resolve;
@@ -206,6 +250,8 @@ async function test() {
         view.cycle.current === "lumiraptor" && view.cycle.hold.lumiraptor === 8 && view.cycle.hold.skywhale === 8,
         "external shared creature runtime and mobile budget");
     check(lumi.artwork.style.visibility === "hidden" && !view.presentationHidden, "3D takes ownership of the symbol");
+    // Keep the real cycle from advancing during the scroll checks on slow renderers.
+    view.cycle.configure({ paused: true });
     const { detail, article, pane } = app.current;
     const scroll = async fraction => {
         article.scrollTop = fraction * detail.range;
@@ -257,6 +303,7 @@ async function test() {
     check(detail.progress === 1 && Math.abs(dock.x + dock.width / 2 - symbol.x - symbol.width / 2) < 0.1 &&
         Math.abs(dock.y + dock.height / 2 - symbol.y - symbol.height / 2) < 0.1, "docked SVG anchor follows rotation");
     if (!app.reduced) {
+        view.cycle.configure({ paused: false });
         for (const key of ["skywhale", "lumiraptor"]) {
             for (let i = 0; i < 162; i++) sc.update(0.05);
             await wait(() => view.cycle.current === key);
@@ -461,6 +508,7 @@ async function testConstellation(app, root, doc, surface, resize, settled, setCo
 }
 
 try {
+    await checkStartup();
     await test();
     result.textContent = `PASS (${checks.length})\n${checks.join("\n")}`;
 } catch (error) {

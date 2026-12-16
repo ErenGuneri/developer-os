@@ -4,6 +4,12 @@ The **ErenGuneri/developer-os** repository uses `main` for development and `gh-p
 
 ## Release history
 
+### Stage 15 candidate — Mobile startup
+
+The development source uses mobile-only resource hints at the canonical root and loads the mobile engine alongside the shell and styles. Space Odyssey requests its showcase adapter when selected. The Stage 15 release build uses the pinned esbuild dev dependency to minify the mobile engine's static module graph into its existing URL. The build reads the reviewed Git blobs, preserves relative dynamic imports and records the bundle transform in the manifest. Live Preview can serve the modular source directly. Benchmark measurements and test results are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md#stage-15--mobile-startup-performance).
+
+When reviewing a future authorized artifact, check mobile and desktop at the root and at `/developer-os/`. In Chrome DevTools, use a first navigation with an empty HTTP cache and a second normal navigation with caching enabled. Check the boot dot and intro, then compare shell, CSS and engine requests in the Network panel. Mobile may request the same icon for the favicon and launcher through separate Resource Timing entries. Verify transferred bytes as well as request entries. Selecting Space Odyssey should trigger the first requests for the 3D pipeline. The strict release preview uses `Cache-Control: no-store`. Use a cache-enabled, compressed loopback preview for warm-cache benchmarking.
+
 ### M03 — Mobile boot
 
 The shared mobile entry starts Network Genesis + Signal Ignition at the canonical root and in the standalone playground. Check the centered opening dot, live Constellation handoff, tap/Escape skip, reduced motion, and `?boot=off` on the exact artifact. Only the playground exposes replay and tuning. The owner authorized direct production delivery for phone evaluation. Timing and validation are recorded in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
@@ -32,7 +38,7 @@ On 13 December 2026 at 23:35 TRT, the Pages build had succeeded, its first deplo
 
 ## Explicit release procedure (Windows, macOS, Linux)
 
-Prerequisites: Git and Node.js 22 or newer on PATH, and the existing repository checkout. Commands use Node/Git standard libraries only. Keep `main` checked out. An agent must receive an **explicit deployment request** before pushing a future production release. A normal development commit/push never requests a deployment.
+Building and verifying a Stage 15 artifact requires Git, Node.js 22 or newer and `npm ci` in the source checkout. Keep `main` checked out. An agent must receive an **explicit deployment request** before pushing a future production release. A normal development commit/push never requests a deployment.
 
 1. Fetch and inspect before choosing a release:
 
@@ -41,6 +47,7 @@ Prerequisites: Git and Node.js 22 or newer on PATH, and the existing repository 
    git branch --show-current
    git fetch origin
    git rev-list --left-right --count HEAD...origin/main
+   npm ci
    node scripts/audit-public.mjs
    node --test tests/release.test.mjs
    ```
@@ -53,7 +60,7 @@ Prerequisites: Git and Node.js 22 or newer on PATH, and the existing repository 
    node scripts/release.mjs build FULL_SOURCE_COMMIT_SHA NEW_EXTERNAL_RELEASE_DIRECTORY
    ```
 
-   The committed `scripts/production-files.json` is the explicit allowlist. Build reads only those committed Git blobs, preserves their exact case/relative paths, GLB checksums and license notices, and disables loopback development preview entry imports only in the generated `js/main.js`. `main` and all its playgrounds/tests remain intact. No runtime files are fetched from a CDN. Missing/case-mismatched dependencies, modified models, symlinks, unsafe paths and development files fail validation. `.nojekyll`, `CNAME` (`erenguneri.com`), attribution and applicable licenses are mandatory. There are 73 allowlisted files plus generated `RELEASE.json` in the initial release.
+   The committed `scripts/production-files.json` is the explicit allowlist. Build reads only those committed Git blobs, preserves their exact case/relative paths, GLB checksums and license notices, and removes loopback development preview entry imports from generated `js/main.js`. For sources with the Stage 15 bundle step, the mobile engine is bundled at `js/mobile/main.js` using the version pinned by the reviewed source. The release check validates the inline router, preload references and lazy module paths. Missing dependencies, case mismatches, modified models, symlinks, unsafe paths and development files fail validation. `.nojekyll`, `CNAME` (`erenguneri.com`), attribution and applicable licenses are mandatory. The Stage 15 allowlist has 91 files plus generated `RELEASE.json`.
 
 3. Serve that output locally (opening `file://` is unsuitable for ES modules/GLBs):
 
