@@ -60,7 +60,7 @@ Stage 05 was confirmed in the local repository at commit `d45f606` (`spring func
 
 ## Roadmap & current state
 
-Current handoff (16 December 2026) — The Stage 16 Space Odyssey content is live. The owner visually approved the Two Man Job role models, including the 12,000-point fullscreen and Hacker display refinement, and authorized publishing them with the larger Projects opening size.
+Current handoff (16 December 2026) — The owner-approved Stage 16 follow-up is live. Two Man Job has both role models with 10,000/12,000 desktop WebGL fullscreen tiers and clearer Hacker display sampling. Projects opens at 800 × 512. Space Odyssey remains available on desktop and mobile.
 
 Earlier experiment handoff (13 December 2026): Settled Recruitment is implemented for playground comparison, pending owner visual approval. It is initially selected, with a shared Dynamic tuning panel and independent 0.15s settle delay. Production remains Persistent; main-only push, no deployment. See the Settled Recruitment Experiment section below.
 
@@ -112,7 +112,7 @@ Earlier handoff: the owner visually tested and approved Stage 14D.2B at `35cbc60
    - [ ] Stage 14J — Media Player.
    - [ ] Stage 14K — Settings.
 15. [x] Stage 15 — Mobile startup optimization implemented and published with owner approval. Physical-phone validation is pending.
-16. [x] Stage 16 — Static project showcase infrastructure and Space Odyssey content published with owner approval. The owner approved the Two Man Job follow-up and Projects opening size for release.
+16. [x] Stage 16 — Static project showcases, Space Odyssey content, the Two Man Job role models and the larger Projects opening size are live with owner approval.
 
 ## Existing implementation
 - `index.html` and `js/main.js` launch the portfolio desktop. `playground.html` and `js/playground/main.js` retain the two test windows, image and symbol controls, `1`/`2` mouse modes and recruitment selector.
@@ -1289,3 +1289,9 @@ The development-only `scripts/extend-two-man-job-clouds.mjs` reads the original 
 Chrome hardware WebGL on Radeon RX 9070 XT (ANGLE D3D11, emulated DPR 1 viewports) measured 6,000 → 10,000 points at 1920 × 1080 and 8,000 → 12,000 at 2560 × 1440 for both roles, including both automatic Orbit endpoints. Settled median CPU draw submission for Hacker/Infiltrator was 0.5/0.4 → 1.1/0.9 ms at 1080p and 0.7/0.5 → 0.9/0.7 ms at 1440p. At 1440p, forward Orbit median CPU update/draw changed from 1.3/1.2 ms to 2.2/2.1 ms, and reverse from 1.4/1.4 ms to 2.7/2.6 ms. One-time 1440p point assignment cost 9.0/7.5 → 11.7/12.7 ms forward/reverse. The measurements use 72 settled and 24 early Orbit frames per sample. They do not measure GPU execution time or physical display FPS.
 
 Local review screenshots capture the same 1071 × 1330 showcase pane from a 2560 × 1440 fullscreen viewport before and after, with yaw 0 for the front and π for the rear. Chrome verified fullscreen fades, stable base points, GPU geometry reuse, two Orbit directions, mouse rotation and recovery, reduced motion, Canvas fallback and mobile emulation. Node passed four static-cloud checks. Chrome passed 56 Space Odyssey showcase, 46 Projects, 154 3D Orbit and 55 point-cloud checks. The point-cloud suite verified the 12,000-to-8,000 handoff. The owner visually approved the result and explicitly authorized deployment on 16 December 2026. Physical-phone testing remains pending.
+
+### Stage 16 follow-up release — 16 December 2026
+
+Source `447254ba4e6c35042d1ed5bfacb67b298ba54ccf` published as `f0d4b56cc9555d97b3d4ce2283c838e4ffe3435c`, directly after `d972a964c131d6ce102625d3fb05f8a976153059`. GitHub Pages completed successfully. The canonical HTTPS root returned 200, the live manifest matched the reviewed artifact byte-for-byte and all 97 listed files matched SHA-256. HTTP and HTTPS www redirected to the canonical apex. The three raw Two Man Job OBJ paths returned 404. [Pages run](https://github.com/ErenGuneri/developer-os/actions/runs/49860310921)
+
+Five Node tests passed. The committed artifact passed 41 Chrome production checks at the root and 38 under `/developer-os/` with reduced motion. Focused desktop and mobile checks passed at both local paths and on the live canonical site. They verified lazy startup, the 800 × 512 Projects window, both 12,000-point desktop WebGL roles at 1440p, the 3,000-point mobile Hacker profile and Space Odyssey entry. Physical-phone testing remains pending.
