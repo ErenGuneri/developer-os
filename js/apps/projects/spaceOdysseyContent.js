@@ -28,7 +28,7 @@ export const spaceOdysseyContent = {
         description: "I introduced the Lumiraptor and Skywhales in the Arrival Update, bringing alien wildlife to the planet."
     }],
     systems: [
-        { title: "Lumiraptor AI", description: "I built the Lumiraptor’s behavior in Verse, from detecting and pursuing targets to navigating and attacking. I also worked on its modeling, texturing and sound design." },
+        { title: "Lumiraptor AI", description: "I built the Lumiraptor’s AI in Verse, including its roaming and sleeping states. I programmed it to navigate the terrain and to detect, chase and attack targets. I also worked on its modeling, texturing and sound design." },
         { title: "Diegetic HUD", description: "I built a floating interface that follows the player and shows health, oxygen, jetpack fuel and currency in the game world." },
         { title: "Resource Automation", description: "I built automated mining and refining systems so players can increase resource production, invest in upgrades and grow their base economy." },
         { title: "Persistent Player Progression", description: "I implemented persistent player data so players can keep their progress between sessions." },
