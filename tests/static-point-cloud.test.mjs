@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { convertStaticCloud, staticGLBTriangles } from "../scripts/convert-static-cloud.mjs";
-import { decodeStaticCloud, encodeStaticCloud, loadStaticCloud } from "../js/local/StaticPointCloud.js";
+import { decodeStaticCloud, encodeStaticCloud, loadStaticCloud, mobileStaticSampleOrder } from "../js/local/StaticPointCloud.js";
 import { parseOBJ, sampleSurface } from "../js/local/PointCloudSources.js";
 import { PointCloudMorph, orbit3DDefaults } from "../js/local/PointCloudMorph.js";
 import { pointCloudSettings } from "../js/local/PointCloudCanvas.js";
@@ -156,4 +156,23 @@ test("static density changes retain the approved prefix after a full-density Orb
     assert.deepEqual(xyz(pool.model), morphed);
     assert.throws(() => new PointCloudMorph(a, fullscreen, pointLimit + 1), /capacity/i);
     pool.dispose();
+});
+
+test("mobile static assets preserve the Canvas prefix and use weighted Hacker additions on WebGL", async () => {
+    for (const [id, baseCount, count, weightedFrom] of [["hacker", 4800, 7000, 8000], ["infiltrator", 3600, 6000]]) {
+        const bytes = await fs.readFile(new URL(`../assets/models/two-man-job/${id}.dopc`, import.meta.url));
+        const data = new Uint8Array(bytes).buffer;
+        const mobile = { baseCount, canvasCount: 3000, count, weightedFrom };
+        const { indices, stablePrefixes } = mobileStaticSampleOrder(pointLimit, mobile);
+        assert.deepEqual(indices, mobileStaticSampleOrder(pointLimit, mobile).indices);
+        assert.equal(new Set(indices).size, count);
+        assert.deepEqual(stablePrefixes, [3000]);
+        if (weightedFrom) assert.equal(indices.filter(i => i >= weightedFrom).length, 3000);
+
+        const fallback = decodeStaticCloud(data, { limit: baseCount }).model;
+        const selected = decodeStaticCloud(data, { mobile });
+        assert.equal(selected.model.length, count);
+        assert.deepEqual(selected.model.slice(0, 3000), Array.from({ length: 3000 }, (_, i) =>
+            fallback[Math.floor(i * baseCount / 3000)]));
+    }
 });

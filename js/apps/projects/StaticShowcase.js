@@ -22,6 +22,7 @@ export class StaticShowcase extends CreatureShowcase {
         this.controllers = new Map();
         this.warmFailures = new Set();
         this.adaptiveDensity = config.adaptiveFullscreenDensity && !this.profile;
+        this.mobileDensity = Boolean(this.profile && config.models.some(model => model.mobileWebGL));
     }
 
     supports(project) { return project === this.project; }
@@ -41,11 +42,21 @@ export class StaticShowcase extends CreatureShowcase {
 
     baseCountFor(key) { return this.models.get(key).count ?? this.config.count ?? 3000; }
 
+    canvasBudget(key) {
+        const count = this.baseCountFor(key);
+        return Math.min(count, this.profile?.count ?? count);
+    }
+
+    mobileTarget(key, available) {
+        const count = this.view.gpu ? this.models.get(key).mobileWebGL?.count : undefined;
+        return Math.min(available, count ?? this.canvasBudget(key));
+    }
+
     settingsFor(key) {
         const count = this.baseCountFor(key);
         return {
             ...this.config.appearance, ...this.models.get(key).appearance,
-            count: Math.min(count, this.profile?.count ?? count, this.sources.get(key)?.model.length ?? count),
+            count: Math.min(this.canvasBudget(key), this.sources.get(key)?.model.length ?? count),
             zoom: this.config.zoom ?? this.profile?.zoom ?? 1.65,
             quality: this.profile?.quality ?? "native",
             motionMode: "auto", speed: this.config.rotationSpeed ?? 0.45
@@ -82,11 +93,15 @@ export class StaticShowcase extends CreatureShowcase {
         const controller = new AbortController();
         this.controllers.set(key, controller);
         const baseCount = this.baseCountFor(key);
-        const density = this.adaptiveDensity
-            ? { stablePrefixes: [baseCount, ...fullscreenDensityTiers.map(tier => tier.count)] }
-            : this.config.adaptiveFullscreenDensity
-                ? { limit: baseCount }
-                : undefined;
+        let density;
+        const mobile = this.models.get(key).mobileWebGL;
+        if (this.adaptiveDensity) {
+            density = { stablePrefixes: [baseCount, ...fullscreenDensityTiers.map(tier => tier.count)] };
+        } else if (this.mobileDensity && mobile) {
+            density = { mobile: { baseCount, canvasCount: this.canvasBudget(key), ...mobile } };
+        } else if (this.config.adaptiveFullscreenDensity) {
+            density = { limit: baseCount };
+        }
         const pending = this.modules.loadStaticCloud(this.models.get(key).asset, controller.signal, density).then(source => {
             if (controller.signal.aborted || this.disposed) {
                 source.dispose();
@@ -115,9 +130,15 @@ export class StaticShowcase extends CreatureShowcase {
 
     fitInitialZoom() {}
     updateDensity(dt) {
-        if (!this.adaptiveDensity) return;
         const { view } = this;
         const available = view.presentation.source.model.length;
+        if (this.mobileDensity) {
+            const key = view.cycle.current;
+            view.canvasPointLimit = this.canvasBudget(key);
+            this.applyDensity(this.mobileTarget(key, available), dt);
+            return;
+        }
+        if (!this.adaptiveDensity) return;
         const base = Math.min(this.baseCountFor(view.cycle.current), available);
         const full = this.panel?.dataset.fullscreen;
         if (view.gpu && full) {
@@ -140,18 +161,22 @@ export class StaticShowcase extends CreatureShowcase {
 
     present(source, options) {
         const capacity = this.adaptiveDensity ? fullscreenDensityTiers.at(-1).count : undefined;
+        if (this.mobileDensity && !this.view.presentation) this.view.canvasPointLimit = options.appearance.count;
         this.view.presentSource(source, { ...options, capacity }, this.modules.PointCloudMorph);
     }
 
     presentNext(key, source) {
         const appearance = this.settingsFor(key);
         const previousCount = this.view.model.activeCount;
-        if (this.adaptiveDensity && this.densityTier > 0) {
+        if (this.mobileDensity) {
+            this.view.canvasPointLimit = this.canvasBudget(key);
+            appearance.count = this.mobileTarget(key, source.model.length);
+        } else if (this.adaptiveDensity && this.densityTier > 0) {
             const retained = Math.min(source.model.length, this.densityTarget, this.view.settings.count);
             appearance.count = Math.max(appearance.count, retained);
         }
         this.present(source, { morph: true, appearance, choreography: this.config.transition });
-        for (let i = this.adaptiveDensity ? previousCount : 0; i < appearance.count; i++) {
+        for (let i = this.adaptiveDensity || this.mobileDensity ? previousCount : 0; i < appearance.count; i++) {
             this.view.model[i].participation = 1;
         }
     }

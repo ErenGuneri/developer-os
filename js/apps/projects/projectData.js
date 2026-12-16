@@ -35,8 +35,10 @@ export const projects = Object.freeze([
                 rotationSpeed: 0.35,
                 appearance: { baseColor: "#2585ff", accentColor: "#2585ff", brightness: 1.25 },
                 models: [
-                    { id: "hacker", asset: "./assets/models/two-man-job/hacker.dopc", count: 4800 },
-                    { id: "infiltrator", asset: "./assets/models/two-man-job/infiltrator.dopc", count: 3600 }
+                    { id: "hacker", asset: "./assets/models/two-man-job/hacker.dopc", count: 4800,
+                        mobileWebGL: { count: 7000, weightedFrom: 8000 } },
+                    { id: "infiltrator", asset: "./assets/models/two-man-job/infiltrator.dopc", count: 3600,
+                        mobileWebGL: { count: 6000 } }
                 ]
             }
         }) },

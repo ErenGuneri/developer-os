@@ -50,14 +50,14 @@ export const pointCameraDefaults = Object.freeze({ projection: "perspective", di
 export const createProjectionBuffer = () => ({ rotation: new Float64Array(9), records: [], visible: [] });
 
 // XYZ model data stays immutable. Records are ephemeral CSS-pixel results reused between frames.
-export function projectCloud(model, rotation, camera, width, height, count, buffer, { frontOnly = false, lighting = false } = {}) {
+export function projectCloud(model, rotation, camera, width, height, count, buffer, { frontOnly = false, lighting = false } = {}, presentationLimit = Infinity) {
     const { records, visible } = buffer;
     visible.length = 0;
     if (!(width > 0 && height > 0 && Number.isFinite(width + height))) return visible;
     const m = rotationMatrix(rotation.x, rotation.y, rotation.z, buffer.rotation);
     const focal = Math.min(width, height) * 0.44 / Math.tan(camera.fov * Math.PI / 360) * camera.zoom;
     const perspective = camera.projection === "perspective";
-    const n = Math.min(model.length, model.presentation ? model.activeCount : count);
+    const n = Math.min(model.length, model.presentation ? Math.min(model.activeCount, presentationLimit) : count);
     for (let i = 0; i < n; i++) {
         const point = model[model.presentation ? i : Math.floor(i * model.length / n)];
         const { x, y, z, normal } = point;
