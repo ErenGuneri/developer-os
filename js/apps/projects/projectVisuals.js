@@ -9,6 +9,18 @@ const patterns = {
         Math.abs(Math.abs(x + 4) + Math.abs(y) * 0.8 - 5),
         Math.abs(Math.abs(x - 4) + Math.abs(y) * 0.8 - 5)
     ) < 0.55 || (Math.abs(y) < 1.2 && Math.abs(x) < 4),
+    server: (x, y) => Math.abs(y) <= 8 && Math.abs(x) <= 8 &&
+        (Math.abs(y) % 6 === 2 || Math.abs(x) === 8 || (y % 6 === 0 && (x === -6 || x === -4 || x > 3))),
+    headset: (x, y) => Math.abs(Math.hypot(Math.max(0, Math.abs(x) - 6),
+        Math.max(0, Math.abs(y) - 2)) - 3) < 0.55 && (y < 0 || Math.abs(x) >= 3)
+        || (Math.abs(x) <= 3 && y === Math.abs(x) + 2) || (Math.abs(x) === 5 && Math.abs(y) < 2)
+        || (Math.abs(x) < 6 && y === -7),
+    train: (x, y) => Math.abs(x) <= 6 && (y === -9 || y === 6 ||
+        (Math.abs(x) === 6 && y >= -8 && y <= 5) || (Math.abs(x) <= 4 && (y === -5 || y === 0)) ||
+        (Math.abs(x) === 4 && y >= -4 && y <= 3) || (Math.abs(x) === 3 && y === 3))
+        || (y > 6 && Math.abs(x) === y - 3),
+    wave: (x, y) => Math.abs(x) <= 9 && Math.abs(y - Math.round(Math.sin(x * 0.39) * 3)) <= 6
+        && (y - Math.round(Math.sin(x * 0.39) * 3)) % 3 === 0,
     lattice: (x, y) => Math.abs(Math.abs(x) + Math.abs(y) - 9) < 0.6
         || (Math.abs(x) + Math.abs(y) < 9 && (x % 3 === 0 || y % 3 === 0) && (x + y) % 2 === 0)
 };

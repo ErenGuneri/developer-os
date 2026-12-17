@@ -171,7 +171,10 @@ class MobileNetwork {
         this.history.push({ parent, node, anchorX: node.x / this.width, anchorY: node.y / this.height });
         this.current = child;
         this.start(0, 1);
-        if (child.pane) this.prepareShowcase(child);
+        if (child.pane) {
+            this.showcase = null;
+            if (child.item.visual?.showcase) this.prepareShowcase(child);
+        }
     }
 
     async prepareShowcase(child) {

@@ -44,7 +44,7 @@ export class DetailScroll {
         Promise.all([import("../apps/projects/ProjectContent.js"), item.readContent?.()]).then(([content, details]) => {
             this.unloadVideos = () => content.unloadProjectVideos(this.copy);
             content.fillReading(this.copy, { ...item, ...details });
-        }).catch(() => {});
+        }).catch(() => { this.copy.textContent = "Couldn’t load project details. Refresh to retry."; });
         this.layer.append(article);
         element.append(this.pane, this.layer);
 
@@ -163,7 +163,9 @@ export class DetailScroll {
         this.fade.effect.updateTiming({ duration: settings.indicatorFade / 0.55 });
         this.layer.style.setProperty("--reading-top", (final - 10) + "px");
         this.copy.style.width = side ? (width - titleLeft - gutter) + "px" : "100%";
-        this.heading.style.fontSize = Math.min(34, width * 0.085, side ? width * 0.045 : 34, compact ? 26 : 34) + "px";
+        const textWidth = Math.min(width - titleLeft - 63, (width - endLeft - 58) / (side ? 0.92 : 0.64));
+        const fit = textWidth / (this.level.item.title.length * 0.56);
+        this.heading.style.fontSize = Math.min(fit, 34, width * 0.085, side ? width * 0.045 : 34, compact ? 26 : 34) + "px";
         Object.assign(this.pane.style, { width: w + "px", height: h + "px" });
         this.measure = true;
         if (oldRange && oldRange !== this.range && this.level.article.isConnected) {

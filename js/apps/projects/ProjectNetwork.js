@@ -23,12 +23,12 @@ export function createProjectNetwork(projects, openProject) {
 
     const nodes = new Map();
     const rows = Math.ceil(projects.length / 2);
-    map.style.setProperty("--projects-map-height", `${Math.max(210, rows * 103)}px`);
-    map.style.setProperty("--projects-compact-height", `${Math.max(225, projects.length * 82)}px`);
+    map.style.setProperty("--projects-map-height", `${Math.max(210, rows * 91)}px`);
+    map.style.setProperty("--projects-compact-height", `${Math.max(225, projects.length * 108)}px`);
     projects.forEach((project, index) => {
         const columnCount = index % 2 === 0 ? rows : Math.floor(projects.length / 2);
         const x = index % 2 === 0 ? 18 : 82;
-        const y = 50 + (Math.floor(index / 2) - (columnCount - 1) / 2) * (86 / rows);
+        const y = 50 + (Math.floor(index / 2) - (columnCount - 1) / 2) * (99 / rows);
         const compactY = (index + 0.5) * 100 / projects.length;
         const line = svgElement("line", {});
         lines.append(line);

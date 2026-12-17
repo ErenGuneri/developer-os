@@ -82,7 +82,7 @@ try{
     check(resourcePaths().filter(p=>p.endsWith('.glb')).length=== (reduced?1:2),'release assets load from the local production tree');
     check(!win.__releaseErrors?.length,'no released page runtime/console errors');
     const manifest=await (await fetch(prefix+'/RELEASE.json')).json();
-    check(manifest.sourceCommit.length===40&&manifest.files.length===97&&
+    check(manifest.sourceCommit.length===40&&manifest.files.length===99&&
         ['hacker','infiltrator'].every(id=>manifest.files.some(file=>file.path===`assets/models/two-man-job/${id}.dopc`&&file.bytes===156008)),
         'release records its exact source and both reviewed Two Man Job models');
     check(!doc.querySelector('[href*="mobile-playground"]') && (await fetch(prefix+'/mobile-playground.html')).ok,'direct mobile preview without desktop promotion');
@@ -90,6 +90,11 @@ try{
     for(const file of ['tests/projects.html','point-cloud-playground.html','PROJECT_CONTEXT.md','AGENTS.md','scripts/release.mjs'])check((await fetch(prefix+'/'+file)).status===404,`production excludes ${file}`);
     await checkFullscreenDensity(6000,3600,'Explorer');
     if(v.gpu){v.gpu.renderer.forceContextLoss();await wait(()=>v.backendError&&!v.gpu);check(v.model===pool&&v.activeRenderer==='canvas','released context loss preserves the source and Canvas fallback');}
+    check([...doc.querySelectorAll('.projects-node')].length===7, 'all seven projects ship');
+    doc.querySelectorAll('.projects-explorer button')[3].click();
+    doc.querySelector('#projects-tab-2').click();
+    await wait(()=>doc.querySelector('.project-example output')?.textContent.includes('Next poll'), 'released Holocene example');
+    check(doc.querySelector('.project-example input').type==='range', 'production loads the interactive example on demand');
     await load('?boot=off&ui=preview&particles=preview&cloud=preview');
     check(doc.querySelectorAll('.desktop-app').length===9&&!resourcePaths().some(p=>/windowPreview\.js|pointCloudWindow\.js/.test(p)),'production query flags cannot expose development preview routes');
     check(!win.__releaseErrors?.length,'mobile-sized and preview-flag release loads have no runtime errors');

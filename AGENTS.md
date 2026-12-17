@@ -28,6 +28,8 @@ Prompts should remain detailed and precise, but implementation workflows must be
 
 ## Current task
 
+The seven-entry Projects catalog uses lazy English project details and browser illustrations. Preserve the distinction between team contributions, AI-assisted work, design concepts and shipped features. Space Odyssey keeps its trailer. The other entries share Try it examples across desktop and mobile. Keep game source, internal tools and private repository URLs out of the release.
+
 Stage 16 publishes Space Odyssey content and the reusable static project showcase. Its Two Man Job follow-up adds the role models, 10,000/12,000 desktop WebGL fullscreen tiers and an 800 × 512 Projects opening size. Two Man Job alone opts into 7,000/6,000 mobile WebGL points through its model registry. Preserve the original desktop behavior, the balanced mobile DPR cap, the 3,000-point default mobile Canvas fallback, the Hacker-specific weighted samples and the existing Space Odyssey settings. Keep raw OBJ assets local. See PROJECT_CONTEXT.md for the conversion, validation and release record. Write portfolio contributions in natural first-person English and preserve branding, metadata and license attribution.
 
 Stage 15 is live from source `596ab77` and publishing commit `e7ba695` after owner approval. Keep the root's mobile-only resource hints, parallel engine/shell loading, and Space Odyssey activation boundary. The release build uses the pinned esbuild dependency from `npm ci` to bundle the mobile engine's static graph from reviewed Git blobs. Live Preview serves the modular source directly. Validate the artifact at the root and nested path. Physical-phone validation is pending, and future production releases require explicit authorization.

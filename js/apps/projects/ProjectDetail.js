@@ -38,6 +38,7 @@ export function createProjectDetail(beforeTabChange, onTabChange) {
     const actions = element.querySelector(".projects-actions");
     const [overview, development, gallery] = element.querySelectorAll('[role="tabpanel"]');
 
+    const mediaTab = element.querySelector("#projects-tab-2");
     let current, expanded;
     function render(project) {
         description.textContent = project.readContent ? "" : project.description;
@@ -60,8 +61,9 @@ export function createProjectDetail(beforeTabChange, onTabChange) {
         collection.className = "projects-gallery";
         fillGallery(collection, project.gallery);
         gallery.replaceChildren();
+        mediaTab.textContent = project.demo ? "Try it" : "Gallery";
+        if (project.demo) gallery.append(project.demo());
         if (collection.childElementCount) gallery.append(collection);
-        else if (!project.readContent) gallery.append(textElement("p", "No project media available yet."));
     }
 
     return {
@@ -88,7 +90,10 @@ export function createProjectDetail(beforeTabChange, onTabChange) {
             selected.readContent().then(content => {
                 if (current === selected) render({ ...selected, ...content, readContent: null });
             }).catch(() => {
-                if (current === selected) expanded = false;
+                if (current === selected) {
+                    expanded = false;
+                    description.textContent = "Couldn’t load this project. Reopen it to retry.";
+                }
             });
         }
     };

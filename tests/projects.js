@@ -75,7 +75,7 @@ try {
         && panel.parentElement.querySelector("canvas").width > 0, "Projects opens at 800 × 512 with a particle border");
     check(view() === "network" && !network.hidden && detail.hidden && explorer.hidden && back.hidden,
         "Network is the normal initial view");
-    check(nodes.length === 3 && nodes.every(node => node.type === "button") && separate([...nodes, get(".projects-hub")])
+    check(nodes.length === 7 && nodes.every(node => node.type === "button") && separate([...nodes, get(".projects-hub")])
         && overflowFree(network) && network.scrollHeight === network.clientHeight, "Normal network has readable, separate targets without scroll");
     const nodeRect = nodes[1].getBoundingClientRect();
     const anchor = nodes[1].querySelector(".projects-symbol");
@@ -137,15 +137,20 @@ try {
     check(closeTo(hero.width / detail.clientWidth, 0.42, 0.01) && closeTo(hero.right, right.left)
         && closeTo(hero.top, right.top), "Network detail uses a 42% left pane and a separate right pane");
     if (!reduced) check(sameBox(lastFlightBox, art), "The network camera and hero meet without a last-frame jump");
-    check(get(".projects-metadata").hidden && get(".projects-actions").hidden && get(".projects-hero svg"),
+    await waitFor(() => get(".project-example"), "Two Man Job example loads");
+    check(get(".projects-metadata").textContent.includes("Unity") && get(".projects-actions").hidden && get(".projects-hero svg"),
         "Missing optional data is omitted and visual slot is present");
     overview.focus();
     key(overview, "ArrowRight");
     check(frame.contentDocument.activeElement === development && development.getAttribute("aria-selected") === "true"
         && overview.tabIndex === -1 && get("#projects-panel-0").hidden, "Accessible tabs use roving focus and show the selected panel");
     key(development, "End");
-    check(frame.contentDocument.activeElement === gallery && get("#projects-panel-2").textContent.includes("No project media"),
-        "End opens the empty gallery and focuses its tab");
+    check(frame.contentDocument.activeElement === gallery && gallery.textContent === "Try it" && get("#projects-panel-2").textContent.includes("Mark"),
+        "End opens the dialogue example and focuses its tab");
+    const output = () => get(".project-example output").textContent;
+    const choose = label => all(".project-example button").find(button => button.textContent === label).click();
+    choose("Helpful");
+    check(output().startsWith("Partial success"), "A different personality changes the inspection result");
     const heroBox = sourceArt.getBoundingClientRect();
     back.click();
     if (!reduced) {
@@ -166,6 +171,30 @@ try {
         "Explorer fits the normal window in two columns");
     check(closeTo(heroPosition().right, scroller.getBoundingClientRect().left),
         "Explorer fits side-by-side detail at the new default width");
+    for (const [index, title] of [[3, "A one-second ping window"], [4, "What stays in the chamber?"],
+        [5, "Parallax study"], [6, "Pixel grid study"]]) {
+        rows[index].click();
+        await waitFor(() => get(".project-example strong")?.textContent === title, title);
+        const slider = get(".project-example input");
+        if (slider) {
+            slider.value = slider.max;
+            slider.dispatchEvent(new frame.contentWindow.Event("input"));
+        }
+        if (index === 3) check(output().includes("Timeout · 999 ms"), "Late replies time out");
+        if (index === 4) {
+            choose("Remove magazine");
+            choose("Pull trigger");
+            check(output().startsWith("Fired"), "A chambered round survives magazine removal");
+            choose("Pull trigger");
+            check(output().startsWith("Click"), "No second shot without a magazine");
+        }
+        if (index === 5) check(output().includes("Skyline 60.0 px"), "Distant layers move more slowly");
+        if (index === 6) {
+            choose("Object UV");
+            check(output().includes("follows the disc"), "UV mode switches grids");
+        }
+        check(overflowFree(scroller), title + " fits the Explorer pane");
+    }
     rows[2].focus();
     rows[2].click();
     check(heading() === "HANG OUT" && get(".projects-detail") === detail && rows[2].hasAttribute("aria-current"),
@@ -179,7 +208,11 @@ try {
     back.click();
     explorerButton.click();
 
-    // Give provisional detail the scroll height that confirmed project content will need.
+    await waitFor(() => get(".project-example")?.textContent.includes("Furniture"), "Concept loads");
+    choose("Customize sofa 02");
+    choose("Switch default");
+    check(output().includes("Charcoal") && output().includes("Blue"), "A sofa override survives a new default");
+    // Extend the example for the scroll restoration test.
     const scrollFixture = frame.contentDocument.createElement("div");
     scrollFixture.style.minHeight = "550px";
     get("#projects-panel-2").append(scrollFixture);

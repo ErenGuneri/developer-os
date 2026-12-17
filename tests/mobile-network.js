@@ -192,7 +192,7 @@ async function test() {
     const projects = app.current;
     check(projects.hub.getAttribute("aria-label") === "Back to Root network" &&
         Number(projects.hub.style.getPropertyValue("--return")) === 1 &&
-        byId("back").hidden && projects.status.textContent === "Projects03 nodes",
+        byId("back").hidden && projects.status.textContent === "Projects07 nodes",
         "Projects shows the interactive arrow core and local status");
     const projectsCamera = { ...app.field.camera };
     check(projectsCamera.zoom === 1.35, "persistent Projects magnification");
@@ -201,7 +201,7 @@ async function test() {
     check(Math.abs(wave.x * projectsCamera.zoom + projectsCamera.x - 130) < 0.0001 &&
         Math.abs(wave.y * projectsCamera.zoom + projectsCamera.y - 160) < 0.0001,
         "zoomed ripple maps back to the touched screen point");
-    check(projects.item.id === "projects" && projects.nodes.length === 3, "Projects child network");
+    check(projects.item.id === "projects" && projects.nodes.length === 7, "Projects child network");
     const lumi = projects.nodes[0];
     check(projects.hub === first.button && first.button.isConnected && first.artwork.isConnected, "same Projects icon");
     for (const [w, h] of [[320,568], [390,844], [568,320]]) {
@@ -461,6 +461,8 @@ async function testConstellation(app, root, doc, surface, resize, settled, setCo
     await settled();
     const projects = app.current;
     measure(projects, 390, 844);
+    await resize(320, 568);
+    measure(projects, 320, 568);
     await resize(568, 320);
     measure(projects, 568, 320);
     await resize(390, 844);
@@ -484,6 +486,16 @@ async function testConstellation(app, root, doc, surface, resize, settled, setCo
     check(app.current === projects && projects.yaw === 0.31 && projects.pitch === -0.18 &&
         Object.keys(projectsGrid).every(key => projectsGrid[key] === app.field.camera[key]),
         "Space Odyssey Back restores Projects camera and field phase");
+    projects.nodes[5].button.click();
+    await settled();
+    const article = app.current.article;
+    for (let i = 0; i < 120 && !article.querySelector(".project-example"); i++) await tick();
+    const sketch = article.querySelector(".project-example canvas");
+    check(sketch && win.getComputedStyle(sketch).position === "static" && !app.showcase &&
+        article.scrollWidth <= article.clientWidth + 1, "Parallax fits the story after leaving a creature page");
+    doc.querySelector("#back").click();
+    await settled();
+    check(app.current === projects, "An illustrated project returns to the same network");
     setControl("accentRendering", "Soft Glow");
     app.render();
     const dot = first.button.querySelector(".core-return g");

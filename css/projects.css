@@ -136,7 +136,7 @@
     font-weight: var(--app-weight-medium);
     cursor: pointer;
 }
-.projects-symbol { display: block; inline-size: 3.875rem; block-size: 3.875rem; }
+.projects-symbol { display: block; inline-size: 3.15rem; block-size: 3.15rem; }
 .projects-app [data-visual] svg { display: block; inline-size: 100%; block-size: 100%; fill: currentColor; }
 .projects-app .projects-artwork { display: block; inline-size: 100%; block-size: 100%; fill: currentColor; }
 .projects-artwork circle { r: calc(var(--project-dot-radius) * var(--project-dot-compensation, 1)); }
@@ -232,6 +232,9 @@
     .projects-detail-body { padding: 0.8rem; }
 }
 
+@container projects (461px <= width <= 620px) {
+    .projects-map { block-size: calc(var(--projects-map-height) * 1.25); }
+}
 @container projects (max-width: 460px) {
     .projects-header {
         position: relative;

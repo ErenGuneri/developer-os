@@ -10,7 +10,20 @@ const rootAnchors = [
 ];
 const projectAnchors = [[-0.73, -0.62, 0.54], [0.84, -0.49, -0.82], [0.49, 0.82, 0.25]];
 
-export const spatialAnchor = (index, count) => (count === 3 ? projectAnchors : rootAnchors)[index];
+const portfolioAnchors = [
+    [-0.69, -0.88, 0.32], [0.75, -0.99, -0.38], [0, 0.93, -0.12],
+    [-0.87, -0.48, -0.18], [0.83, -0.45, 0.11],
+    [-0.75, 0.4, 0.16], [0.82, 0.45, -0.21]
+];
+const widePortfolio = [
+    [-0.3, -0.82], [0.34, -0.94], [0, 0.92],
+    [-0.96, -0.55], [0.9, -0.59],
+    [-0.84, 0.52], [0.92, 0.59]
+];
+export const spatialAnchor = (index, count) => {
+    const anchors = count === 3 ? projectAnchors : count === 7 ? portfolioAnchors : rootAnchors;
+    return anchors[index];
+};
 export const spatialPose = () => ({ x: 0, y: 0, z: 0, depth: 0, scale: 1, visible: true });
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -30,8 +43,10 @@ export function positionConstellation(level, settings, reduced) {
     const width = Math.min(340, Math.max(24, level.cx - (level.origin ? 68 : 55)));
     const height = Math.min(300, Math.max(12, level.cy - level.hudHeight - level.size * 0.56));
     const float = reduced ? 0 : settings.amplitude * Math.min(1, height / 95);
-    for (const node of level.nodes) {
-        const [a, b, c] = node.xyz;
+    const wide = level.nodes.length === portfolioAnchors.length && level.width > level.height;
+    for (const [index, node] of level.nodes.entries()) {
+        const [a, b] = wide ? widePortfolio[index] : node.xyz;
+        const c = node.xyz[2];
         const t = level.time + node.phase;
         node.world.x = a * width * framing * settings.constellationWidth + float * Math.sin(t * 0.83);
         node.world.y = b * height * framing * settings.constellationHeight + float * Math.cos(t * 0.68);

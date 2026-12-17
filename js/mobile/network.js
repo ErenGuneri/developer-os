@@ -1,6 +1,6 @@
 import { DetailScroll } from "./DetailScroll.js";
 import { mountProjectVisual } from "../apps/projects/projectVisuals.js";
-import { hasStaticShowcase, projects } from "../apps/projects/projectData.js";
+import { projects } from "../apps/projects/projectData.js";
 import { projectMotion } from "../apps/projects/projectMotionSettings.js";
 import { positionConstellation, spatialAnchor, spatialPose, turn } from "./Constellation.js";
 
@@ -101,7 +101,7 @@ export class Level {
             title.textContent = item.title;
             article.append(title);
             this.article = article;
-            if (item.visual?.showcase === "creatures" || hasStaticShowcase(item)) {
+            if (item.readContent) {
                 this.detail = new DetailScroll(this, title, wake);
                 this.pane = this.detail.pane;
             } else {
@@ -122,6 +122,8 @@ export class Level {
         this.cy = this.nodes.length ? (hudHeight + height - nodeLabelRoom) / 2 : height / 2 - Math.min(46, height * 0.1);
         this.size = Math.min(settings.node, Math.max(46, height * 0.15), Math.max(46, width * 0.18));
         this.element.style.setProperty("--size", this.size + "px");
+        const portfolioOrbit = this.item.id === "projects" && settings.layout === "Orbit";
+        this.element.classList.toggle("portfolio-orbit", portfolioOrbit);
         const margin = settings.amplitude * 1.4 + 5;
         const roomX = Math.max(1, this.cx - (this.item.id === "projects" ? 58 : 49) - margin);
         const roomY = Math.max(1, this.cy - hudHeight - this.size / 2 - margin);
@@ -132,7 +134,7 @@ export class Level {
         const scale = settings.radius / 100;
         const clearance = this.size + 70;
         this.rx = Math.min(roomX, Math.max(clearance, Math.min(roomX, horizontalStretch, 385) * scale));
-        this.ry = Math.min(roomY, Math.max(clearance + 15, Math.min(roomY, stretch, 350) * scale));
+        this.ry = Math.min(roomY, Math.max(portfolioOrbit ? 190 : clearance + 15, Math.min(roomY, stretch, 350) * scale));
         const room = Math.min(this.rx, this.ry) + Math.max(this.rx, this.ry) * 0.3;
         const motionRoom = clamp((room - this.size - 85) / 55);
         this.motionLimit = Math.max(motionRoom, clamp((Math.max(this.rx, this.ry) - 135) / 48) * 0.7);

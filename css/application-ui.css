@@ -307,3 +307,21 @@
 }
 .application-ui .project-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .application-ui .project-trailer { margin-inline: 0; }
+
+.application-ui .project-example { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; color: var(--app-text); }
+.application-ui .project-example p { margin: 0; color: var(--app-secondary); }
+.application-ui .project-example > div { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.application-ui .project-example button { min-height: 44px; padding-inline: 0.65rem; }
+.application-ui .project-example button[aria-pressed=true] {
+    color: var(--app-accent-text);
+    background: var(--app-accent-surface);
+    border-color: var(--app-accent-border);
+}
+.application-ui .project-example input { width: 100%; min-height: 44px; accent-color: var(--app-accent); }
+.application-ui .project-example canvas { position: static; min-width: 0; display: block; width: 100%; height: auto; }
+.application-ui .project-example output {
+    padding: 0.4rem 0.75rem;
+    color: var(--app-accent-text);
+    border-inline-start: 2px solid var(--app-accent);
+    font: 0.8125rem/1.6 var(--app-font-mono);
+}

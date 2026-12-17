@@ -42,5 +42,13 @@ export const projects = Object.freeze([
                 ]
             }
         }) },
-    { id: "hang-out", title: "HANG OUT", symbol: "lattice" }
-].map(project => Object.freeze({ ...provisional, ...project })));
+    { id: "hang-out", title: "HANG OUT", symbol: "lattice" },
+    { id: "project-holocene", title: "Project Holocene", symbol: "server" },
+    { id: "project-vr", title: "VR Zombie Shooter", symbol: "headset" },
+    { id: "damnation-station", title: "Damnation Station", symbol: "train" },
+    { id: "shader-studies", title: "Shader Studies", symbol: "wave" }
+].map(project => Object.freeze({
+    ...provisional,
+    readContent: () => import("./portfolioContent.js").then(module => module.portfolio[project.id]),
+    ...project
+})));

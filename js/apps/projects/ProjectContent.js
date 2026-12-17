@@ -186,6 +186,7 @@ export function fillReading(target, project) {
         if (!actions.hidden) block.append(actions);
         fillOverview(block, project);
     });
+    if (project.demo) section("Try it", block => block.append(project.demo()));
     section("Development", block => fillSections(block, project.systems));
     section("Gallery", block => fillGallery(block, project.gallery));
     section("Credits", block => fillCredits(block, project, false));

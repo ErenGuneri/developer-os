@@ -41,6 +41,10 @@ export function createProjectsApplication() {
         if (state.tab === index) return;
         state.tab = index;
         restoreScroll();
+        if (index && !scrollPositions.has(scrollKey())) {
+            const tabs = detail.scroll.querySelector('[role="tablist"]');
+            detail.scroll.scrollTop = tabs.getBoundingClientRect().top - detail.scroll.getBoundingClientRect().top - 8;
+        }
     });
     const network = createProjectNetwork(projects, openProject);
     const explorer = createProjectExplorer(projects, selectProject);

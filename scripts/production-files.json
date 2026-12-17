@@ -35,6 +35,8 @@
   "js/apps/projects/ProjectsApplication.js",
   "js/apps/projects/StaticShowcase.js",
   "js/apps/projects/projectData.js",
+  "js/apps/projects/portfolioContent.js",
+  "js/apps/projects/projectDemos.js",
   "js/apps/projects/projectMotionSettings.js",
   "js/apps/projects/projectVisuals.js",
   "js/apps/projects/spaceOdysseyContent.js",
